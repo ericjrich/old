@@ -1,5 +1,43 @@
 #!/usr/bin/env bash
-# 20240829_2006_est_EJR
+#20250103_2306_est_EJR
+
+# Install NVM (Used if the user doesn't have the stuff we need here)
+nvminstall() {
+    echo "Removing existing Node.js, npm, and nvm installations..."
+    sudo apt remove --purge -y nodejs npm
+    sudo apt autoremove -y
+    sudo apt autoclean -y
+    sudo rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/lib/node_modules
+    rm -rf ~/.npm ~/.node-gyp ~/node_modules ~/.nvm
+
+    echo "Installing the latest version of nvm..."
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash
+
+    # Source nvm to the current shell
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+    [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
+    # Verify nvm installation
+    if ! command -v nvm &> /dev/null; then
+        echo "nvm installation failed. Exiting."
+        exit 1
+    fi
+
+    echo "Installing the latest LTS version of Node.js..."
+    nvm install --lts
+
+    # Verify Node.js and npm installation
+    if command -v node &> /dev/null && command -v npm &> /dev/null; then
+        echo "Node.js and npm installed successfully."
+        node -v
+        npm -v
+    else
+        echo "Failed to install Node.js or npm."
+        exit 1
+    fi
+}
+
 
 # Function to show a zenity error message and log it
 function show_error() {
@@ -93,7 +131,11 @@ function update_package_json() {
   fi
 }
 
-# Start of the script
+# Start of the script ==========================================================================
+
+# Check if NVM is installed
+if ! command -v npm &> /dev/null; then nvminstall; fi
+
 
 # Ask for the project name
 project_name=$(zenity --entry --title="📛 Enter Project Name" --text="Enter the name of your Electron project:" --width=300)
