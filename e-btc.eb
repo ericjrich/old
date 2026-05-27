@@ -1,0 +1,3891 @@
+#!/usr/bin/env bash
+#------------------------------------------------------------
+# CHANGELOG
+# 202605260000: Added online fallback downloads for missing bitwords.txt and bible.txt into ~/.cache/e-btc using project GitHub raw URLs.
+# 202605252355: Added weighted mask mode, Mask A, Mask B, and weight values to the bottom HD summary.
+# 202605252350: Kept W1 70, W2 90, Mask A 01212121210 defaults, but restored Enter at second-mask prompt to no second mask.
+# 202605252345: Changed weighted-mask defaults to W1 70, W2 90, Mask A 01212121210, and default Mask B swap 02121212120.
+# 202605252340: Added second-mask option 3 to reverse Mask A end-to-end into Mask B while keeping swap 1/2 as option 1.
+# 202605252335: Fixed second-mask auto generation so 0 stays random and only weight markers 1 and 2 swap.
+# 202605252330: Changed second mask prompt to Enter=no, 1=invert mask A, 2=manual mask B with value guide.
+# 202605252325: Added optional alternating two-mask mode for weighted randomness, alternating masks per 11-bit BIP39 word chunk.
+# 202605252320: Numbered HD summary fields in creation-flow order and added HTML note explaining checksum hashes entropy bytes, not displayed text.
+# 202605252315: Reordered bottom HD summary fields to follow source-to-entropy-to-mnemonic-to-master-key flow.
+# 202605252310: Fixed two-weight mask source label so generated 0/1 origin is treated as binary instead of UTF-8 text bytes.
+# 202605252305: Expanded weighted mask to support 0=random, 1=weight one default 60, and 2=weight two default 80.
+# 202605252300: Added dastables ASCII/conversion reference block to the About HTML guide.
+# 202605252255: Added HTML menu reference tables for the terminal menu and submenu option data.
+# 202605252250: Integrated old readme/dependency notes into the About HTML heredoc and added top jump links.
+# 202605252251: Changed old Readme menu path to open the generated About HTML page.
+# 202605252246: Removing About File After It is 'crap()'
+# 202605252205: Added main menu About option that writes and opens an HTML5 visual guide from a heredoc.
+# 202605252200: Expanded bottom HD summary to include entropy hex, source type, bit mode, available bits, and entropy fit.
+# 202605252155: Moved weighted mask input directly below binary value guide for column alignment.
+# 202605252150: Reformatted weighted mask prompt to show default mask first, then binary column values above input.
+# 202605252145: Removed mask position-number guide, leaving only binary column values above mask input.
+# 202605252140: Added 11-bit binary column value guide above the weighted mask input prompt.
+# 202605252135: Allowed weighted-bit bias range 0 through 100 for testing forced-zero and forced-one masks.
+# 202605252130: Removed extra HD wallet inspector startup/status chatter lines from terminal output.
+# 202605252125: Moved HD source/mnemonic/master summary to bottom only instead of repeating it at top and bottom.
+# 202605252120: Removed HD report warning/note lines and repeated the source/mnemonic/master summary after wallet sections.
+# 202605252115: Fixed read_one_key_lower so prompt newlines go to stderr and selected key output stays clean.
+# 202605252110: Added normalization helpers for single-key word-count and HD address-type prompts across prompt paths.
+# 202605252105: Fixed single-key HD address choice so 0 maps to all before report generation.
+# 202605252100: Changed HD address-type single-key choices to 1,2,3,0 where 0 means all.
+# 202605252055: Converted simple option prompts to single-key selection where Enter is not needed.
+# 202605252050: Changed default weighted-bit bias to 66 percent toward 1.
+# 202605252045: Changed default 11-bit weighted mask to 01212121210 for better spread with less obvious repetition.
+# 202605252020: Changed HD defaults to all address types with 1 receive address per type.
+# 202605252015: Added '.' pause and resume control inside HD input bits auto-rerun mode.
+# 202605252010: Hard-cleaned auto-rerun stop prompts to prevent raw escape reset text from displaying.
+# 202605252005: Removed color formatting from auto-rerun literal backslash stop prompts.
+# 202605252000: Fixed rerun menu backslash prompt so color escape codes render normally.
+# 202605251955: Fixed auto-rerun stop/back prompts so literal backslash displays cleanly.
+# 202605251950: Added '.' auto-rerun mode for HD input bits option 8, stops on balance or volume, '\' stops between runs.
+#------------------------------------------------------------
+# 202605251900: Added retry handling for mempool.space balance and volume lookups, up to 3 attempts before failure.
+# 202605251905: Fixed mempool retry success status so successful lookups no longer print as failed.
+# 202605251915: Added fast mempool lookup phase, 10 quick tries at 2 seconds before 3 normal retries.
+# 202605251920: Added HD report generation timer after user selections, ending before terminal output.
+# 202605251925: Changed HD defaults to 12 words, BIP84, no passphrase, and 1 receive address.
+# 202605251935: Moved HD ask/default split into HD From Input Bits submenu as options 8 and 9.
+# 202605251940: Made HD input bits option 9 reuse the full settings saved from option 8.
+# 202605251945: Removed HD input bits option 9 and added '/' rerun prompt after option 8 output, with '\' returning back.
+#------------------------------------------------------------
+
+# Bitcoin Exploration Script
+# Author: Eric J Rich (ericjrich.com & ejrcnc.com)
+
+#== ChangleLogs ================================================================
+# 202605251841: Added side-by-side QR display support for HD wallet QR output.
+# 202605251850: Removed 'side-by-side QR dislplay suppoty for HD wallet QR output.' / It looked all fucked up
+
+#===============================================================================
+shopt -s dotglob
+
+#XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# F U N C T I O N S
+#XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+
+bip39_last_word_finder() {
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}==== BIP39 LAST WORD FINDER ====${TOff}"
+  echo
+
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download word list: $bitwords"
+    crap
+    return 1
+  fi
+
+  echo -e "${TFYel}${TBold}Enter 11 or 23 BIP39 words:${TOff}"
+  read -r partialMnemonic
+  echo
+
+  local Pycode_SRC=$(cat <<'PYEOF'
+import sys
+import hashlib
+
+wordfile = sys.argv[1]
+partial = sys.argv[2].strip().lower().split()
+
+with open(wordfile, "r", encoding="utf-8") as f:
+    words = [w.strip() for w in f if w.strip()]
+
+if len(words) != 2048:
+    print("ERROR: wordlist must contain exactly 2048 words")
+    sys.exit(1)
+
+if len(partial) not in (11, 23):
+    print("ERROR: enter exactly 11 or 23 words")
+    sys.exit(1)
+
+bad = [w for w in partial if w not in words]
+if bad:
+    print("ERROR: bad word(s): " + ", ".join(bad))
+    sys.exit(1)
+
+base_bits = "".join(format(words.index(w), "011b") for w in partial)
+
+target_words = len(partial) + 1
+
+if target_words == 12:
+    ent_len = 128
+    chk_len = 4
+elif target_words == 24:
+    ent_len = 256
+    chk_len = 8
+else:
+    print("ERROR: unsupported length")
+    sys.exit(1)
+
+valid = []
+
+for candidate_index, candidate_word in enumerate(words):
+    full_bits = base_bits + format(candidate_index, "011b")
+
+    ent_bits = full_bits[:ent_len]
+    chk_bits = full_bits[ent_len:ent_len + chk_len]
+
+    entropy = int(ent_bits, 2).to_bytes(ent_len // 8, "big")
+    real_chk = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+
+    if chk_bits == real_chk:
+        valid.append((candidate_index, candidate_word))
+
+print(f"VALID_LAST_WORDS:{len(valid)}")
+for idx, word in valid:
+    print(f"{idx:04d} {word}")
+PYEOF
+)
+
+  local tmpOUT
+  tmpOUT=$(mktemp)
+
+  python3 -c "$Pycode_SRC" "$bitwords" "$partialMnemonic" > "$tmpOUT"
+
+  if [ $? -ne 0 ]; then
+    echo -e "${TBold}${TFRed}==== FAILED ====${TOff}"
+    cat "$tmpOUT"
+    rm -f "$tmpOUT"
+    crap
+    return 1
+  fi
+
+  echo -e "${TInvert}${TBold}${TFGre}==== POSSIBLE LAST WORDS ====${TOff}"
+  echo
+
+  grep -v '^VALID_LAST_WORDS:' "$tmpOUT" | while read -r line; do
+    echo -e "${TFGre}${TBold}$line${TOff}"
+  done
+
+  echo
+  echo -e "${TFYel}${TBold}Count:${TOff} $(grep '^VALID_LAST_WORDS:' "$tmpOUT" | cut -d':' -f2)"
+
+  rm -f "$tmpOUT"
+  echo
+  crap
+}
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Weak novelty mode: pick a random Bible verse line, hash it into BIP39 entropy, then send phrase into HD wallet inspector.
+# WARNING: Bible verse based wallets are predictable and should not be used for real funds.
+bible_verse_hd_wallet() {
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}==== RANDOM BIBLE VERSE -> BIP39 HD WALLET ====${TOff}"
+  echo
+  echo -e "${TBold}${TFRed}WARNING:${TOff} This is weak novelty entropy. Do not use this for real funded wallets."
+  echo
+
+  local bibleTXT="$bibleTXT_DEFAULT"
+
+  if ! ensure_bible_txt bibleTXT; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download Bible text file:"
+    echo "$bibleTXT"
+    crap
+    return 1
+  fi
+
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download BIP39 word list:"
+    echo "$bitwords"
+    crap
+    return 1
+  fi
+
+  echo -e "${TFYel}${TBold}Create how many BIP39 words?${TOff}"
+  echo "  12 = 128 bit entropy"
+  echo "  24 = 256 bit entropy"
+  echo
+  echo -e "${TFYel}${TBold}Choose:${TOff} 1=12, 2=24 [1]"
+  BibleWordCount=$(read_one_key_lower)
+
+  [ -z "$BibleWordCount" ] && BibleWordCount="1"
+  BibleWordCount=$(normalize_word_count_choice "$BibleWordCount")
+  if [ "$BibleWordCount" = "b" ]; then
+    BibleWordCount="12"
+  fi
+
+  if [ "$BibleWordCount" != "12" ] && [ "$BibleWordCount" != "24" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Choose 12 or 24."
+    crap
+    return 1
+  fi
+
+  local BibleVerse
+  BibleVerse=$(grep -v '^[[:space:]]*$' "$bibleTXT" | shuf -n 1)
+
+  if [ -z "$BibleVerse" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Bible file had no usable lines."
+    crap
+    return 1
+  fi
+
+  local Pycode_SRC=$(cat <<'PYEOF'
+import sys
+import hashlib
+import unicodedata
+
+wordfile = sys.argv[1]
+verse = sys.argv[2]
+word_count = int(sys.argv[3])
+
+with open(wordfile, "r", encoding="utf-8") as f:
+    words = [w.strip() for w in f if w.strip()]
+
+if len(words) != 2048:
+    print("ERROR: wordlist must contain exactly 2048 words", file=sys.stderr)
+    sys.exit(1)
+
+verse_norm = unicodedata.normalize("NFKD", verse.strip())
+
+if word_count == 12:
+    entropy = hashlib.sha256(("EJR-BIBLE-BIP39-12|" + verse_norm).encode("utf-8")).digest()[:16]
+    ent_len = 128
+elif word_count == 24:
+    entropy = hashlib.sha256(("EJR-BIBLE-BIP39-24|" + verse_norm).encode("utf-8")).digest()
+    ent_len = 256
+else:
+    print("ERROR: word count must be 12 or 24", file=sys.stderr)
+    sys.exit(1)
+
+chk_len = ent_len // 32
+ent_bits = bin(int.from_bytes(entropy, "big"))[2:].zfill(ent_len)
+chk_bits = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+full_bits = ent_bits + chk_bits
+
+idxs = [int(full_bits[i:i+11], 2) for i in range(0, len(full_bits), 11)]
+mnemonic = " ".join(words[i] for i in idxs)
+
+print(mnemonic)
+PYEOF
+)
+
+  local BibleMnemonic
+  BibleMnemonic=$(python3 -c "$Pycode_SRC" "$bitwords" "$BibleVerse" "$BibleWordCount")
+
+  if [ $? -ne 0 ] || [ -z "$BibleMnemonic" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Failed to create BIP39 phrase from Bible verse."
+    crap
+    return 1
+  fi
+
+  clear
+  echo -e "${TInvert}${TBold}${TFGre}==== BIBLE VERSE BIP39 PHRASE CREATED ====${TOff}"
+  echo
+  echo -e "${TFYel}${TBold}Bible Source:${TOff}"
+  echo "$BibleVerse"
+  echo
+  echo -e "${TFYel}${TBold}Generated $BibleWordCount Word BIP39 Mnemonic:${TOff}"
+  echo "$BibleMnemonic"
+  echo
+  echo -e "${TBold}${TFRed}WARNING:${TOff} This is weak/predictable if someone knows the Bible source file."
+  echo
+  echo -e "${TFGre}${TBold}Continuing into HD wallet inspector...${TOff}"
+  echo
+  sleep 1
+
+  hd_mnemonic_wallet "$BibleMnemonic" "direct"
+
+}
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Learning/fun mode: take different source inputs and turn them into a real BIP39 mnemonic,
+# then feed that mnemonic into the same HD wallet inspector/output as menu #8.
+# NOTE: most source modes here are predictable by design. This is for experiments, testing, and learning.
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Last-run settings for HD From Input Bits option 8/9.
+# Option 8 saves the choices.
+# Option 9 reuses them so you can run again without re-entering the setup.
+EBTC_LAST_HD_INPUT_BITS_FILE="${HOME}/.cache/e-btc/last_hd_input_bits.conf"
+
+save_last_hd_input_bits_settings() {
+  mkdir -p "$(dirname "$EBTC_LAST_HD_INPUT_BITS_FILE")"
+
+  {
+    printf 'LAST_HD_WORD_COUNT=%q\n' "$(normalize_word_count_choice "$HdWordCount")"
+    printf 'LAST_HD_SRC_CHOICE=%q\n' "$HdSrcChoice"
+    printf 'LAST_HD_SHITTY_BIAS1=%q\n' "${ShittyBias1:-70}"
+    printf 'LAST_HD_SHITTY_BIAS2=%q\n' "${ShittyBias2:-90}"
+    printf 'LAST_HD_WEIGHTED_PATTERN=%q\n' "${WeightedPattern:-01212121210}"
+    printf 'LAST_HD_WEIGHTED_PATTERN2=%q\n' "${WeightedPattern2:-$WeightedPattern}"
+    printf 'LAST_HD_MASK_MODE=%q\n' "${WeightedMaskMode:-single}"
+    printf 'LAST_HD_PASSPHRASE=%q\n' "${hd_passphrase:-}"
+    printf 'LAST_HD_CHOICE=%q\n' "$(normalize_hd_address_choice "${hd_choice:-a}")"
+    printf 'LAST_HD_COUNT=%q\n' "${hd_count:-1}"
+  } > "$EBTC_LAST_HD_INPUT_BITS_FILE"
+}
+
+load_last_hd_input_bits_settings() {
+  if [ ! -f "$EBTC_LAST_HD_INPUT_BITS_FILE" ]; then
+    return 1
+  fi
+
+  # shellcheck disable=SC1090
+  source "$EBTC_LAST_HD_INPUT_BITS_FILE"
+
+  HdWordCount=$(normalize_word_count_choice "${LAST_HD_WORD_COUNT:-12}")
+  HdSrcChoice="${LAST_HD_SRC_CHOICE:-8}"
+  ShittyBias1="${LAST_HD_SHITTY_BIAS1:-${LAST_HD_SHITTY_BIAS:-70}}"
+  ShittyBias2="${LAST_HD_SHITTY_BIAS2:-90}"
+  WeightedPattern="${LAST_HD_WEIGHTED_PATTERN:-01212121210}"
+  WeightedPattern2="${LAST_HD_WEIGHTED_PATTERN2:-$WeightedPattern}"
+  WeightedMaskMode="${LAST_HD_MASK_MODE:-single}"
+  HD_LAST_PASSPHRASE="${LAST_HD_PASSPHRASE:-}"
+  HD_LAST_CHOICE=$(normalize_hd_address_choice "${LAST_HD_CHOICE:-a}")
+  HD_LAST_COUNT="${LAST_HD_COUNT:-1}"
+
+  return 0
+}
+
+source_input_hd_wallet() {
+  local HdSrcChoice="$1"
+  local HdRunMode="${2:-ask}"
+
+  if [ "${HdRunMode,,}" = "last" ]; then
+    if ! load_last_hd_input_bits_settings; then
+      clear
+      echo -e "${TBold}${TFRed}ERROR:${TOff} No saved HD input bits settings found yet."
+      echo "Run option 8 once first, then option 9 can reuse those choices."
+      crap
+      return 1
+    fi
+  fi
+
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}==== SOURCE INPUT -> BIP39 HD WALLET LAB ====${TOff}"
+  echo
+  echo -e "${TBold}${TFRed}WARNING:${TOff} Predictable source modes are for learning/fun, not real funded wallets."
+  echo
+
+  if [ -z "$HdSrcChoice" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} No source type was supplied."
+    crap
+    return 1
+  fi
+
+  HdSrcChoice=${HdSrcChoice,,}
+
+  local HdSrcLabel=""
+  local HdSrcData=""
+  local HdSrcDisplay=""
+
+  case "$HdSrcChoice" in
+    '1')
+      HdSrcLabel="RANDOM"
+      HdSrcData="__EJR_RANDOM__"
+      HdSrcDisplay="System random entropy from Python os.urandom"
+      ;;
+    '2')
+      HdSrcLabel="HEX"
+      echo -e "${TFYel}${TBold}Enter hex input:${TOff}"
+      read -r HdSrcData
+      HdSrcData=${HdSrcData,,}
+      HdSrcData=$(echo -n "$HdSrcData" | sed 's/[^0-9a-fA-F]//g')
+      HdSrcDisplay="$HdSrcData"
+      ;;
+    '3')
+      HdSrcLabel="BINARY"
+      echo -e "${TFYel}${TBold}Enter binary input:${TOff}"
+      read -r HdSrcData
+      HdSrcData=$(echo -n "$HdSrcData" | sed 's/[^01]//g')
+      HdSrcDisplay="$HdSrcData"
+      ;;
+    '4')
+      HdSrcLabel="DECIMAL"
+      echo -e "${TFYel}${TBold}Enter decimal input:${TOff}"
+      read -r HdSrcData
+      HdSrcData=$(echo -n "$HdSrcData" | sed 's/[^0-9]//g')
+      HdSrcDisplay="$HdSrcData"
+      ;;
+    '5')
+      HdSrcLabel="WIF"
+      echo -e "${TFYel}${TBold}Enter WIF input:${TOff}"
+      read -r HdSrcData
+      HdSrcDisplay="$HdSrcData"
+      ;;
+    '6')
+      HdSrcLabel="STRING"
+      echo -e "${TFYel}${TBold}Enter string input:${TOff}"
+      read -r HdSrcData
+      HdSrcDisplay="$HdSrcData"
+      ;;
+    '7')
+      HdSrcLabel="YEAR_OFFSET_WEAK_SEED"
+      echo -e "${TFYel}${TBold}Enter year offset:${TOff}"
+      read -r yearsback
+      weak_seed "$yearsback"
+      HdSrcData="$prvkeyin"
+      HdSrcDisplay="Year offset: $yearsback -> unix timestamp seed: $prvkeyin"
+      ;;
+    '8')
+      if [ "${HdRunMode,,}" != "last" ]; then
+        echo -e "${TFYel}${TBold}Enter weight #1 percent toward 1 [70]:${TOff}"
+        read -r ShittyBias1
+        [ -z "$ShittyBias1" ] && ShittyBias1="70"
+
+        echo -e "${TFYel}${TBold}Enter weight #2 percent toward 1 [90]:${TOff}"
+        read -r ShittyBias2
+        [ -z "$ShittyBias2" ] && ShittyBias2="90"
+
+        echo
+        echo -e "${TFYel}${TBold}=default mask=${TOff}"
+        echo -e "${TFYel}${TBold}01212121210${TOff}"
+        echo
+        echo -e "${TDim}0 = random/don't mess with it${TOff}"
+        echo -e "${TDim}1 = weight #1${TOff}"
+        echo -e "${TDim}2 = weight #2${TOff}"
+        echo
+        echo -e "${TDim}1          ${TOff}"
+        echo -e "${TDim}0521       ${TOff}"
+        echo -e "${TDim}2152631    ${TOff}"
+        echo -e "${TDim}42684268421${TOff}"
+        echo -ne "${TFYel}${TBold}"
+        read -r WeightedPattern
+        echo -ne "${TOff}"
+        [ -z "$WeightedPattern" ] && WeightedPattern="01212121210"
+
+        echo
+        echo -e "${TFYel}${TBold}Second mask mode:${TOff}"
+        echo -e "${TDim}Enter = no second mask${TOff}"
+        echo -e "${TDim}1     = swap 1/2 weights from mask A into mask B${TOff}"
+        echo -e "${TDim}2     = enter mask B manually${TOff}"
+        echo -e "${TDim}3     = reverse mask A into mask B${TOff}"
+        read -rsn1 WeightedAltKey
+        echo
+        WeightedAltKey=${WeightedAltKey,,}
+
+        case "$WeightedAltKey" in
+          '1')
+            WeightedMaskMode="alternate"
+            WeightedPattern2=$(echo -n "$WeightedPattern" | tr '012' '021')
+            echo -e "${TFGre}${TBold}Mask B generated by swapping 1/2:${TOff} $WeightedPattern2"
+            ;;
+
+          '2')
+            WeightedMaskMode="alternate"
+            echo
+            echo -e "${TFYel}${TBold}=mask B values=${TOff}"
+            echo -e "${TDim}0 = random/don't mess with it${TOff}"
+            echo -e "${TDim}1 = weight #1${TOff}"
+            echo -e "${TDim}2 = weight #2${TOff}"
+            echo
+            echo -e "${TDim}1          ${TOff}"
+            echo -e "${TDim}0521       ${TOff}"
+            echo -e "${TDim}2152631    ${TOff}"
+            echo -e "${TDim}42684268421${TOff}"
+            echo -ne "${TFYel}${TBold}"
+            read -r WeightedPattern2
+            echo -ne "${TOff}"
+            [ -z "$WeightedPattern2" ] && WeightedPattern2="$WeightedPattern"
+            ;;
+
+          '3')
+            WeightedMaskMode="alternate"
+            WeightedPattern2=$(echo -n "$WeightedPattern" | rev)
+            echo -e "${TFGre}${TBold}Mask B generated by reversing Mask A:${TOff} $WeightedPattern2"
+            ;;
+
+          *)
+            WeightedMaskMode="single"
+            WeightedPattern2="$WeightedPattern"
+            ;;
+        esac
+      fi
+
+      ShittyBias1=$(echo -n "${ShittyBias1:-60}" | sed 's/[^0-9]//g')
+      [ -z "$ShittyBias1" ] && ShittyBias1="70"
+      if [ "$ShittyBias1" -lt 0 ] || [ "$ShittyBias1" -gt 100 ]; then
+        echo -e "${TBold}${TFRed}ERROR:${TOff} Weight #1 must be 0 through 100."
+        crap
+        return 1
+      fi
+
+      ShittyBias2=$(echo -n "${ShittyBias2:-80}" | sed 's/[^0-9]//g')
+      [ -z "$ShittyBias2" ] && ShittyBias2="90"
+      if [ "$ShittyBias2" -lt 0 ] || [ "$ShittyBias2" -gt 100 ]; then
+        echo -e "${TBold}${TFRed}ERROR:${TOff} Weight #2 must be 0 through 100."
+        crap
+        return 1
+      fi
+
+      WeightedPattern=$(echo -n "${WeightedPattern:-01212121210}" | sed 's/[^012]//g')
+      [ -z "$WeightedPattern" ] && WeightedPattern="01212121210"
+      while [ "${#WeightedPattern}" -lt 11 ]; do
+        WeightedPattern="${WeightedPattern}0"
+      done
+      WeightedPattern="${WeightedPattern:0:11}"
+
+      WeightedPattern2=$(echo -n "${WeightedPattern2:-$WeightedPattern}" | sed 's/[^012]//g')
+      [ -z "$WeightedPattern2" ] && WeightedPattern2="$WeightedPattern"
+      while [ "${#WeightedPattern2}" -lt 11 ]; do
+        WeightedPattern2="${WeightedPattern2}0"
+      done
+      WeightedPattern2="${WeightedPattern2:0:11}"
+
+      WeightedMaskMode="${WeightedMaskMode:-single}"
+      if [ "$WeightedMaskMode" = "alternate" ] || [ "$WeightedMaskMode" = "swap" ]; then
+        HdSrcLabel="URANDOM_11BIT_PATTERN_ALT_A_${WeightedPattern}_B_${WeightedPattern2}_W1_${ShittyBias1}_W2_${ShittyBias2}_PERCENT_ONES"
+      else
+        HdSrcLabel="URANDOM_11BIT_PATTERN_${WeightedPattern}_W1_${ShittyBias1}_W2_${ShittyBias2}_PERCENT_ONES"
+        WeightedPattern2="$WeightedPattern"
+      fi
+
+      if [ "$HdWordCount" = "12" ]; then
+        HdSrcData="$(shitty_random_source 128 "$ShittyBias1" "$ShittyBias2" "$WeightedPattern" "$WeightedPattern2")"
+      else
+        HdSrcData="$(shitty_random_source 256 "$ShittyBias1" "$ShittyBias2" "$WeightedPattern" "$WeightedPattern2")"
+      fi
+      HdSrcDisplay="$HdSrcData"
+      ;;
+    'v')
+      HdSrcLabel="BIBLE_VERSE"
+      local bibleTXT="$bibleTXT_DEFAULT"
+      if [ ! -f "$bibleTXT" ]; then
+        echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find Bible text file:"
+        echo "$bibleTXT"
+        crap
+        return 1
+      fi
+      HdSrcData=$(grep -v '^[[:space:]]*$' "$bibleTXT" | shuf -n 1)
+      HdSrcDisplay="$HdSrcData"
+      ;;
+    *)
+      echo -e "${TBold}${TFRed}ERROR:${TOff} Invalid source choice."
+      crap
+      return 1
+      ;;
+  esac
+
+  if [ -z "$HdSrcData" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Empty source data."
+    crap
+    return 1
+  fi
+
+  if [ "${HdRunMode,,}" != "last" ]; then
+    echo
+    echo -e "${TFYel}${TBold}Create how many BIP39 words?${TOff}"
+    echo "  12 = 128 bit entropy"
+    echo "  24 = 256 bit entropy"
+    echo
+    echo -e "${TFYel}${TBold}Choose:${TOff} 1=12, 2=24 [1]"
+    HdWordCount=$(read_one_key_lower)
+    [ -z "$HdWordCount" ] && HdWordCount="1"
+    HdWordCount=$(normalize_word_count_choice "$HdWordCount")
+  fi
+
+  HdWordCount=$(normalize_word_count_choice "$HdWordCount")
+
+  if [ "$HdWordCount" != "12" ] && [ "$HdWordCount" != "24" ] && [ "$HdWordCount" != "b" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Choose 12, 24, or b."
+    crap
+    return 1
+  fi
+
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download BIP39 word list:"
+    echo "$bitwords"
+    crap
+    return 1
+  fi
+
+  local Pycode_SRC=$(cat <<'PYEOF'
+import sys
+import os
+import hashlib
+import unicodedata
+
+wordfile = sys.argv[1]
+src_label = sys.argv[2].strip().upper()
+src_data = sys.argv[3]
+word_count = int(sys.argv[4])
+
+B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+def bytes_to_bits(b):
+    return "".join(format(x, "08b") for x in b)
+
+def b58decode(s):
+    n = 0
+    for ch in s.strip():
+        if ch not in B58:
+            raise ValueError("bad base58 character: " + ch)
+        n = n * 58 + B58.index(ch)
+    b = n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b""
+    pad = 0
+    for ch in s:
+        if ch == "1":
+            pad += 1
+        else:
+            break
+    return b"\x00" * pad + b
+
+def b58check_decode(s):
+    raw = b58decode(s)
+    if len(raw) < 5:
+        raise ValueError("base58check value too short")
+    payload, chk = raw[:-4], raw[-4:]
+    real = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    if chk != real:
+        raise ValueError("base58check checksum failed")
+    return payload
+
+def source_to_bits(label, data, need_bits):
+    if label == "RANDOM" or data == "__EJR_RANDOM__":
+        return bytes_to_bits(os.urandom((need_bits + 7) // 8))[:need_bits], "random"
+
+    if label == "HEX":
+        clean = "".join(ch for ch in data.lower() if ch in "0123456789abcdef")
+        if not clean:
+            raise ValueError("empty hex input")
+        if len(clean) % 2:
+            clean = "0" + clean
+        return bytes_to_bits(bytes.fromhex(clean)), "hex"
+
+    if label == "BINARY" or "URANDOM_11BIT_PATTERN" in label or "WEIGHTED" in label or "COIN" in label or "RRRRRWWW" in label or "RRWRRWRRWWR" in label:
+        clean = "".join(ch for ch in data if ch in "01")
+        if not clean:
+            raise ValueError("empty binary input")
+        return clean, "binary"
+
+    if label == "DECIMAL":
+        clean = "".join(ch for ch in data if ch.isdigit())
+        if not clean:
+            raise ValueError("empty decimal input")
+        n = int(clean, 10)
+        if n == 0:
+            return "0", "decimal"
+        return bin(n)[2:], "decimal"
+
+    if label == "WIF":
+        payload = b58check_decode(data.strip())
+        # Mainnet compressed WIF: 80 + 32 byte key + 01
+        # Mainnet uncompressed WIF: 80 + 32 byte key
+        if len(payload) == 34 and payload[0] == 0x80 and payload[-1] == 0x01:
+            prv = payload[1:33]
+        elif len(payload) == 33 and payload[0] == 0x80:
+            prv = payload[1:33]
+        else:
+            raise ValueError("WIF payload did not look like a Bitcoin private key")
+        return bytes_to_bits(prv), "wif-private-key-bytes"
+
+    # STRING, BIBLE_VERSE, YEAR_OFFSET_WEAK_SEED, and anything else use literal UTF-8 bytes.
+    norm = unicodedata.normalize("NFKD", data)
+    return bytes_to_bits(norm.encode("utf-8")), "utf8-bytes"
+
+def stretch_bits(bits, label, data, need_bits):
+    """
+    Use the source bits first. If the source is too short, append deterministic
+    SHA256 expansion blocks based on the original source. This keeps the input
+    bits as the front of the entropy instead of only hashing the whole thing.
+    """
+    if len(bits) >= need_bits:
+        return bits[:need_bits], "TRUNCATED" if len(bits) > need_bits else "EXACT"
+
+    seed = (label + "|" + data + "|" + bits).encode("utf-8")
+    out = bits
+    counter = 0
+    while len(out) < need_bits:
+        block = hashlib.sha256(seed + counter.to_bytes(4, "big")).digest()
+        out += bytes_to_bits(block)
+        counter += 1
+    return out[:need_bits], "EXTENDED_WITH_SHA256"
+
+with open(wordfile, "r", encoding="utf-8") as f:
+    words = [w.strip() for w in f if w.strip()]
+
+if len(words) != 2048:
+    print("ERROR: wordlist must contain exactly 2048 words", file=sys.stderr)
+    sys.exit(1)
+
+if word_count == 12:
+    ent_len = 128
+elif word_count == 24:
+    ent_len = 256
+else:
+    print("ERROR: word count must be 12 or 24", file=sys.stderr)
+    sys.exit(1)
+
+try:
+    src_bits, bit_mode = source_to_bits(src_label, src_data, ent_len)
+    ent_bits, fit_mode = stretch_bits(src_bits, src_label, src_data, ent_len)
+except Exception as e:
+    print("ERROR: " + str(e), file=sys.stderr)
+    sys.exit(1)
+
+entropy = int(ent_bits, 2).to_bytes(ent_len // 8, "big")
+chk_len = ent_len // 32
+checksum_hash = hashlib.sha256(entropy).hexdigest()
+chk_bits = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+full_bits = ent_bits + chk_bits
+
+idxs = [int(full_bits[i:i+11], 2) for i in range(0, len(full_bits), 11)]
+mnemonic = " ".join(words[i] for i in idxs)
+
+print(mnemonic)
+print(entropy.hex(), file=sys.stderr)
+print(str(len(src_bits)), file=sys.stderr)
+print(bit_mode, file=sys.stderr)
+print(fit_mode, file=sys.stderr)
+print(ent_bits, file=sys.stderr)
+print(checksum_hash, file=sys.stderr)
+print(chk_bits, file=sys.stderr)
+PYEOF
+)
+
+  local HdTmpErr HdMnemonic
+  HdTmpErr=$(mktemp)
+  HdMnemonic=$(python3 -c "$Pycode_SRC" "$bitwords" "$HdSrcLabel" "$HdSrcData" "$HdWordCount" 2>"$HdTmpErr")
+
+  if [ $? -ne 0 ] || [ -z "$HdMnemonic" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Failed to create BIP39 mnemonic from source bits."
+    cat "$HdTmpErr"
+    rm -f "$HdTmpErr"
+    crap
+    return 1
+  fi
+
+  local HdEntropyHex HdSourceBitLen HdBitMode HdFitMode HdEntropyBits HdChecksumHash HdChecksumBits
+  HdEntropyHex=$(sed -n '1p' "$HdTmpErr")
+  HdSourceBitLen=$(sed -n '2p' "$HdTmpErr")
+  HdBitMode=$(sed -n '3p' "$HdTmpErr")
+  HdFitMode=$(sed -n '4p' "$HdTmpErr")
+  HdEntropyBits=$(sed -n '5p' "$HdTmpErr")
+  HdChecksumHash=$(sed -n '6p' "$HdTmpErr")
+  HdChecksumBits=$(sed -n '7p' "$HdTmpErr")
+  rm -f "$HdTmpErr"
+
+  clear
+  echo -e "${TInvert}${TBold}${TFGre}==== SOURCE BITS -> BIP39 WORDS ====${TOff}"
+  echo
+  echo -e "${TFYel}${TBold}Source Type:${TOff} $HdSrcLabel"
+  echo -e "${TFYel}${TBold}Source Data:${TOff}"
+  echo "$HdSrcDisplay"
+  echo
+  echo -e "${TFYel}${TBold}Word Count:${TOff} $HdWordCount"
+  echo -e "${TFYel}${TBold}Source Bit Mode:${TOff} $HdBitMode"
+  echo -e "${TFYel}${TBold}Source Bits Available:${TOff} $HdSourceBitLen"
+  echo -e "${TFYel}${TBold}Entropy Fit:${TOff} $HdFitMode"
+  echo -e "${TFYel}${TBold}Entropy Hex Used:${TOff}"
+  echo "$HdEntropyHex"
+  echo
+  echo -e "${TFYel}${TBold}Binary Used:${TOff}"
+  echo "$HdEntropyBits"
+  echo
+  echo -e "${TFYel}${TBold}Hash For Last Word:${TOff}"
+  echo "$HdChecksumHash"
+  echo -e "${TFYel}${TBold}Checksum Bits Used:${TOff} $HdChecksumBits"
+  echo
+  echo -e "${TFYel}${TBold}Generated BIP39 Mnemonic:${TOff}"
+  echo "$HdMnemonic"
+  echo
+  echo -e "${TFGre}${TBold}Continuing into the normal #8 HD wallet questions and outputs...${TOff}"
+  echo
+  sleep .8
+
+  HD_ORIGIN_DATA="$HdSrcDisplay"
+  HD_BINARY_USED="$HdEntropyBits"
+  HD_HASH_FOR_LAST_WORD="$HdChecksumHash | checksum bits used: $HdChecksumBits"
+  HD_ENTROPY_HEX_USED="$HdEntropyHex"
+  HD_SOURCE_TYPE="$HdSrcLabel"
+  HD_SOURCE_BIT_MODE="$HdBitMode"
+  HD_SOURCE_BITS_AVAILABLE="$HdSourceBitLen"
+  HD_ENTROPY_FIT="$HdFitMode"
+  HD_MASK_WEIGHT_1="${ShittyBias1:-}"
+  HD_MASK_WEIGHT_2="${ShittyBias2:-}"
+  HD_MASK_A="${WeightedPattern:-}"
+  HD_MASK_B="${WeightedPattern2:-}"
+  HD_MASK_MODE="${WeightedMaskMode:-}"
+
+  if [ "${HdRunMode,,}" = "last" ]; then
+    hd_mnemonic_wallet "$HdMnemonic" "direct" "last"
+  elif [ "${HdRunMode,,}" = "defaults" ]; then
+    hd_mnemonic_wallet "$HdMnemonic" "direct" "defaults"
+  else
+    HD_SAVE_LAST_INPUT_BITS="yes"
+    hd_mnemonic_wallet "$HdMnemonic" "direct"
+    HD_SAVE_LAST_INPUT_BITS=""
+  fi
+
+  unset HD_ORIGIN_DATA
+  unset HD_BINARY_USED
+  unset HD_HASH_FOR_LAST_WORD
+  unset HD_ENTROPY_HEX_USED
+  unset HD_SOURCE_TYPE
+  unset HD_SOURCE_BIT_MODE
+  unset HD_SOURCE_BITS_AVAILABLE
+  unset HD_ENTROPY_FIT
+  unset HD_MASK_WEIGHT_1
+  unset HD_MASK_WEIGHT_2
+  unset HD_MASK_A
+  unset HD_MASK_B
+  unset HD_MASK_MODE
+}
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+mnemonic_to_pbkdf2() { python3 -c "
+import sys
+import hashlib
+
+def mnemonic_to_pbkdf2(mnemonic, salt=\"mnemonic\", iterations=2048, dklen=64):
+    mnemonic_bytes = mnemonic.encode(\"utf-8\")
+    salt_bytes = salt.encode(\"utf-8\")
+
+    # Derive the key using PBKDF2
+    derived_key = hashlib.pbkdf2_hmac(\"sha512\", mnemonic_bytes, salt_bytes, iterations, dklen)
+
+    return derived_key.hex()
+
+mnemonic = sys.argv[1]
+output = mnemonic_to_pbkdf2(mnemonic)
+print(output)" "$1"
+} #######
+
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Complete an 11 or 23 word BIP39 phrase by showing valid final words and returning the selected full phrase on stdout.
+# Display output goes to stderr so hd_mnemonic_wallet can safely capture only the completed mnemonic.
+bip39_complete_last_word() {
+  local partialMnemonic="$1"
+  local tmpOUT
+  tmpOUT=$(mktemp)
+
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download word list: $bitwords" >&2
+    return 1
+  fi
+
+  local Pycode_SRC=$(cat <<'PYEOF'
+import sys
+import hashlib
+import unicodedata
+
+wordfile = sys.argv[1]
+partial = unicodedata.normalize("NFKD", sys.argv[2].strip().lower()).split()
+
+with open(wordfile, "r", encoding="utf-8") as f:
+    words = [w.strip() for w in f if w.strip()]
+
+if len(words) != 2048:
+    print("ERROR: wordlist must contain exactly 2048 words", file=sys.stderr)
+    sys.exit(1)
+
+if len(partial) not in (11, 23):
+    print("ERROR: enter exactly 11 or 23 words", file=sys.stderr)
+    sys.exit(1)
+
+wordmap = {w: i for i, w in enumerate(words)}
+bad = [w for w in partial if w not in wordmap]
+if bad:
+    print("ERROR: bad word(s): " + ", ".join(bad), file=sys.stderr)
+    sys.exit(1)
+
+base_bits = "".join(format(wordmap[w], "011b") for w in partial)
+target_words = len(partial) + 1
+
+if target_words == 12:
+    ent_len = 128
+    chk_len = 4
+elif target_words == 24:
+    ent_len = 256
+    chk_len = 8
+else:
+    print("ERROR: unsupported target length", file=sys.stderr)
+    sys.exit(1)
+
+valid = []
+
+for candidate_index, candidate_word in enumerate(words):
+    full_bits = base_bits + format(candidate_index, "011b")
+    ent_bits = full_bits[:ent_len]
+    chk_bits = full_bits[ent_len:ent_len + chk_len]
+    entropy = int(ent_bits, 2).to_bytes(ent_len // 8, "big")
+    real_chk = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+
+    if chk_bits == real_chk:
+        valid.append((candidate_index, candidate_word))
+
+for list_num, (idx, word) in enumerate(valid, start=1):
+    print(f"{list_num}|{idx:04d}|{word}")
+PYEOF
+)
+
+  python3 -c "$Pycode_SRC" "$bitwords" "$partialMnemonic" > "$tmpOUT"
+
+  if [ $? -ne 0 ]; then
+    rm -f "$tmpOUT"
+    return 1
+  fi
+
+  clear >&2
+  echo -e "${TInvert}${TBold}${TFGre}==== POSSIBLE FINAL WORDS ====${TOff}" >&2
+  echo >&2
+  echo -e "${TDim}Pick by list number. The BIP39 index is shown beside each word.${TOff}" >&2
+  echo >&2
+
+  while IFS='|' read -r ListNum BipIndex Word; do
+    printf "%b%3s%b) %b%s%b  %b[BIP39 %s]%b\n" \
+      "${TBold}${TFYel}" "$ListNum" "${TOff}" \
+      "${TBold}${TFGre}" "$Word" "${TOff}" \
+      "${TDim}" "$BipIndex" "${TOff}" >&2
+  done < "$tmpOUT"
+
+  echo >&2
+  echo -e "${TFYel}${TBold}Pick list number to use, or press ENTER to cancel:${TOff}" >&2
+  read -r PickNum
+
+  if [ -z "$PickNum" ]; then
+    rm -f "$tmpOUT"
+    return 1
+  fi
+
+  if ! [[ "$PickNum" =~ ^[0-9]+$ ]]; then
+    echo -e "${TBold}${TFRed}Invalid selection.${TOff}" >&2
+    rm -f "$tmpOUT"
+    return 1
+  fi
+
+  local SelectedLine SelectedWord SelectedIndex
+  SelectedLine=$(awk -F'|' -v n="$PickNum" '$1 == n {print; exit}' "$tmpOUT")
+  SelectedIndex=$(echo "$SelectedLine" | awk -F'|' '{print $2}')
+  SelectedWord=$(echo "$SelectedLine" | awk -F'|' '{print $3}')
+
+  if [ -z "$SelectedWord" ]; then
+    echo -e "${TBold}${TFRed}Invalid selection.${TOff}" >&2
+    rm -f "$tmpOUT"
+    return 1
+  fi
+
+  echo >&2
+  echo -e "${TFGre}${TBold}Selected:${TOff} $SelectedWord ${TDim}(BIP39 $SelectedIndex)${TOff}" >&2
+  sleep .4
+
+  rm -f "$tmpOUT"
+  echo "$partialMnemonic $SelectedWord"
+}
+
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# GUI friendly mnemonic entry for HD wallet mode. Uses Zenity when available, terminal fallback otherwise.
+bip39_gui_mnemonic_entry() {
+  local prefill="$1"
+  local gui_tmp gui_out gui_status term_out
+
+  if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+    gui_tmp=$(mktemp)
+
+    if [ -n "$prefill" ]; then
+      printf '%s\n' "$prefill" > "$gui_tmp"
+    fi
+
+    gui_out=$(zenity \
+      --text-info \
+      --editable \
+      --width=900 \
+      --height=320 \
+      --title="BIP39 Mnemonic Entry / Editor" \
+      --filename="$gui_tmp" \
+      2>/dev/null)
+    gui_status=$?
+
+    rm -f "$gui_tmp"
+
+    if [ $gui_status -eq 0 ]; then
+      echo "$gui_out" | tr '\n' ' ' | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'
+      return 0
+    fi
+
+    return 1
+  fi
+
+  if [ -n "$prefill" ]; then
+    echo 'Generated mnemonic, edit if needed, then press ENTER.' >&2
+    echo "$prefill" >&2
+    read -e -i "$prefill" -r term_out
+  else
+    echo 'Enter 12 or 24 word BIP39 mnemonic, or 11/23 words to find the final word:' >&2
+    read -r term_out
+  fi
+
+  echo "$term_out" | tr '\n' ' ' | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'
+}
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# True BIP39/BIP32 HD wallet inspector from 12 or 24 word mnemonic.
+# This matches the script style: Bash reads prompts, Python gets args and prints output.
+hd_mnemonic_wallet() {
+  clear
+  echo '==== TRUE BIP39 / BIP32 HD WALLET INSPECTOR ===='
+  echo
+
+  if [ -n "$1" ]; then
+    if [ "${2,,}" = "direct" ]; then
+      hd_mnemonic="$1"
+    else
+      echo -e "${TFYel}${TBold}Opening the same #8 editor so you can review/edit it before continuing.${TOff}"
+      hd_mnemonic=$(bip39_gui_mnemonic_entry "$1")
+      if [ $? -ne 0 ] || [ -z "$hd_mnemonic" ]; then
+        echo -e "${TBold}${TFRed}Mnemonic entry cancelled or empty.${TOff}"
+        return 1
+      fi
+    fi
+  else
+    hd_mnemonic=$(bip39_gui_mnemonic_entry)
+    if [ $? -ne 0 ] || [ -z "$hd_mnemonic" ]; then
+      echo -e "${TBold}${TFRed}Mnemonic entry cancelled or empty.${TOff}"
+      return 1
+    fi
+  fi
+
+  local hd_word_count
+  hd_word_count=$(echo "$hd_mnemonic" | awk '{print NF}')
+
+  if [ "$hd_word_count" = "11" ] || [ "$hd_word_count" = "23" ]; then
+    hd_mnemonic=$(bip39_complete_last_word "$hd_mnemonic")
+    if [ $? -ne 0 ] || [ -z "$hd_mnemonic" ]; then
+      echo -e "${TBold}${TFRed}No completed mnemonic selected.${TOff}"
+      return 1
+    fi
+    clear
+    echo '==== TRUE BIP39 / BIP32 HD WALLET INSPECTOR ===='
+      echo
+    echo -e "${TFGre}${TBold}Final word added. Continuing with completed mnemonic.${TOff}"
+  fi
+
+  hd_word_count=$(echo "$hd_mnemonic" | awk '{print NF}')
+  if [ "$hd_word_count" != "12" ] && [ "$hd_word_count" != "24" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Enter 12 or 24 words, or 11/23 words to find the final word."
+    return 1
+  fi
+
+  if [ "${3,,}" = "last" ]; then
+    echo
+    echo -e "${TFGre}${TBold}Using last saved HD settings: passphrase setting, address type, and address count.${TOff}"
+    hd_passphrase="${HD_LAST_PASSPHRASE:-}"
+    hd_choice="${HD_LAST_CHOICE:-a}"
+    hd_count="${HD_LAST_COUNT:-1}"
+  elif [ "${3,,}" = "defaults" ]; then
+    echo
+    echo -e "${TFGre}${TBold}Using HD defaults: no passphrase, all address types, 1 receive address per type.${TOff}"
+    hd_passphrase=""
+    hd_choice="a"
+    hd_count="1"
+  else
+    echo
+    echo 'Optional BIP39 passphrase, blank if none:'
+    read -s hd_passphrase
+    echo
+    echo 'Address type:'
+    echo "  44 = Legacy P2PKH      m/44'/0'/0'/0/i"
+    echo "  49 = Nested SegWit     m/49'/0'/0'/0/i"
+    echo "  84 = Native SegWit     m/84'/0'/0'/0/i"
+    echo '  a  = all three'
+    echo
+    echo -e "${TFYel}${TBold}Choose:${TOff} 1=Legacy/BIP44, 2=Nested/BIP49, 3=Native/BIP84, 0=all [0]"
+    hd_choice=$(read_one_key_lower)
+    [ -z "$hd_choice" ] && hd_choice='0'
+    hd_choice=$(normalize_hd_address_choice "$hd_choice")
+    echo
+    read -p 'How many receive addresses? [1]: ' hd_count
+    [ -z "$hd_count" ] && hd_count='1'
+  fi
+
+  hd_choice=$(normalize_hd_address_choice "$hd_choice")
+  hd_count=$(echo -n "$hd_count" | sed 's/[^0-9]//g')
+  [ -z "$hd_count" ] && hd_count="1"
+
+  if [ "${HD_SAVE_LAST_INPUT_BITS:-}" = "yes" ]; then
+    save_last_hd_input_bits_settings
+  fi
+
+  # Timer starts after user selections are complete.
+  # Measures derivation + mempool lookup + report generation time before terminal print.
+  local HD_REPORT_START_NS
+  HD_REPORT_START_NS=$(date +%s%N)
+
+  local Pycode_SRC=$(cat <<'PYEOF'
+#!/usr/bin/env python3
+import sys, hmac, hashlib, unicodedata, json, urllib.request
+
+WORD_FILE = sys.argv[1]
+MNEMONIC = sys.argv[2]
+PASSPHRASE = sys.argv[3]
+CHOICE = sys.argv[4].strip().lower() or "84"
+try:
+    COUNT = max(1, min(50, int(sys.argv[5])))
+except Exception:
+    COUNT = 5
+
+ORIGIN_DATA = sys.argv[6] if len(sys.argv) > 6 else ""
+BINARY_USED = sys.argv[7] if len(sys.argv) > 7 else ""
+HASH_FOR_LAST_WORD = sys.argv[8] if len(sys.argv) > 8 else ""
+ENTROPY_HEX_USED = sys.argv[9] if len(sys.argv) > 9 else ""
+SOURCE_TYPE = sys.argv[10] if len(sys.argv) > 10 else ""
+SOURCE_BIT_MODE = sys.argv[11] if len(sys.argv) > 11 else ""
+SOURCE_BITS_AVAILABLE = sys.argv[12] if len(sys.argv) > 12 else ""
+ENTROPY_FIT = sys.argv[13] if len(sys.argv) > 13 else ""
+MASK_WEIGHT_1 = sys.argv[14] if len(sys.argv) > 14 else ""
+MASK_WEIGHT_2 = sys.argv[15] if len(sys.argv) > 15 else ""
+MASK_A = sys.argv[16] if len(sys.argv) > 16 else ""
+MASK_B = sys.argv[17] if len(sys.argv) > 17 else ""
+MASK_MODE = sys.argv[18] if len(sys.argv) > 18 else ""
+
+CURVE_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+P = 2**256 - 2**32 - 977
+G = (55066263022277343669578718895168534326250603453777594175500187360389116729240,
+     32670510020758816978083085130507043184471273380659243275938904335757337482424)
+B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+HARD = 0x80000000
+
+# ---------- base58 ----------
+def b58encode(b: bytes) -> str:
+    n = int.from_bytes(b, "big")
+    out = ""
+    while n:
+        n, r = divmod(n, 58)
+        out = B58[r] + out
+    pad = 0
+    for x in b:
+        if x == 0:
+            pad += 1
+        else:
+            break
+    return "1" * pad + (out or "")
+
+def b58check(payload: bytes) -> str:
+    chk = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    return b58encode(payload + chk)
+
+def h160(b: bytes) -> bytes:
+    sha = hashlib.sha256(b).digest()
+    try:
+        return hashlib.new("ripemd160", sha).digest()
+    except Exception:
+        try:
+            from Cryptodome.Hash import RIPEMD160
+        except Exception:
+            from Crypto.Hash import RIPEMD160
+        r = RIPEMD160.new()
+        r.update(sha)
+        return r.digest()
+
+def sats_to_btc(sats: int) -> str:
+    sats = int(sats or 0)
+    return f"{sats / 100000000:.8f}"
+
+def balnvol_lookup(address: str):
+    url = f"https://mempool.space/api/address/{address}"
+    last_err = ""
+
+    def try_lookup(timeout_seconds):
+        req = urllib.request.Request(url, headers={"User-Agent": "e-btcV1"})
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        chain = data.get("chain_stats", {}) or {}
+        mempool = data.get("mempool_stats", {}) or {}
+        funded = int(chain.get("funded_txo_sum", 0)) + int(mempool.get("funded_txo_sum", 0))
+        spent = int(chain.get("spent_txo_sum", 0)) + int(mempool.get("spent_txo_sum", 0))
+        balance = funded - spent
+        return sats_to_btc(balance), sats_to_btc(funded), "OK"
+
+    # Fast phase: quick retries for random stalls.
+    for attempt in range(1, 11):
+        try:
+            return try_lookup(2)
+        except Exception as e:
+            last_err = f"quick attempt {attempt}/10: {e}"
+
+    # Fallback phase: slower normal retries before true failure.
+    for attempt in range(1, 4):
+        try:
+            return try_lookup(12)
+        except Exception as e:
+            last_err = f"normal attempt {attempt}/3: {e}"
+
+    return "LOOKUP_FAILED", "LOOKUP_FAILED", f"FAILED after 10 quick tries and 3 normal tries: {last_err}"
+
+def wif(priv: int) -> str:
+    return b58check(b"\x80" + priv.to_bytes(32, "big") + b"\x01")
+
+# ---------- secp256k1 ----------
+def inv(a: int, n: int = P) -> int:
+    return pow(a % n, -1, n)
+
+def ec_add(a, b):
+    if a is None:
+        return b
+    if b is None:
+        return a
+    ax, ay = a
+    bx, by = b
+    if ax == bx and (ay + by) % P == 0:
+        return None
+    if a == b:
+        m = (3 * ax * ax) * inv(2 * ay) % P
+    else:
+        m = (by - ay) * inv(bx - ax) % P
+    x = (m*m - ax - bx) % P
+    y = (m*(ax - x) - ay) % P
+    return (x, y)
+
+def ec_mul(k: int, point=G):
+    if k % CURVE_N == 0 or point is None:
+        return None
+    result = None
+    addend = point
+    while k:
+        if k & 1:
+            result = ec_add(result, addend)
+        addend = ec_add(addend, addend)
+        k >>= 1
+    return result
+
+def pubkey(priv: int) -> bytes:
+    pt = ec_mul(priv)
+    if pt is None:
+        raise SystemExit("ERROR: invalid private key")
+    x, y = pt
+    return (b"\x02" if y % 2 == 0 else b"\x03") + x.to_bytes(32, "big")
+
+# ---------- bech32 ----------
+CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+def bech32_polymod(values):
+    chk = 1
+    for v in values:
+        top = chk >> 25
+        chk = (chk & 0x1ffffff) << 5 ^ v
+        for i in range(5):
+            if (top >> i) & 1:
+                chk ^= [0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3][i]
+    return chk
+
+def bech32_hrp_expand(hrp):
+    return [ord(x) >> 5 for x in hrp] + [0] + [ord(x) & 31 for x in hrp]
+
+def bech32_create_checksum(hrp, data):
+    values = bech32_hrp_expand(hrp) + data
+    polymod = bech32_polymod(values + [0,0,0,0,0,0]) ^ 1
+    return [(polymod >> 5 * (5 - i)) & 31 for i in range(6)]
+
+def bech32_encode(hrp, data):
+    combined = data + bech32_create_checksum(hrp, data)
+    return hrp + "1" + "".join(CHARSET[d] for d in combined)
+
+def convertbits(data, frombits, tobits, pad=True):
+    acc = 0
+    bits = 0
+    ret = []
+    maxv = (1 << tobits) - 1
+    for value in data:
+        acc = (acc << frombits) | value
+        bits += frombits
+        while bits >= tobits:
+            bits -= tobits
+            ret.append((acc >> bits) & maxv)
+    if pad and bits:
+        ret.append((acc << (tobits - bits)) & maxv)
+    return ret
+
+# ---------- BIP39 / BIP32 ----------
+def load_words():
+    with open(WORD_FILE, "r", encoding="utf-8") as f:
+        words = [w.strip() for w in f if w.strip()]
+    if len(words) != 2048:
+        raise SystemExit(f"ERROR: wordlist must contain exactly 2048 words, found {len(words)}")
+    return words
+
+def validate_mnemonic(mnemonic, words):
+    parts = unicodedata.normalize("NFKD", mnemonic.lower().strip()).split()
+    if len(parts) not in (12, 24):
+        raise SystemExit("ERROR: enter exactly 12 or 24 words")
+    wordmap = {w:i for i,w in enumerate(words)}
+    bad = [w for w in parts if w not in wordmap]
+    if bad:
+        raise SystemExit("ERROR: bad word(s): " + ", ".join(bad))
+    bits = "".join(format(wordmap[w], "011b") for w in parts)
+    ent_len = 128 if len(parts) == 12 else 256
+    chk_len = ent_len // 32
+    ent_bits, chk_bits = bits[:ent_len], bits[ent_len:]
+    entropy = int(ent_bits, 2).to_bytes(ent_len // 8, "big")
+    real_chk = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+    if chk_bits != real_chk:
+        raise SystemExit("ERROR: BIP39 checksum failed. Wrong word, wrong order, or wrong wordlist.")
+    return " ".join(parts)
+
+def seed_from_mnemonic(mnemonic, passphrase=""):
+    mnemonic = unicodedata.normalize("NFKD", mnemonic)
+    salt = unicodedata.normalize("NFKD", "mnemonic" + passphrase)
+    return hashlib.pbkdf2_hmac("sha512", mnemonic.encode(), salt.encode(), 2048, 64)
+
+def master_from_seed(seed):
+    I = hmac.new(b"Bitcoin seed", seed, hashlib.sha512).digest()
+    k = int.from_bytes(I[:32], "big")
+    c = I[32:]
+    if not (1 <= k < CURVE_N):
+        raise SystemExit("ERROR: invalid master key generated")
+    return k, c
+
+def fingerprint(priv):
+    return h160(pubkey(priv))[:4]
+
+def ckd_priv(kpar, cpar, index):
+    if index >= HARD:
+        data = b"\x00" + kpar.to_bytes(32, "big") + index.to_bytes(4, "big")
+    else:
+        data = pubkey(kpar) + index.to_bytes(4, "big")
+    I = hmac.new(cpar, data, hashlib.sha512).digest()
+    il = int.from_bytes(I[:32], "big")
+    child = (il + kpar) % CURVE_N
+    if il >= CURVE_N or child == 0:
+        raise SystemExit("ERROR: invalid child key, try next index")
+    return child, I[32:]
+
+def parse_path(path):
+    out = []
+    for part in path.split("/")[1:]:
+        hard = part.endswith("'") or part.endswith("h") or part.endswith("H")
+        num = int(part.rstrip("'hH"))
+        out.append(num + (HARD if hard else 0))
+    return out
+
+def derive(master_k, master_c, path):
+    k, c = master_k, master_c
+    parent_fp = b"\x00\x00\x00\x00"
+    depth = 0
+    child_num = 0
+    for index in parse_path(path):
+        parent_fp = fingerprint(k)
+        k, c = ckd_priv(k, c, index)
+        child_num = index
+        depth += 1
+    return k, c, depth, parent_fp, child_num
+
+def xprv(k, c, depth, parent_fp, child_num, version):
+    payload = version + bytes([depth]) + parent_fp + child_num.to_bytes(4,"big") + c + b"\x00" + k.to_bytes(32,"big")
+    return b58check(payload)
+
+def xpub(k, c, depth, parent_fp, child_num, version):
+    payload = version + bytes([depth]) + parent_fp + child_num.to_bytes(4,"big") + c + pubkey(k)
+    return b58check(payload)
+
+def p2pkh_addr(pk):
+    return b58check(b"\x00" + h160(pubkey(pk)))
+
+def p2sh_p2wpkh_addr(pk):
+    redeem = b"\x00\x14" + h160(pubkey(pk))
+    return b58check(b"\x05" + h160(redeem))
+
+def p2wpkh_addr(pk):
+    return bech32_encode("bc", [0] + convertbits(h160(pubkey(pk)), 8, 5))
+
+PURPOSES = {
+    "44": {"name":"Legacy P2PKH", "acct":"m/44'/0'/0'", "addrfn":p2pkh_addr, "xprvver":"0488ade4", "xpubver":"0488b21e"},
+    "49": {"name":"Nested SegWit P2SH-P2WPKH", "acct":"m/49'/0'/0'", "addrfn":p2sh_p2wpkh_addr, "xprvver":"049d7878", "xpubver":"049d7cb2"},
+    "84": {"name":"Native SegWit P2WPKH", "acct":"m/84'/0'/0'", "addrfn":p2wpkh_addr, "xprvver":"04b2430c", "xpubver":"04b24746"},
+}
+
+selected = ["44", "49", "84"] if CHOICE == "a" else [CHOICE]
+if any(x not in PURPOSES for x in selected):
+    raise SystemExit("ERROR: choose 44, 49, 84, or a")
+
+FOUND_FUNDED = False
+FOUND_VOLUME = False
+
+qr_items = []
+report = []
+
+def add(line=""):
+    report.append(str(line))
+
+def add_qr(label, value):
+    value = str(value)
+    qr_items.append((label, value))
+
+words = load_words()
+mnemonic = validate_mnemonic(MNEMONIC, words)
+seed = seed_from_mnemonic(mnemonic, PASSPHRASE)
+mk, mc = master_from_seed(seed)
+master_hex = hex(mk)[2:].zfill(64)
+master_fp = fingerprint(mk).hex()
+
+summary_lines = []
+summary_lines.append("********** TRUE BIP39 / BIP32 HD WALLET INSPECTOR **********")
+summary_lines.append("")
+
+# 1. Source recipe and raw source material.
+if SOURCE_TYPE:
+    summary_lines.append(f"*01 Source Type*           {SOURCE_TYPE}")
+if MASK_A:
+    summary_lines.append(f"*02 Mask Mode*             {MASK_MODE or 'single'}")
+    summary_lines.append(f"*03 Mask A*                {MASK_A}")
+    if MASK_B and MASK_B != MASK_A:
+        summary_lines.append(f"*04 Mask B*                {MASK_B}")
+    if MASK_WEIGHT_1:
+        summary_lines.append(f"*05 Weight #1*             {MASK_WEIGHT_1}% toward 1")
+    if MASK_WEIGHT_2:
+        summary_lines.append(f"*06 Weight #2*             {MASK_WEIGHT_2}% toward 1")
+if ORIGIN_DATA:
+    summary_lines.append(f"*07 Origin*                {ORIGIN_DATA}")
+
+# 2. Source interpretation and available bits.
+if SOURCE_BIT_MODE:
+    summary_lines.append(f"*08 Source Bit Mode*       {SOURCE_BIT_MODE}")
+if SOURCE_BITS_AVAILABLE:
+    summary_lines.append(f"*09 Source Bits Available* {SOURCE_BITS_AVAILABLE}")
+
+# 3. Fit source bits into the BIP39 entropy length.
+if ENTROPY_FIT:
+    summary_lines.append(f"*10 Entropy Fit*           {ENTROPY_FIT}")
+if BINARY_USED:
+    summary_lines.append(f"*11 Binary Used*           {BINARY_USED}")
+
+# 4. The same entropy as bytes/hex, then SHA256 of those bytes for checksum.
+if ENTROPY_HEX_USED:
+    summary_lines.append(f"*12 Entropy Hex Used*      {ENTROPY_HEX_USED}")
+if HASH_FOR_LAST_WORD:
+    summary_lines.append(f"*13 Hash For Last Word*    {HASH_FOR_LAST_WORD}")
+
+# 5. BIP39 words and optional BIP39 passphrase.
+summary_lines.append(f"*14 Mnemonic ({len(mnemonic.split())})*         {mnemonic}")
+summary_lines.append(f"*15 Passphrase Used*       {'YES' if PASSPHRASE else 'NO'}")
+
+# 6. BIP39 seed into BIP32 master wallet.
+summary_lines.append(f"*16 BIP39 Seed 512 bit*    {seed.hex()}")
+summary_lines.append(f"*17 BIP32 Master PrvHex*   {master_hex}")
+summary_lines.append(f"*18 Master Fingerprint*    {master_fp}")
+summary_lines.append("")
+
+
+add_qr("Mnemonic", mnemonic)
+if PASSPHRASE:
+    add_qr("BIP39 Passphrase", PASSPHRASE)
+add_qr("BIP39 Seed 512 bit", seed.hex())
+add_qr("BIP32 Master PrvHex", master_hex)
+add_qr("Master Fingerprint", master_fp)
+
+for purp in selected:
+    info = PURPOSES[purp]
+    acct = info["acct"]
+    ak, ac, depth, pfp, child = derive(mk, mc, acct)
+    acct_xprv = xprv(ak, ac, depth, pfp, child, bytes.fromhex(info['xprvver']))
+    acct_xpub = xpub(ak, ac, depth, pfp, child, bytes.fromhex(info['xpubver']))
+
+    add("=" * 96)
+    add(f"*Account Type*             {info['name']}")
+    add(f"*Account Path*             {acct}")
+    add(f"*Account xprv*             {acct_xprv}")
+    add(f"*Account xpub*             {acct_xpub}")
+    add("")
+    add("Receive Addresses:")
+
+    add_qr(f"{info['name']} Account xprv", acct_xprv)
+    add_qr(f"{info['name']} Account xpub", acct_xpub)
+
+    for i in range(COUNT):
+        path = f"{acct}/0/{i}"
+        pk, cc, _, _, _ = derive(mk, mc, path)
+        address = info['addrfn'](pk)
+        this_wif = wif(pk)
+        prv_hex = hex(pk)[2:].zfill(64)
+        url = f"https://mempool.space/address/{address}"
+        bal_now, bal_vol, bal_status = balnvol_lookup(address)
+
+        try:
+            if float(bal_now) > 0:
+                FOUND_FUNDED = True
+        except Exception:
+            pass
+
+        try:
+            if float(bal_vol) > 0:
+                FOUND_VOLUME = True
+        except Exception:
+            pass
+
+        add(f"[{i}] {path}")
+        add(f"    *Address*              {address}")
+        add(f"    *URL*                  {url}")
+        add(f"    *Balance*              {bal_now} BTC")
+        add(f"    *Volume*               {bal_vol} BTC")
+        if bal_status != "OK":
+            add(f"    *Balance Lookup*       FAILED: {bal_status}")
+        add(f"    *WIF*                  {this_wif}")
+        add(f"    *PrvHex*               {prv_hex}")
+        add("")
+
+        add_qr(f"{info['name']} [{i}] Path", path)
+        add_qr(f"{info['name']} [{i}] Address", address)
+        add_qr(f"{info['name']} [{i}] URL", url)
+        add_qr(f"{info['name']} [{i}] WIF", this_wif)
+        add_qr(f"{info['name']} [{i}] PrvHex", prv_hex)
+
+add("")
+add("================================================================================================")
+add("SUMMARY")
+add("================================================================================================")
+for line in summary_lines:
+    add(line)
+
+if FOUND_FUNDED:
+    add("")
+    add("⭐️⭐️⭐️ FUNDED ADDRESS FOUND ⭐️⭐️⭐️")
+    add("⭐️⭐️⭐️ BALANCE ABOVE ZERO DETECTED ⭐️⭐️⭐️")
+
+if FOUND_VOLUME:
+    add("")
+    add("⚠️ USED ADDRESS HISTORY DETECTED ⚠️")
+    add("⚠️ ADDRESS VOLUME ABOVE ZERO DETECTED ⚠️")
+
+add("")
+
+print("\n".join(report))
+print("__EJR_QR_SECTION_BEGIN__")
+for label, value in qr_items:
+    safe_label = label.replace("|", "/")
+    safe_value = value.replace("\n", " ")
+    print(f"__EJR_QR__|{safe_label}|{safe_value}")
+print("__EJR_QR_SECTION_END__")
+PYEOF
+)
+  # Normalize single-key address type choices before sending to the Python HD engine.
+  # Python expects 44, 49, 84, or a.
+  hd_choice=$(normalize_hd_address_choice "$hd_choice")
+
+  local hd_tmp hd_report hd_qr_lines
+  hd_tmp=$(mktemp)
+  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" > "$hd_tmp"
+  if [ $? -ne 0 ]; then
+    cat "$hd_tmp"
+    rm -f "$hd_tmp"
+    return 1
+  fi
+
+  hd_report=$(sed '/__EJR_QR_SECTION_BEGIN__/,$d' "$hd_tmp")
+  hd_qr_lines=$(sed -n '/__EJR_QR_SECTION_BEGIN__/,/__EJR_QR_SECTION_END__/p' "$hd_tmp" | grep '^__EJR_QR__|')
+
+  # Used by HD Input Bits option 8 auto-rerun mode.
+  # yes = balance above zero or volume/activity above zero was found.
+  if printf '%s\n' "$hd_report" | grep -q '⭐️⭐️⭐️\|⚠️'; then
+    HD_LAST_REPORT_HAS_HIT="yes"
+  else
+    HD_LAST_REPORT_HAS_HIT="no"
+  fi
+
+  local HD_REPORT_END_NS HD_REPORT_ELAPSED_NS HD_REPORT_SECONDS HD_REPORT_MS HD_REPORT_TIME_LINE
+  HD_REPORT_END_NS=$(date +%s%N)
+  HD_REPORT_ELAPSED_NS=$((HD_REPORT_END_NS - HD_REPORT_START_NS))
+  HD_REPORT_SECONDS=$((HD_REPORT_ELAPSED_NS / 1000000000))
+  HD_REPORT_MS=$(((HD_REPORT_ELAPSED_NS / 1000000) % 1000))
+  HD_REPORT_TIME_LINE="*Report Generate Time*    ${HD_REPORT_SECONDS}.$(printf '%03d' "$HD_REPORT_MS") seconds"
+
+  hd_report="${hd_report}
+
+${HD_REPORT_TIME_LINE}"
+
+  clear
+  echo
+  echo -e "${TInvert}${TBold}${TFYel}${HD_REPORT_TIME_LINE}${TOff}"
+  echo
+  echo '=============== QR CODES =================='
+  while IFS='|' read -r tag label value; do
+    [ -z "$label" ] && continue
+    TxtToQr "$value"
+    echo -e "\n${TInvert}${TBold}${TFYel}⬆️ ${label}⬆️${TOff}\n"
+  done <<< "$hd_qr_lines"
+
+  # Colorized HD report for terminal only. Logs stay plain text.
+  printf '%s\n' "$hd_report" | while IFS= read -r line; do
+    case "$line" in
+      *"⭐️⭐️⭐️"*)
+        echo -e "${TBlink}${TInvert}${TBold}${TFGre}${line}${TOff}"
+        ;;
+      *"⚠️"*)
+        echo -e "${TBlink}${TBold}${TFYel}${line}${TOff}"
+        ;;
+      *"*Balance*"*)
+        bal_val=$(echo "$line" | awk '{print $(NF-1)}')
+        if awk "BEGIN {exit !($bal_val + 0 > 0)}" 2>/dev/null; then
+          echo -e "${TBlink}${TInvert}${TBold}${TFYel}${line}${TOff}"
+        elif [[ "$line" == *"LOOKUP_FAILED"* ]]; then
+          echo -e "${TBold}${TFRed}${line}${TOff}"
+        else
+          echo -e "${TDim}${line}${TOff}"
+        fi
+        ;;
+      *"*Volume*"*)
+        vol_val=$(echo "$line" | awk '{print $(NF-1)}')
+        if awk "BEGIN {exit !($vol_val + 0 > 0)}" 2>/dev/null; then
+          echo -e "${TInvert}${TBold}${TFCya}${line}${TOff}"
+        else
+          echo -e "${TDim}${line}${TOff}"
+        fi
+        ;;
+      *"*Address*"*|*"*Account Type*"*|*"*Account Path*"*)
+        echo -e "${TInvert}${TBold}${TFYel}${line}${TOff}"
+        ;;
+      *"*WIF*"*|*"*PrvHex*"*|*"*Account xprv*"*|*"*BIP32 Master PrvHex*"*)
+        echo -e "${TBold}${TFBlu}${line}${TOff}"
+        ;;
+      *"*URL*"*)
+        echo -e "${TFMag}${line}${TOff}"
+        ;;
+      \=*)
+        echo -e "${TBCya}${line}${TOff}"
+        ;;
+      \[*\]*)
+        echo -e "${TBold}${TFGre}${line}${TOff}"
+        ;;
+      *)
+        echo "$line"
+        ;;
+    esac
+  done
+
+  touch "$logF" "$logF1"
+  {
+    echo
+    echo "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************"
+    echo "*HD WALLET QR OUTPUT*"
+    while IFS='|' read -r tag label value; do
+      [ -z "$label" ] && continue
+      TxtToQr "$value"
+      echo -e "\n⬆️ ${label}⬆️\n"
+    done <<< "$hd_qr_lines"
+    echo "$hd_report"
+    echo "*************************************************************************************************************************************************************************"
+  } >> "$logF"
+
+  {
+    echo
+    echo "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************"
+    echo "$hd_report"
+    echo "*************************************************************************************************************************************************************************"
+  } >> "$logF1"
+
+  echo
+  echo "**** Saved In File: $logF & $logF1 ****"
+  rm -f "$hd_tmp"
+}
+
+
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+bip39_pos_sorter() {
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}==== BIP39 WORDLIST PARTS OF SPEECH SORTER ====${TOff}"
+  echo
+
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download word list: $bitwords"
+    crap
+    return 1
+  fi
+
+  if ! python3 -c "import nltk" >/dev/null 2>&1; then
+    echo -e "${TFYel}${TBold}Installing python3-nltk...${TOff}"
+    sudo apt install python3-nltk -y
+  fi
+
+  if ! python3 -c "import nltk; from nltk.corpus import wordnet as wn; wn.synsets('test')" >/dev/null 2>&1; then
+    echo -e "${TFYel}${TBold}Downloading NLTK WordNet data...${TOff}"
+    python3 -c "import nltk; nltk.download('wordnet'); nltk.download('omw-1.4')"
+  fi
+
+  if ! python3 -c "import nltk; from nltk.corpus import wordnet as wn; wn.synsets('test')" >/dev/null 2>&1; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} WordNet still missing."
+    echo "Try manually:"
+    echo "python3 -c \"import nltk; nltk.download('wordnet'); nltk.download('omw-1.4')\""
+    crap
+    return 1
+  fi
+
+  local posTXT="$HOME/Desktop/bip39_parts_of_speech.txt"
+  local posJSON="$HOME/Desktop/bip39_parts_of_speech.json"
+  local posTMP
+  posTMP=$(mktemp)
+
+  local Pycode_SRC=$(cat <<'PYEOF'
+import sys
+import json
+from collections import defaultdict
+from nltk.corpus import wordnet as wn
+
+WordListFile = sys.argv[1]
+TxtOut = sys.argv[2]
+JsonOut = sys.argv[3]
+
+POS_MAP = {
+  "n": "NOUN",
+  "v": "VERB",
+  "a": "ADJECTIVE",
+  "s": "ADJECTIVE",
+  "r": "ADVERB",
+}
+
+Order = ["NOUN", "VERB", "ADJECTIVE", "ADVERB", "UNKNOWN"]
+Cats = defaultdict(list)
+
+with open(WordListFile, "r", encoding="utf-8") as f:
+  Words = [x.strip() for x in f if x.strip()]
+
+if len(Words) != 2048:
+  print(f"ERROR: Expected 2048 BIP39 words but found {len(Words)}")
+  sys.exit(1)
+
+for Num, Word in enumerate(Words):
+  Found = set()
+
+  for Syn in wn.synsets(Word):
+    Pos = POS_MAP.get(Syn.pos())
+    if Pos:
+      Found.add(Pos)
+
+  if not Found:
+    Found.add("UNKNOWN")
+
+  for Pos in sorted(Found):
+    Cats[Pos].append({
+      "num": Num,
+      "word": Word
+    })
+
+with open(TxtOut, "w", encoding="utf-8") as out:
+  out.write("BIP39 WORDLIST SORTED BY PARTS OF SPEECH\n")
+  out.write("Index numbers are the original zero based BIP39 item numbers.\n")
+  out.write("Words can appear in more than one section.\n\n")
+
+  for Pos in Order:
+    out.write(f"========================= {Pos} ==============================\n")
+
+    for Item in Cats.get(Pos, []):
+      out.write(f"{Item['num']:04d} {Item['word']}\n")
+
+    out.write("\n")
+
+with open(JsonOut, "w", encoding="utf-8") as jf:
+  json.dump(Cats, jf, indent=2)
+
+print("DONE")
+for Pos in Order:
+  print(f"{Pos}:{len(Cats.get(Pos, []))}")
+PYEOF
+)
+
+  python3 -c "$Pycode_SRC" "$bitwords" "$posTXT" "$posJSON" > "$posTMP"
+
+  if [ $? -ne 0 ]; then
+    clear
+    echo -e "${TBold}${TFRed}==== FAILED ====${TOff}"
+    echo
+    cat "$posTMP"
+    rm -f "$posTMP"
+    crap
+    return 1
+  fi
+
+  clear
+  echo -e "${TInvert}${TBold}${TFGre}==== DONE: BIP39 PARTS OF SPEECH ====${TOff}"
+  echo
+  echo -e "${TFYel}${TBold}TXT:${TOff}  $posTXT"
+  echo -e "${TFCya}${TBold}JSON:${TOff} $posJSON"
+  echo
+  echo -e "${TBold}${TFMag}Category Counts:${TOff}"
+
+  grep ':' "$posTMP" | while IFS=':' read -r Cat Count; do
+    case "$Cat" in
+      NOUN)      echo -e "${TFGre}${TBold}$Cat${TOff}: $Count" ;;
+      VERB)      echo -e "${TFYel}${TBold}$Cat${TOff}: $Count" ;;
+      ADJECTIVE) echo -e "${TFCya}${TBold}$Cat${TOff}: $Count" ;;
+      ADVERB)    echo -e "${TFMag}${TBold}$Cat${TOff}: $Count" ;;
+      UNKNOWN)   echo -e "${TFRed}${TBold}$Cat${TOff}: $Count" ;;
+    esac
+  done
+
+  echo
+  echo -e "${TDim}Preview:${TOff}"
+  sed -n '1,80p' "$posTXT"
+  echo
+  echo -e "${TBold}${TFYel}Copied TXT path to clipboard.${TOff}"
+  toclip "$posTXT"
+
+  rm -f "$posTMP"
+  crap
+}
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+pf1() { local bash2pyV1="$1"; local bash2pyV2="$2"; local Pycode_SRC=$(cat <<'PYEOF'
+#!/usr/bin/env python3
+import os, pyperclip, hashlib, base58, secrets, qrcode, subprocess, sys
+from Cryptodome.Hash import RIPEMD160 #OldCode= from Crypto.Hash import RIPEMD160
+# Secp256k1 Curve Parameters
+a, b, p, n = 0, 7, 2**256 - 2**32 - 2**9 - 2**8 - 2**7 - 2**6 - 2**4 - 1, 115792089237316195423570985008687907852837564279074904382605163141518161494337
+g = {'x': 55066263022277343669578718895168534326250603453777594175500187360389116729240, 'y': 32670510020758816978083085130507043184471273380659243275938904335757337482424}
+#= FUNCTIONS ====================================
+def modinv(a, m = p):
+  a = a % m if a < 0 else a; prevy, y = 0, 1
+  while a > 1:
+    q = m // a; y, prevy = prevy - q * y, y; a, m = m % a, a
+  return y
+def double(point):
+  slope = ((3 * point['x'] ** 2) * modinv((2 * point['y']))) % p; x = (slope ** 2 - (2 * point['x'])) % p; y = (slope * (point['x'] - x) - point['y']) % p
+  return {'x': x, 'y': y}
+def add(point1, point2):
+  if point1 == point2:
+    return double(point1)
+  slope = ((point1['y'] - point2['y']) * modinv(point1['x'] - point2['x'])) % p; x = (slope ** 2 - point1['x'] - point2['x']) % p; y = ((slope * (point1['x'] - x)) - point1['y']) % p
+  return {'x': x, 'y': y}
+def multiply(k, point = g):
+  current = point; binary = format(k, 'b')[1:]
+  for char in binary:
+    current = double(current)
+    if char == '1':
+      current = add(current, point)
+  return current
+def Prv_key_to_wif(Prv_key_hex):
+  extended = "80" + Prv_key_hex + "01"; checksum = hashlib.sha256(hashlib.sha256(bytes.fromhex(extended)).digest()).digest()[:4]; extended_checksum = extended + checksum.hex(); wif = base58.b58encode(bytes.fromhex(extended_checksum)).decode()
+  return wif
+def hash160(data):
+  binary = bytes.fromhex(data); sha256 = hashlib.sha256(binary).digest(); ripemd160 = RIPEMD160.new(); ripemd160.update(sha256); hash160_bytes = ripemd160.digest(); hash160_hex = hash160_bytes.hex()
+  return hash160_hex
+#= User Choice (1=User Input Key / 2=Gen. Key) ==
+choice = sys.argv[1]
+if choice == '1':
+  PvKHex = sys.argv[2]
+  #PvKHex = input()
+  if len(PvKHex) != 64:
+    print("Invalid Prv key length."); exit()
+elif choice == '2':
+  prvkeybytes = secrets.token_bytes(32); PvKHex = prvkeybytes.hex()
+else:
+  print("Invalid choice."); exit()
+#= PrvKey to bytes ==========================
+prvkeybytes = bytes.fromhex(PvKHex)
+#= PrvKey To PubKey ======================
+prvkeyint = int.from_bytes(prvkeybytes, byteorder="big"); point = multiply(prvkeyint)
+#= Pubic(x,y) to hex ============================
+x = format(point['x'], '064x'); y = format(point['y'], '064x')
+#= Compressed Pub key ========================
+prefix = '02' if point['y'] % 2 == 0 else '03'; PbKHex = prefix + x
+#= Hash160 of the Pub key ====================
+PbKh160 = hash160(PbKHex); versioned_hash = '00' + PbKh160; checksum = hashlib.sha256(hashlib.sha256(bytes.fromhex(versioned_hash)).digest()).digest()[:4]; final_Addrs = versioned_hash + checksum.hex(); PbAddr = base58.b58encode(bytes.fromhex(final_Addrs)).decode()
+#= Prv Key to WIF ===========================
+wif = Prv_key_to_wif(PvKHex)
+#= VARS =========================================
+print(f"{PvKHex}|{wif}|{PbKHex}|{PbKh160}|{PbAddr}", flush=True)
+PYEOF
+)
+local pycode_OUT=$(python3 -c "$Pycode_SRC" "$bash2pyV1" "$bash2pyV2")
+IFS='|' read -r PvKHex wif PbKHex PbKh160 PbAddr <<< "$pycode_OUT"
+}
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ToLogs() { local Tl1="$PvKHex"; local PhLN; PbAddrUrl="https://mempool.space/address/$PbAddr"
+touch "$PhFN"; > "$PhFN"; touch "$PhF"; > "$PhF"
+local Tl2=$(hex2bin $Tl1); local Tl3=$(Sha256bits $Tl2 | awk '{print $1}' | cut -c1-2); local Tl4=$(hex2bin $Tl3); local Tl5=$Tl2$Tl4
+local TlData=("Private Key: $PvKHex" "WIF(p2pkh): $wif" "Public Key: $PbKHex" "Public Key Hash160: $PbKh160" "Address: $PbAddr" "URL: $PbAddrUrl")
+for (( i=0; i<${#Tl5}; i+=11 )); do Tl6=${Tl5:$i:11}; echo $((2#${Tl6})); done > "$PhFN"
+while read PhLN; do PhLN=$((PhLN + 1)); sed -n "${PhLN}p" "$bitwords"; done < "$PhFN" > "$PhF"
+local PhStr=$(cat "$PhF" | tr '\n' ' ' | sed 's/ *$//')
+clear; echo; echo 'saving.......'; touch $logF $logF1
+for i in "${TlData[@]}"; do value="${i#*: }"; TxtToQr "$value" >>$logF; echo -e "\n⬆️ ${i%%:*}⬆️\n" >>$logF; done
+echo -e "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************
+*UserOGin*        $userOGin
+*UserOGout*       $userOGout
+*UserOGout1*      $userOGout1
+*Prv Key*         $PvKHex
+*WIF(p2pkh)*      $wif
+*PDKDF2 SEED*     $(mnemonic_to_pbkdf2 "$PhStr")
+*TESTING.PHRASE*  $PhStr
+*Entropy (bin)*   $Tl2
+*Checksum*        hex=$Tl3   bin= $Tl4
+*Entropy & Chksm* $Tl5
+*Pub Key*         $PbKHex
+*Pub Key Hash160* $PbKh160
+*Pub Addrs*       $PbAddr
+*URL*             $PbAddrUrl
+*Balance*         $balnow\tBTC
+*Volume*          $balvol\tBTC
+*************************************************************************************************************************************************************************
+" | tee -a "$logF" "$logF1"; echo "**** Saved In File: $logF & "$logF1" ****"; }
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ToTerm() { PbAddrUrl=''; local Tt1="$PvKHex"; local PhLN; PbAddrUrl="https://mempool.space/address/$PbAddr"; toclip "$PbAddrUrl"
+touch "$PhFN"; > "$PhFN"; touch "$PhF"; > "$PhF"
+local Tt2=$(hex2bin $Tt1); local Tt3=$(Sha256bits $Tt2 | awk '{print $1}' | cut -c1-2); local Tt4=$(hex2bin $Tt3); local Tt5=$Tt2$Tt4
+local TtData=("Private Key: $PvKHex" "WIF(p2pkh): $wif" "Public Key: $PbKHex" "Public Key Hash160: $PbKh160" "Address: $PbAddr" "URL: $PbAddrUrl")
+for (( i=0; i<${#Tt5}; i+=11 )); do Tt6=${Tt5:$i:11}; echo $((2#${Tt6})); done > "$PhFN"
+while read PhLN; do PhLN=$((PhLN + 1)); sed -n "${PhLN}p" "$bitwords"; done < "$PhFN" > "$PhF"
+local PhStr=$(cat "$PhF" | tr '\n' ' ' | sed 's/ *$//')
+clear; echo; echo '=============== QR CODES =================='
+for i in "${TtData[@]}"; do value="${i#*: }"; TxtToQr "$value"; echo -e "\n⬆️ ${i%%:*}⬆️\n"; done
+echo -e "*************************************************************************************************************************************************************************
+*UserOGin*        $userOGin
+*UserOGout*       $userOGout
+*UserOGout1*      $userOGout1
+${TInvert}${TBold}${TFYel}*Prv Key*         ${TFBlu}$PvKHex${TOff}
+${TInvert}${TBold}${TFYel}*WIF(p2pkh)*      ${TFBlu}$wif${TOff}
+${TInvert}${TBold}${TFYel}*PDKDF2 SEED*     ${TFBlu}$(mnemonic_to_pbkdf2 "$PhStr")${TOff}
+${TDim}*TESTING.PHRASE*  $PhStr${TOff}
+*Entropy (bin)*   $Tt2
+*Checksum*        hex= $Tt3    bin=$Tt4
+*Entropy & Chksm* $Tt5
+*Pub Key*         $PbKHex
+*Pub Key Hash160* $PbKh160
+${TInvert}${TBold}${TFYel}*Pub Addrs*       ${TFBlu}$PbAddr${TOff}
+*URL [Copied]*    $PbAddrUrl
+${TInvert}${TBold}${TFYel}*Balance*         ${TFBlu}$balnow\tBTC${TOff}
+${TInvert}${TBold}${TFYel}*Volume*          ${TFBlu}$balvol\tBTC${TOff}
+*************************************************************************************************************************************************************************
+"; }
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+genbinlen() {
+    local length="$1"
+    local binary=""
+    for i in $(seq 1 "$length"); do
+        binary+=$((RANDOM % 2))
+    done
+    echo "$binary"
+}
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+randtest() {
+    local r='101'
+    local r="$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001$(genbinlen 6)1010001001"
+    echo "$r"
+}
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+prv2wif() {
+  local private_key=$1             # Capture Input "The 64 char. hex. prv. key"
+  local version="80"               # Mainnet version prefix
+  local compression="01"           # Compression extension
+  local extended_key="${version}${private_key}${compression}"   # Add version prefix & the compression extension to the private key
+  local sha256_1=$(echo -n "${extended_key}" | xxd -r -p | sha256sum -b | awk '{print $1}')   # Perform SHA-256 hash of the extended key
+  local sha256_2=$(echo -n "${sha256_1}" | xxd -r -p | sha256sum -b | awk '{print $1}')       # Perform SHA-256 hash of the previous hash
+  local checksum=${sha256_2:0:8}   # Get the first 4 bytes of the second hash (checksum)
+  local extended_key_checksum="${extended_key}${checksum}"      # Concatenate the extended key and the checksum
+  local base58_result=$(echo -n "${extended_key_checksum}" | xxd -r -p | base58)    # Convert the result to base58
+  echo -n "${base58_result}"       # Output the WIF
+}
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+hex2nato() { local hex=$1; local result=""; local char; for ((i = 0; i < ${#hex}; i++)); do
+	char="${hex:i:1}"
+	case "$char" in
+		0) result+="zero";; 1) result+="one";; 2) result+="two";; 3) result+="three";; 4) result+="four";; 5) result+="five";; 6) result+="six";; 7) result+="seven";; 8) result+="eight";;
+		9) result+="nine";; [aA]) result+="alpha";; [bB]) result+="bravo";; [cC]) result+="charlie";; [dD]) result+="delta";; [eE]) result+="echo";; [fF]) result+="foxtrot";; *) result+="$char";;
+	esac
+	if ((i < ${#hex} - 1)); then result+=", "; fi
+done
+echo "$result"; }
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+function txt2t9 {
+    local input="${1,,}"
+    local output=""
+    declare -A mapping=(
+        [ ]=0
+        [a]=1 [b]=1 [c]=1
+        [d]=2 [e]=2 [f]=2
+        [g]=3 [h]=3 [i]=3
+        [j]=4 [k]=4 [l]=4
+        [m]=5 [n]=5 [o]=5
+        [p]=6 [q]=6 [r]=6
+        [s]=7 [t]=7 [u]=7
+        [v]=8 [w]=8 [x]=8
+        [y]=9 [z]=9
+
+    )
+#og T9
+#        [ ]=1 [a]=2 [b]=2 [c]=2
+#        [d]=3 [e]=3 [f]=3
+#        [g]=4 [h]=4 [i]=4
+#        [j]=5 [k]=5 [l]=5
+#        [m]=6 [n]=6 [o]=6
+#        [p]=7 [q]=7 [r]=7 [s]=7
+#        [t]=8 [u]=8 [v]=8
+#        [w]=9 [x]=9 [y]=9 [z]=9
+
+    for (( i=0; i<${#input}; i++ )); do
+        char="${input:$i:1}"
+        if [[ "${mapping[$char]}" ]]; then
+            output+="${mapping[$char]}"
+        else
+            output+="$char"
+        fi
+    done
+
+    echo "$output"
+}
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+dec2b62() { local decimal="$1"; local base62_representation; base62_representation=$(python3 - <<END
+def decimal_to_base62(decimal):
+    base62_chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+    base62_string = []
+
+    while decimal > 0:
+        remainder = decimal % 62
+        base62_string.append(base62_chars[remainder])
+        decimal //= 62
+
+    if not base62_string:
+        base62_string.append('0')
+
+    return ''.join(reversed(base62_string))
+
+decimal_number = $decimal
+base62_to_print = decimal_to_base62(decimal_number)
+print(base62_to_print)
+END
+)
+echo "$base62_representation"; }
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+b622dec() { local base62_string="$1"; local decimal_result; decimal_result=$(python3 - <<END
+def base62_to_decimal(base62_string):
+    base62_chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+    decimal_number = 0
+    base = 62
+
+    for char in base62_string:
+        decimal_number = decimal_number * base + base62_chars.index(char)
+
+    return decimal_number
+
+base62_input = "$base62_string"
+decimal_output = base62_to_decimal(base62_input)
+print(decimal_output)
+END
+)
+echo "$decimal_result"; }
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+balnvol() {
+local ADDRESS="$1"
+local RESPONSE=""
+local TRY
+local OK="0"
+
+# Fast phase: quick retries for random stalls.
+for TRY in 1 2 3 4 5 6 7 8 9 10; do
+  RESPONSE=$(curl -sSL --max-time 2 "https://mempool.space/api/address/$ADDRESS")
+
+  if echo "$RESPONSE" | jq -e '.chain_stats.funded_txo_sum and .chain_stats.spent_txo_sum' >/dev/null 2>&1; then
+    OK="1"
+    break
+  fi
+done
+
+# Fallback phase: slower normal retries before true failure.
+if [ "$OK" != "1" ]; then
+  for TRY in 1 2 3; do
+    RESPONSE=$(curl -sSL --max-time 12 "https://mempool.space/api/address/$ADDRESS")
+
+    if echo "$RESPONSE" | jq -e '.chain_stats.funded_txo_sum and .chain_stats.spent_txo_sum' >/dev/null 2>&1; then
+      OK="1"
+      break
+    fi
+
+    sleep 1
+  done
+fi
+
+if [ "$OK" != "1" ]; then
+  balnow="LOOKUP_FAILED"
+  balvol="LOOKUP_FAILED"
+  return 1
+fi
+
+local TOTAL_RECEIVED=$(echo "$RESPONSE" | jq -r '.chain_stats.funded_txo_sum')
+local SPENT=$(echo "$RESPONSE" | jq -r '.chain_stats.spent_txo_sum')
+local BALANCE=$((TOTAL_RECEIVED - SPENT))
+
+TOTAL_RECEIVED_BTC=$(echo "scale=8; $TOTAL_RECEIVED / 100000000" | bc)
+BALANCE_BTC=$(echo "scale=8; $BALANCE / 100000000" | bc)
+
+balnow="$BALANCE_BTC"
+balvol="$TOTAL_RECEIVED_BTC"
+}
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+jumpto() { local LV1=$1; local LV2=$(sed -n "/$LV1:/{:a;n;p;ba};" $0 | grep -v ':$'); sleep .1; eval "$LV2"; exit; }
+crap() { sleep .2; read -n 1 -p '*ANY-KEY*'; echo; }
+GetDeps() { clear; echo 'Ctrl-C now if you dont want to install Dependencies'; crap; for i in "${Dep_Apt[@]}"; do if ! dpkg -l | grep -q "^ii  $i "; then echo "Installing $i..."; sudo apt install -y "$i"; else echo "You Have $i"; fi; done; for i in "${Dep_Pip3[@]}"; do if ! pip3 show "$i" &> /dev/null; then echo "Installing $i..."; pip3 install "$i"; else echo "$i is already installed."; fi; done; }
+toclip() { echo -n "$1" | xclip -selection clipboard; }
+TxtToQr() { local In1="$1"; local Out=$(qrencode -m 2 -t utf8 <<< "$In1"); echo "$Out"; }
+ClipTxtToQr() { local In1=$(xclip -o -selection clipboard); if [ -z "$In1" ]; then echo "Clipboard is empty."; return 1; fi; local Out=$(qrencode -m 2 -t utf8 <<< "$In1"); echo "$Out"; }
+readclipQR() { xclip -selection clipboard -t image/png -o > /tmp/clipboard.png; local Out=$(zbarimg --quiet --raw /tmp/clipboard.png); echo "Decoded text from QR code:"; echo "$Out"; rm /tmp/clipboard.png; }
+stock_calc() { local purchase_price; local total_investment; local current_price; local quantity; local current_value; local profit_or_loss; validate_input() { while true; do read -p "$1" input; if [[ $input =~ ^[0-9]*(\.[0-9]*)?$ ]]; then break; else echo "Invalid input. Please enter a valid numeric value."; fi; done; }; clear; validate_input "Enter bitcoin start-price (per coin): "; purchase_price=$input; validate_input "Enter what we bought (in dollars): "; total_investment=$input; validate_input "Enter bitcoin end-price (per coin): "; current_price=$input; quantity=$(bc <<< "scale=8; $total_investment / $purchase_price"); current_value=$(bc <<< "scale=2; $current_price * $quantity"); profit_or_loss=$(bc <<< "scale=2; ($current_price * $quantity) - $total_investment"); clear; printf "Original Unit Value:\n \$%.2f\n" "$purchase_price"; printf "Original Investment Value:\n \$%.2f\n" "$total_investment"; printf "Current Unit Value:\n \$%.2f\n" "$current_price"; printf "Current Investment Value:\n \$%.2f\n" "$current_value"; printf "Profit OR Loss:\n \$%.2f\n" "$profit_or_loss"; echo; }
+txt2ssl() { local In="$1"; local Out=$(echo -n "$In" | openssl aes-256-cbc -a -salt -pass pass:"$EncMsgPass" -pbkdf2); echo -n "$Out"; }
+ssl2txt() { local In="$1"; local Out=$(echo -n "$In" | openssl aes-256-cbc -d -a -pass pass:"$EncMsgPass" -pbkdf2); echo -n "$Out"; }
+txt2b64() { local In="$1"; local Out=$(echo -n "$In" | base64); echo -n "$Out"; }
+b642txt() { local In="$1"; local Out=$(echo -n "$In" | base64 -d); echo -n "$Out"; }
+txt2b58() { local In="$1"; local Out=$(echo -n "$In" | base58); echo -n "$Out"; }
+b582txt() { local In="$1"; local Out=$(echo -n "$In" | base58 -d); echo -n "$Out"; }
+qrclip2txt()  { xclip -selection clipboard -t image/png -o > /tmp/qr.png; local qr_result=$(zbarimg -q --raw /tmp/qr.png); if [ -n "$qr_result" ]; then echo -n "$qr_result" | xclip -selection clipboard; echo "QR code result copied to clipboard: $qr_result"; else echo "Failed to decode QR code."; fi; rm -f /tmp/qr.png; }
+ocrclip2txt() { xclip -selection clipboard -t image/png -o > /tmp/ocr.png; local ocr_result=$(tesseract /tmp/ocr.png - 2>/dev/null); if [ -n "$ocr_result" ]; then echo -n "$ocr_result" | xclip -selection clipboard; echo "ocr result copied to clipboard: $ocr_result"; else echo "Failed to decode ocr."; fi; rm -f /tmp/ocr.png; }
+hex2b62() { local In="$1"; local in2dec=$(hex2dec "$In"); local out=$(dec2b62 "$in2dec"); echo "$out"; }
+b622hex() { local In="$1"; local in2dec=$(b622dec "$In"); local out=$(dec2hex "$in2dec"); echo "$out"; }
+hex2txt() { local In="$1"; In=${In,,}; In=$(echo -n $In | sed 's/ //g'); local Out=$(echo -n "$In" | xxd -r -p); echo -n "$Out"; }
+txt2hex() { local In="$1"; local Out=$(echo -n "$In" | xxd -p | tr -d '\n'); echo -n "$Out"; }
+dice() { local result=""; local roll=""; for ((i = 1; i <= 99; i++)); do clear; echo -e "Roll #$i (Last Roll Was=$roll)\nCurrent Results=$result\nRoll The Dice and Enter The Value\n[1-5 are normal 6=0]"; read -rsn1 roll; result="${result}${roll}"; done; echo -n "$result"; dice_OUT="$result"; }
+hex2b6() { local IN=$(echo "$1" | rev); local dec=$(hex2dec "$IN"); local base6_number=$(echo "obase=6; $dec" | bc | tr -d '\n\\'); echo -n "$base6_number"; }
+b62hex() { local base6="$1"; local result=$(echo "obase=16; ibase=6; $base6" | bc | tr -d '\n\\'); result=${result,,}; echo -n "$result"; }
+bin2dec() { local bin="$1"; local dec=""; dec=$(echo "ibase=2; $bin" | bc | tr -d '\n\\'); echo -n "$dec"; }
+dec2bin() { local dec="$1"; local hex=$(dec2hex "$dec"); local bin=$(hex2bin "$hex"); echo -n "$bin"; }
+bin2hex() { local bin="$1"; local hex=""; while (( (i + ${#bin}) % 4 != 0 )); do bin="0$bin"; done; for ((i = 0; i < ${#bin}; i += 4)); do chunk="${bin:i:4}"; case "$chunk" in 0000) hex+="0" ;; 0001) hex+="1" ;; 0010) hex+="2" ;; 0011) hex+="3" ;; 0100) hex+="4" ;; 0101) hex+="5" ;; 0110) hex+="6" ;; 0111) hex+="7" ;; 1000) hex+="8" ;; 1001) hex+="9" ;; 1010) hex+="a" ;; 1011) hex+="b" ;; 1100) hex+="c" ;; 1101) hex+="d" ;; 1110) hex+="e" ;; 1111) hex+="f" ;; *) echo "Invalid binary input: $chunk"; return 1 ;; esac; done; echo -n "$hex"; }
+hex2bin() { local hex=$1; for ((i=0; i<${#hex}; i++)); do case ${hex:$i:1} in 0) echo -n "0000" ;; 1) echo -n "0001" ;; 2) echo -n "0010" ;; 3) echo -n "0011" ;; 4) echo -n "0100" ;; 5) echo -n "0101" ;; 6) echo -n "0110" ;; 7) echo -n "0111" ;; 8) echo -n "1000" ;; 9) echo -n "1001" ;; [Aa]) echo -n "1010" ;; [Bb]) echo -n "1011" ;; [Cc]) echo -n "1100" ;; [Dd]) echo -n "1101" ;; [Ee]) echo -n "1110" ;; [Ff]) echo -n "1111" ;; esac; done; }
+dec2hex() { local dec="$1"; local hex=""; hex=$(echo "ibase=10; obase=16; $dec" | bc); echo -n "${hex,,}"; }
+hex2dec() { local hex="$1"; local bin=$(hex2bin "$hex"); local dec=$(bin2dec "$bin"); echo -n "$dec"; }
+Sha256bits() { echo -n $1 | shasum -a 256 -0 | tr -d '\n\\'; } #ALSO WORKS: Sha256bits() { echo -n $1 | shasum -a 256 -0 | awk '{print $1}'; }
+txt2sha256sum() { echo -n "$1" | sha256sum | awk '{print $1}'; } # same= { echo -n "$1" | shasum -a 256 | awk '{print $1}'; }
+txt2sha512sum() { echo -n "$1" | sha512sum | awk '{print $1}'; }
+wif2prv() { local IN="$1"; local OUT; OUT=$(echo -n "$IN" | base58 -d | xxd -p | tr -d '\n\\'); OUT=${OUT,,}; OUT=${OUT:2}; OUT=${OUT:0:64}; echo -n "$OUT"; }
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+wipevars() { for i in "${vars2wipe[@]}"; do eval $i=""; done; }
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+weak_seed() { local years_back="$1"; local ts; ts="$(date -d "$years_back years ago" +%s)"; prvkeyin="${ts}"; }
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Intentionally biased coin-flip source for learning/fun only.
+# Uses real OS randomness from /dev/urandom.
+# Pattern repeats every 11 bits to line up with BIP39 word chunks.
+#
+# Pattern mask:
+#   0 = fair random bit, do not alter, 50/50
+#   1 = weighted bit using weight #1, default 70 percent toward 1
+#   2 = weighted bit using weight #2, default 90 percent toward 1
+#
+# Optional alternating mask mode:
+#   pattern A is used for BIP39 word chunks 1,3,5...
+#   pattern B is used for BIP39 word chunks 2,4,6...
+#
+# Example:
+#   shitty_random_source 256 70 90 01212121210 02121212120
+shitty_random_source() {
+  local bits="${1:-256}"
+  local bias1="${2:-70}"
+  local bias2="${3:-90}"
+  local pattern_a="${4:-01212121210}"
+  local pattern_b="${5:-$pattern_a}"
+  local out=""
+  local i
+  local roll
+  local this_bias
+  local pos
+  local bitflag
+  local word_chunk
+  local active_pattern
+
+  pattern_a=$(echo -n "$pattern_a" | sed 's/[^012]//g')
+  pattern_b=$(echo -n "$pattern_b" | sed 's/[^012]//g')
+
+  [ -z "$pattern_a" ] && pattern_a="01212121210"
+  [ -z "$pattern_b" ] && pattern_b="$pattern_a"
+
+  while [ "${#pattern_a}" -lt 11 ]; do pattern_a="${pattern_a}0"; done
+  while [ "${#pattern_b}" -lt 11 ]; do pattern_b="${pattern_b}0"; done
+  pattern_a="${pattern_a:0:11}"
+  pattern_b="${pattern_b:0:11}"
+
+  for ((i=1; i<=bits; i++)); do
+    roll=$(od -An -N2 -tu2 /dev/urandom | tr -d ' ')
+    roll=$((roll % 100))
+
+    # Word chunks are 11 bits each. Alternate A/B per word chunk.
+    word_chunk=$(( (i - 1) / 11 ))
+    pos=$(( (i - 1) % 11 ))
+
+    if [ $((word_chunk % 2)) -eq 0 ]; then
+      active_pattern="$pattern_a"
+    else
+      active_pattern="$pattern_b"
+    fi
+
+    bitflag="${active_pattern:$pos:1}"
+
+    case "$bitflag" in
+      '1') this_bias="$bias1" ;;
+      '2') this_bias="$bias2" ;;
+      *)   this_bias="50" ;;
+    esac
+
+    if [ "$roll" -lt "$this_bias" ]; then
+      out+="1"
+    else
+      out+="0"
+    fi
+  done
+
+  echo -n "$out"
+}
+
+
+
+
+
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+#XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# V A R I A B L E S
+#XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+
+#misc
+Dep_Pip3=(mnemonic ecdsa pycryptodome pyperclip qrcode base58 nltk)
+Dep_Apt=(); Dep_Apt+=(base58 basez dc espeak feh festival figlet flite gifsicle gnupg hashalot imagemagick img2pdf jp2a jpegoptim jq minimodem oathtool openssl pandoc pngcrush python3 python3-pip qrencode ruby-ascii85 sox speech-dispatcher tesseract-ocr webcamoid webp whiptail wkhtmltopdf xautomation xbindkeys xclip xdotool yad zbar-tools zenity zint-qt); Dep_Apt+=(python3-base58 python3-ecdsa python3-mnemonic python3-pycryptodome python3-pyperclip python3-qrcode)
+PhFN="/tmp/numbers.txt"; PhF="/tmp/seed_phrase.txt"
+logF="$HOME/Desktop/basexQR.txt"
+logF1="$HOME/Desktop/basexTXT.txt"
+bitwords="$HOME/a-me/z-share/code/bitwords.txt"
+bibleTXT_DEFAULT="$HOME/a-me/z-share/words/bible.txt"
+
+EBTC_CACHE_DIR="${HOME}/.cache/e-btc"
+EBTC_BITWORDS_URL="https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bitwords.txt"
+EBTC_BIBLE_URL="https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bible.txt"
+
+ensure_bitwords() {
+  if [ -f "$bitwords" ]; then
+    return 0
+  fi
+
+  local cached="$EBTC_CACHE_DIR/bitwords.txt"
+  mkdir -p "$EBTC_CACHE_DIR"
+
+  if [ -f "$cached" ] && [ "$(grep -cve '^[[:space:]]*$' "$cached" 2>/dev/null)" -eq 2048 ]; then
+    bitwords="$cached"
+    return 0
+  fi
+
+  echo -e "${TFYel}${TBold}BIP39 wordlist missing locally. Trying temporary online fallback...${TOff}"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --max-time 15 "$EBTC_BITWORDS_URL" -o "$cached"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -T 15 "$EBTC_BITWORDS_URL" -O "$cached"
+  else
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Need curl or wget to download fallback wordlist."
+    return 1
+  fi
+
+  if [ -f "$cached" ] && [ "$(grep -cve '^[[:space:]]*$' "$cached" 2>/dev/null)" -eq 2048 ]; then
+    bitwords="$cached"
+    echo -e "${TFGre}${TBold}Using cached fallback wordlist:${TOff} $bitwords"
+    return 0
+  fi
+
+  echo -e "${TBold}${TFRed}ERROR:${TOff} Fallback wordlist download failed or did not contain 2048 words."
+  rm -f "$cached"
+  return 1
+}
+
+ensure_bible_txt() {
+  local bible_var_name="$1"
+  local current_path="${!bible_var_name}"
+
+  if [ -f "$current_path" ]; then
+    return 0
+  fi
+
+  local cached="$EBTC_CACHE_DIR/bible.txt"
+  mkdir -p "$EBTC_CACHE_DIR"
+
+  if [ -f "$cached" ] && [ -s "$cached" ]; then
+    printf -v "$bible_var_name" '%s' "$cached"
+    return 0
+  fi
+
+  echo -e "${TFYel}${TBold}Bible text missing locally. Trying temporary online fallback...${TOff}"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --max-time 20 "$EBTC_BIBLE_URL" -o "$cached"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -T 20 "$EBTC_BIBLE_URL" -O "$cached"
+  else
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Need curl or wget to download fallback Bible text."
+    return 1
+  fi
+
+  if [ -f "$cached" ] && [ -s "$cached" ]; then
+    printf -v "$bible_var_name" '%s' "$cached"
+    echo -e "${TFGre}${TBold}Using cached fallback Bible text:${TOff} $cached"
+    return 0
+  fi
+
+  echo -e "${TBold}${TFRed}ERROR:${TOff} Fallback Bible text download failed."
+  rm -f "$cached"
+  return 1
+}
+
+#text effects
+TOff='\e[0m'; TFBlk='\e[30m'; TFRed='\e[31m'; TFGre='\e[32m'; TFYel='\e[33m'; TFBlu='\e[34m'; TFMag='\e[35m'; TFCya='\e[36m'; TFWhi='\e[37m'; TBBlk='\e[40m'; TBRed='\e[41m'; TBGre='\e[42m'; TBYel='\e[43m'; TBBlu='\e[44m'; TBMag='\e[45m'; TBCya='\e[46m'; TBWhi='\e[47m'; TBold='\e[1m'; TDim='\e[2m'; TItalic='\e[3m'; TUnderline='\e[4m'; TBlink='\e[5m'; TInvert='\e[7m'; TConceal='\e[8m'
+TPipe="${TBCya}|${TOff}"; TFavs="${TFYel}${TBold}"
+#vars to wipe
+vars2wipe=(HD_ORIGIN_DATA HD_BINARY_USED HD_HASH_FOR_LAST_WORD b582txt_IN b582txt_OUT b622dec_IN b622dec_OUT b622hex_IN b622hex_OUT b62hex_IN b62hex_OUT b642txt_IN b642txt_OUT balnow balvol bash2pyV1 bash2pyV2 bin2dec_IN bin2dec_OUT bin2hex_IN bin2hex_OUT bin2sha256_IN bin2sha256_OUT chunk current_price current_value dec2b62_IN dec2b62_OUT dec2bin_IN dec2bin_OUT dec2hex_IN dec2hex_OUT dice_IN dice_OUT EncMsgClip EncMsgPass FileToStoreNumbers FileToStoreSeedPhrase hex2b62_IN hex2b62_OUT hex2b6_IN hex2b6_OUT hex2bin_IN hex2bin_OUT hex2dec_IN hex2dec_OUT hex2nato_IN hex2nato_OUT hex2txt_IN hex2txt_OUT InKey input junk line output PbAddr PbAddrUrl PbKh160 PbKHex PhraseBinaryString PhraseBinaryStringAsRowOf11Chars PhraseBinaryStringNoChecksum PhraseBinaryStringSpacedEvery11Chars PhraseBinaryStringSpacedEvery11CharsInRows PhraseWordStringSpaced profit_or_loss prv2wif_IN prv2wif_OUT prvkeyin prvkeyinlength prvkeyinpadding prvkeyinzeros purchase_price PvKHex pycode_OUT Pycode_SRC quantity SayClip ssl2txt_IN ssl2txt_OUT substring ThisLineDecCalc ThisLineDecCalcToBin ThisLineDecRaw ThisWord total_investment tv tv1 tv2 tvi tvo txt2b58_IN txt2b58_OUT txt2b64_IN txt2b64_OUT txt2hex_IN txt2hex_OUT txt2ssl_IN txt2ssl_OUT txt2t9_IN txt2t9_OUT userOGin userOGout userOGout1 value wif wif2prv_IN wif2prv_OUT WordListFile)
+
+#XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# B O D Y
+#XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Single-key prompt helper.
+# Use for small option menus where Enter should not be required.
+read_one_key_lower() {
+  local __key
+  read -rsn1 __key
+  printf '\n' >&2
+  printf '%s' "${__key,,}"
+}
+
+normalize_hd_address_choice() {
+  case "${1,,}" in
+    '0'|'a'|'all') echo "a" ;;
+    '1'|'44') echo "44" ;;
+    '2'|'49') echo "49" ;;
+    '3'|'84') echo "84" ;;
+    *) echo "${1,,}" ;;
+  esac
+}
+
+normalize_word_count_choice() {
+  case "${1,,}" in
+    '1'|'12') echo "12" ;;
+    '2'|'24') echo "24" ;;
+    'b'|'both') echo "b" ;;
+    *) echo "${1,,}" ;;
+  esac
+}
+
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Write and open an HTML5 About / guide page for this script.
+about_html_page() {
+  local AboutFile="$HOME/Desktop/e-btc_about.html"
+
+  cat > "$AboutFile" <<'EJRHTML'
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EJRCNC BTC Tool, About and Flow Guide</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #151b23;
+      --panel2: #1f2937;
+      --text: #e6edf3;
+      --muted: #9da7b3;
+      --cyan: #5eead4;
+      --yellow: #facc15;
+      --green: #86efac;
+      --red: #fca5a5;
+      --blue: #93c5fd;
+      --mag: #d8b4fe;
+      --line: #30363d;
+      --code: #0b1220;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(94,234,212,.18), transparent 32rem),
+        radial-gradient(circle at top right, rgba(216,180,254,.12), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    header {
+      padding: 3rem 1.25rem 2rem;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(21,27,35,.95), rgba(13,17,23,.88));
+    }
+
+    main {
+      width: min(1180px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2rem 0 4rem;
+    }
+
+    h1, h2, h3 { line-height: 1.15; }
+
+    h1 {
+      margin: 0 0 .6rem;
+      font-size: clamp(2rem, 5vw, 4rem);
+      letter-spacing: -.04em;
+    }
+
+    h2 {
+      margin-top: 3rem;
+      padding-bottom: .5rem;
+      border-bottom: 1px solid var(--line);
+      font-size: clamp(1.45rem, 3vw, 2.25rem);
+    }
+
+    h3 { color: var(--cyan); margin-bottom: .4rem; }
+
+    p { color: var(--text); }
+
+    .sub {
+      max-width: 850px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+
+    .topnav {
+      display: flex;
+      gap: .55rem;
+      flex-wrap: wrap;
+      margin-top: 1.4rem;
+    }
+
+    .topnav a {
+      color: var(--cyan);
+      text-decoration: none;
+      border: 1px solid rgba(94,234,212,.32);
+      background: rgba(94,234,212,.08);
+      padding: .42rem .68rem;
+      border-radius: 999px;
+      font-size: .9rem;
+    }
+
+    .topnav a:hover {
+      background: rgba(94,234,212,.18);
+      color: white;
+    }
+
+    .pillrow { display: flex; gap: .55rem; flex-wrap: wrap; margin-top: 1.25rem; }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      padding: .42rem .7rem;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(31,41,55,.8), rgba(21,27,35,.95));
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 1.1rem;
+      box-shadow: 0 14px 40px rgba(0,0,0,.22);
+    }
+
+    .card strong { color: var(--yellow); }
+
+    .tag {
+      display: inline-block;
+      margin: .2rem .25rem .2rem 0;
+      padding: .22rem .5rem;
+      border-radius: 8px;
+      background: rgba(94,234,212,.12);
+      border: 1px solid rgba(94,234,212,.3);
+      color: var(--cyan);
+      font-size: .82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: .8rem;
+      margin: 1rem 0;
+    }
+
+    .step {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: .9rem;
+      min-height: 110px;
+    }
+
+    .step .num {
+      display: inline-grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 999px;
+      background: rgba(250,204,21,.15);
+      color: var(--yellow);
+      border: 1px solid rgba(250,204,21,.35);
+      font-weight: 800;
+      margin-bottom: .5rem;
+    }
+
+    .step b { display: block; color: var(--text); }
+
+    .step span { color: var(--muted); font-size: .92rem; }
+
+    pre {
+      overflow: auto;
+      background: var(--code);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1rem;
+      color: #d1e7ff;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #d1e7ff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+
+    th, td {
+      padding: .8rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(94,234,212,.12);
+      color: var(--cyan);
+      text-align: left;
+    }
+
+    td { color: var(--text); }
+
+    .warn {
+      border-left: 5px solid var(--red);
+      background: rgba(252,165,165,.08);
+      padding: 1rem;
+      border-radius: 12px;
+    }
+
+    .good {
+      border-left: 5px solid var(--green);
+      background: rgba(134,239,172,.08);
+      padding: 1rem;
+      border-radius: 12px;
+    }
+
+    .small { color: var(--muted); font-size: .92rem; }
+
+    .diagram {
+      background: linear-gradient(135deg, rgba(94,234,212,.08), rgba(147,197,253,.06));
+      border: 1px solid var(--line);
+      padding: 1rem;
+      border-radius: 18px;
+    }
+
+    .mask {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.1rem;
+      letter-spacing: .08em;
+      color: var(--yellow);
+      white-space: pre;
+    }
+
+    footer {
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      padding: 2rem 1rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <main>
+      <h1>EJRCNC BTC Tool</h1>
+      <p class="sub">A visual guide to what each menu does, how data flows through the script, and how the BIP39/BIP32 wallet reports are built.</p>
+      <div class="pillrow">
+        <span class="pill">BIP39 words</span>
+        <span class="pill">BIP32 HD wallets</span>
+        <span class="pill">Weighted bit experiments</span>
+        <span class="pill">Balance and volume lookup</span>
+        <span class="pill">Offline learning tool</span>
+      </div>
+
+      <nav class="topnav" aria-label="Page sections">
+        <a href="#main-menu">Main menu</a>
+        <a href="#hd-tools">HD tools</a>
+        <a href="#input-bits">Input bits</a>
+        <a href="#menu-reference">Menu refs</a>
+        <a href="#ascii-reference">ASCII refs</a>
+        <a href="#weighted-mask">Weighted mask</a>
+        <a href="#bip39-flow">BIP39 flow</a>
+        <a href="#summary-fields">Summary fields</a>
+        <a href="#paths">Paths</a>
+        <a href="#dependencies">Dependencies</a>
+        <a href="#code-examples">Code examples</a>
+      </nav>
+    </main>
+  </header>
+
+  <main>
+    <section class="warn">
+      <h3>Important safety note</h3>
+      <p>This tool can display mnemonics, private keys, WIFs, xprvs, and raw private hex. Treat every generated report like a secret. Do not use experimental or predictable entropy for real funded wallets.</p>
+    </section>
+
+    <h2>Main idea</h2>
+    <div class="flow">
+      <div class="step"><div class="num">1</div><b>Choose source</b><span>Random bits, text, hex, binary, WIF, date experiment, Bible verse, or weighted mask.</span></div>
+      <div class="step"><div class="num">2</div><b>Make entropy</b><span>The source is converted into 128 or 256 entropy bits.</span></div>
+      <div class="step"><div class="num">3</div><b>Add checksum</b><span>BIP39 hashes entropy and adds checksum bits.</span></div>
+      <div class="step"><div class="num">4</div><b>Make words</b><span>The full bitstream is split into 11-bit chunks that map to BIP39 words.</span></div>
+      <div class="step"><div class="num">5</div><b>Make wallet</b><span>The mnemonic becomes a BIP39 seed, then BIP32 keys, accounts, addresses, and WIFs.</span></div>
+      <div class="step"><div class="num">6</div><b>Check activity</b><span>The script asks mempool.space for balance and total received volume.</span></div>
+    </div>
+
+    <h2 id="main-menu">Main menu</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>1, HD Wallet Tools</h3>
+        <p>Works with real BIP39/BIP32 style HD wallets. This is where mnemonic phrases become account xpub/xprv values, derived addresses, WIFs, and private hex.</p>
+        <span class="tag">BIP39</span><span class="tag">BIP32</span><span class="tag">xpub</span><span class="tag">xprv</span>
+      </div>
+
+      <div class="card">
+        <h3>2, Non HD Single Key Tools</h3>
+        <p>Classic one-private-key wallet experiments. These do not create a full HD wallet tree. Input data becomes one private key and one address.</p>
+        <span class="tag">private key</span><span class="tag">WIF</span><span class="tag">single address</span>
+      </div>
+
+      <div class="card">
+        <h3>3, Wordlist / BIP39 Tools</h3>
+        <p>Helpers for BIP39 wordlists, final-word checksum completion, and word list sorting experiments.</p>
+        <span class="tag">wordlist</span><span class="tag">checksum</span><span class="tag">last word</span>
+      </div>
+
+      <div class="card">
+        <h3>4, Utility Tools</h3>
+        <p>Converters, clipboard helpers, hashing helpers, and general support tools used by the rest of the script.</p>
+        <span class="tag">hex</span><span class="tag">binary</span><span class="tag">base58</span><span class="tag">sha256</span>
+      </div>
+    </div>
+
+    <h2 id="hd-tools">HD Wallet Tools submenu</h2>
+    <table>
+      <tr><th>Option</th><th>What it does</th><th>When to use it</th></tr>
+      <tr>
+        <td><code>1</code></td>
+        <td>Enter or edit a BIP39 phrase, then generate the HD wallet report.</td>
+        <td>Use this when you already have 12 or 24 words, or when you have 11 or 23 words and want help finding the final checksum word.</td>
+      </tr>
+      <tr>
+        <td><code>2</code></td>
+        <td>Creates a BIP39 phrase from another source of bits, then sends it into the HD wallet report.</td>
+        <td>Use this for experiments with random entropy, text, hex, binary, weak seeds, or weighted masks.</td>
+      </tr>
+      <tr>
+        <td><code>3</code></td>
+        <td>Picks a random Bible verse from your configured text file and turns it into BIP39 entropy.</td>
+        <td>Learning only. Predictable source data is not safe for real funds.</td>
+      </tr>
+      <tr>
+        <td><code>4</code></td>
+        <td>Finds valid BIP39 final words for 11 or 23 supplied words.</td>
+        <td>Use this to understand how the BIP39 checksum controls the last word.</td>
+      </tr>
+    </table>
+
+    <h2 id="input-bits">HD From Input Bits submenu</h2>
+    <div class="grid">
+      <div class="card"><h3>Random Entropy</h3><p>Uses a strong random source and converts it into BIP39 entropy.</p></div>
+      <div class="card"><h3>Hex Input</h3><p>Takes hex characters, converts them into bits, and fits them to the chosen BIP39 entropy size.</p></div>
+      <div class="card"><h3>Binary Input</h3><p>Takes raw <code>0</code> and <code>1</code> input directly as entropy bits.</p></div>
+      <div class="card"><h3>Decimal Input</h3><p>Converts a decimal number into binary bits, then uses those bits for BIP39 entropy.</p></div>
+      <div class="card"><h3>WIF Input</h3><p>Decodes WIF private key data and uses the private key bytes as source material.</p></div>
+      <div class="card"><h3>String Input</h3><p>Turns text into UTF-8 bytes, then into binary bits.</p></div>
+      <div class="card"><h3>Year Offset Weak Seed</h3><p>A deliberate weak/predictable timestamp experiment for learning.</p></div>
+      <div class="card"><h3>Shitty Randomness</h3><p>Uses /dev/urandom as a source, but applies your mask and weight to make a controlled biased-bit experiment.</p></div>
+    </div>
+
+
+    <h2 id="menu-reference">Menu reference tables</h2>
+    <p>These tables mirror the terminal menus, so the HTML guide can be used as a quick reference without jumping back into the script. The descriptions are written in plain language, but the option keys match the menu selections.</p>
+
+    <h3>Main menu reference</h3>
+    <table>
+      <tr><th>Key</th><th>Menu item</th><th>Purpose</th></tr>
+      <tr><td><code>1</code></td><td>HD Wallet Tools</td><td>BIP39/BIP32 wallet reports, xpub/xprv, addresses, balances, and volume checks.</td></tr>
+      <tr><td><code>2</code></td><td>Non HD Single Key Tools</td><td>Classic one private key wallet tools, private hex, WIF, and single-address output.</td></tr>
+      <tr><td><code>3</code></td><td>Wordlist / BIP39 Tools</td><td>BIP39 helper tools such as word lookup, sorting, and checksum/final-word helpers.</td></tr>
+      <tr><td><code>4</code></td><td>Utility Tools</td><td>Clipboard, converters, OCR/QR helpers, balance checks, and other support tools.</td></tr>
+      <tr><td><code>a</code></td><td>About / Visual Guide</td><td>Writes and opens this HTML guide from the heredoc.</td></tr>
+      <tr><td><code>p</code></td><td>Dependency Installer</td><td>Runs the dependency helper for packages used by the script.</td></tr>
+      <tr><td><code>m</code></td><td>About / Readme HTML</td><td>Compatibility readme entry, opens the same generated HTML guide.</td></tr>
+      <tr><td><code>\</code></td><td>Exit</td><td>Leaves the script.</td></tr>
+    </table>
+
+    <h3>HD Wallet Tools reference</h3>
+    <table>
+      <tr><th>Key</th><th>Tool</th><th>What it does</th></tr>
+      <tr><td><code>1</code></td><td>Enter/Edit BIP39 Phrase</td><td>Enter 12 or 24 words, or enter 11/23 words to complete the final checksum word, then inspect the HD wallet.</td></tr>
+      <tr><td><code>2</code></td><td>HD From Input Bits</td><td>Creates a BIP39 phrase from another source, then sends it into the HD wallet report.</td></tr>
+      <tr><td><code>3</code></td><td>Random Bible Verse HD Wallet</td><td>Uses a random Bible verse line as novelty/predictable source data for learning.</td></tr>
+      <tr><td><code>4</code></td><td>Last Word Finder</td><td>Shows valid BIP39 final words for 11 or 23 supplied words.</td></tr>
+      <tr><td><code>\</code></td><td>Back</td><td>Returns to the main menu.</td></tr>
+    </table>
+
+    <h3>HD From Input Bits reference</h3>
+    <table>
+      <tr><th>Key</th><th>Source mode</th><th>How the source becomes BIP39 entropy</th></tr>
+      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses strong random entropy from the system.</td></tr>
+      <tr><td><code>2</code></td><td>Hex Input</td><td>Converts hex characters to binary bits, then fits them to BIP39 entropy length.</td></tr>
+      <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly.</td></tr>
+      <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits.</td></tr>
+      <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF source data and uses private key bytes as source bits.</td></tr>
+      <tr><td><code>6</code></td><td>String Input</td><td>Converts UTF-8 text to bytes, then to bits.</td></tr>
+      <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp-based weak source experiment.</td></tr>
+      <tr><td><code>8</code></td><td>Shitty Randomness</td><td>Uses weighted-mask random-bit experiments. After output, <code>/</code> reruns, <code>.</code> auto-reruns/pause-resumes, and <code>\</code> returns.</td></tr>
+      <tr><td><code>v</code></td><td>Random Bible Verse</td><td>Uses a Bible verse as source bytes, then converts to BIP39 entropy.</td></tr>
+      <tr><td><code>\</code></td><td>Back</td><td>Returns to HD Wallet Tools.</td></tr>
+    </table>
+
+    <h3>Non HD Single Key Tools reference</h3>
+    <table>
+      <tr><th>Key</th><th>Tool</th><th>Purpose</th></tr>
+      <tr><td><code>1</code></td><td>Random Private Key</td><td>Generates a classic single-key wallet from random private key material.</td></tr>
+      <tr><td><code>2</code></td><td>Hex Private Key</td><td>Uses a 64-character hex private key, padding if needed.</td></tr>
+      <tr><td><code>3</code></td><td>Binary Private Key</td><td>Uses 256 binary bits as private key material.</td></tr>
+      <tr><td><code>4</code></td><td>Decimal Private Key</td><td>Converts a decimal number to private key hex.</td></tr>
+      <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF into private key data.</td></tr>
+      <tr><td><code>6</code></td><td>String Input</td><td>Hashes or converts string input into single-key material.</td></tr>
+      <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp novelty experiment for non-HD output.</td></tr>
+      <tr><td><code>8</code></td><td>Shitty Randomness</td><td>Uses biased/weighted random-bit experiment for one private key.</td></tr>
+      <tr><td><code>\</code></td><td>Back</td><td>Returns to the main menu.</td></tr>
+    </table>
+
+    <h3>Wordlist / BIP39 Tools reference</h3>
+    <table>
+      <tr><th>Key</th><th>Tool</th><th>Purpose</th></tr>
+      <tr><td><code>1</code></td><td>BIP39 Position Sorter</td><td>Helps inspect word positions/indexes in the BIP39 list.</td></tr>
+      <tr><td><code>2</code></td><td>BIP39 Last Word Finder</td><td>Finds valid checksum words for 11 or 23 words.</td></tr>
+      <tr><td><code>3</code></td><td>BIP39 Phrase In HD Tool</td><td>Shortcut into the HD phrase inspector.</td></tr>
+      <tr><td><code>\</code></td><td>Back</td><td>Returns to the main menu.</td></tr>
+    </table>
+
+    <h3>Utility Tools reference</h3>
+    <table>
+      <tr><th>Key</th><th>Tool</th><th>Purpose</th></tr>
+      <tr><td><code>1</code></td><td>En/Decrypt Messages</td><td>Message encryption/decryption helper.</td></tr>
+      <tr><td><code>2</code></td><td>Base Converter Calculators</td><td>Hex, binary, decimal, text, base58, base62, dice/base6, and hash helpers.</td></tr>
+      <tr><td><code>3</code></td><td>Speak Clipboard</td><td>Reads clipboard text out loud.</td></tr>
+      <tr><td><code>4</code></td><td>Hex To NATO</td><td>Turns hex into NATO-style spoken characters.</td></tr>
+      <tr><td><code>5</code></td><td>Stock Calc</td><td>General calculation helper.</td></tr>
+      <tr><td><code>6</code></td><td>Clipboard QR To Text</td><td>Reads a QR code image from clipboard into text.</td></tr>
+      <tr><td><code>7</code></td><td>Clipboard OCR To Text</td><td>Runs OCR on clipboard image content.</td></tr>
+      <tr><td><code>8</code></td><td>Check Balance In Bash</td><td>Checks a Bitcoin address balance from the terminal.</td></tr>
+      <tr><td><code>9</code></td><td>Check Balance In Browser</td><td>Opens a Bitcoin address lookup in the browser.</td></tr>
+      <tr><td><code>\</code></td><td>Back</td><td>Returns to the main menu.</td></tr>
+    </table>
+
+    <h3>Base Converter reference</h3>
+    <table>
+      <tr><th>Key</th><th>Conversion</th><th>Use</th></tr>
+      <tr><td><code>1</code></td><td>HEX → BIN</td><td>Convert hexadecimal to binary.</td></tr>
+      <tr><td><code>2</code></td><td>HEX → DEC</td><td>Convert hexadecimal to decimal.</td></tr>
+      <tr><td><code>3</code></td><td>BIN → HEX</td><td>Convert binary to hexadecimal.</td></tr>
+      <tr><td><code>4</code></td><td>BIN → DEC</td><td>Convert binary to decimal.</td></tr>
+      <tr><td><code>5</code></td><td>DEC → HEX</td><td>Convert decimal to hexadecimal.</td></tr>
+      <tr><td><code>6</code></td><td>DEC → BIN</td><td>Convert decimal to binary.</td></tr>
+      <tr><td><code>7</code></td><td>TXT → B64</td><td>Encode text as base64.</td></tr>
+      <tr><td><code>8</code></td><td>B64 → TXT</td><td>Decode base64 to text.</td></tr>
+      <tr><td><code>9</code></td><td>TXT → HEX</td><td>Encode text bytes as hex.</td></tr>
+      <tr><td><code>0</code></td><td>HEX → TXT</td><td>Decode hex bytes to text.</td></tr>
+      <tr><td><code>a</code></td><td>WIF → PRV</td><td>Decode Base58 WIF private key into raw private hex.</td></tr>
+      <tr><td><code>s</code></td><td>PRV → WIF</td><td>Encode private hex into WIF.</td></tr>
+      <tr><td><code>d</code></td><td>HEX → base6</td><td>Convert hex into dice/base6 style output.</td></tr>
+      <tr><td><code>f</code></td><td>base6 → HEX</td><td>Convert dice/base6 style output back to hex.</td></tr>
+      <tr><td><code>g</code></td><td>Roll dice as base6</td><td>Generate base6-style dice randomness.</td></tr>
+      <tr><td><code>h</code></td><td>TXT → SHA256SUM</td><td>Hash text with SHA256.</td></tr>
+      <tr><td><code>j</code></td><td>TXT → T9</td><td>Convert text into T9-style number mapping.</td></tr>
+      <tr><td><code>\</code></td><td>Back</td><td>Return to Utilities.</td></tr>
+    </table>
+
+    <h2 id="weighted-mask">Weighted mask experiment</h2>
+    <p>The weighted mask works in 11-bit chunks because every BIP39 word is selected from 11 bits.</p>
+
+    <div class="diagram">
+      <p><strong>One BIP39 word:</strong></p>
+      <pre><code>11 bits → number 0 to 2047 → word from BIP39 wordlist</code></pre>
+
+      <p><strong>Mask meaning:</strong></p>
+      <pre><code>0 = fair random bit, do not alter
+1 = weight #1, default 70 percent toward 1
+2 = weight #2, default 90 percent toward 1</code></pre>
+
+      <p><strong>Default mask example:</strong></p>
+      <div class="mask">0111110
+RWRWWWWR</div>
+
+      <p><strong>Binary column guide:</strong></p>
+      <div class="mask">1
+0521
+2152631
+42684268421
+01212121210</div>
+    </div>
+
+
+    <h3>Alternating mask mode</h3>
+    <p>Weighted randomness can optionally use two masks. Mask A is applied to BIP39 word chunks 1, 3, 5, and so on. Mask B is applied to chunks 2, 4, 6, and so on. Since each BIP39 word starts from an 11-bit chunk, this lets you shape odd and even word positions differently.</p>
+    <p>When asked for the second mask mode, press Enter for no second mask, press <code>1</code> to swap weight markers 1 and 2 from Mask A into Mask B, press <code>2</code> to type Mask B manually, or press <code>3</code> to reverse Mask A end-to-end into Mask B.</p>
+    <pre><code>Mask A: 01212121210
+Swap rule: 0 stays random, 1 ↔ 2
+Script swap uses: 0 → 0, 1 → 2, 2 → 1
+
+Example swap mode:
+Mask A: 01212121210
+Mask B: 02121212120
+
+Example reverse mode:
+Mask A: 01212121210
+Mask B: 01212121210 reversed end-to-end = 01212121210
+Mask A: 00120100210
+Mask B: 01200102100
+
+word 1 uses Mask A
+word 2 uses Mask B
+word 3 uses Mask A
+word 4 uses Mask B</code></pre>
+
+    <h3>Weight meaning</h3>
+    <table>
+      <tr><th>Weight</th><th>Meaning</th></tr>
+      <tr><td><code>0</code></td><td>Every weighted bit is forced to 0.</td></tr>
+      <tr><td><code>50</code></td><td>Weighted positions behave like fair random bits.</td></tr>
+      <tr><td><code>70</code></td><td>Default weight #1, strong demo nudge toward 1.</td></tr>
+      <tr><td><code>90</code></td><td>Default weight #2, very strong demo nudge toward 1.</td></tr>
+      <tr><td><code>100</code></td><td>Every weighted bit using that weight is forced to 1.</td></tr>
+    </table>
+
+    <h2 id="bip39-flow">How BIP39 words are figured out</h2>
+    <pre><code>12 words:
+128 entropy bits
++ 4 checksum bits
+= 132 total bits
+132 / 11 = 12 words
+
+24 words:
+256 entropy bits
++ 8 checksum bits
+= 264 total bits
+264 / 11 = 24 words</code></pre>
+
+    <p>Each 11-bit chunk becomes a number from 0 to 2047. That number is the index in the BIP39 wordlist.</p>
+
+    <pre><code>bits: 00000000000 → index 0    → abandon
+bits: 00000000001 → index 1    → ability
+bits: 11111111111 → index 2047 → zoo</code></pre>
+
+    <div class="good">
+      <h3>Checksum hash note</h3>
+      <p>The hash for the last word is calculated from the actual entropy bytes. The report shows those same bytes in two human-readable forms: <code>Binary Used</code> and <code>Entropy Hex Used</code>.</p>
+      <pre><code>Binary Used
+    ↓ convert bits into entropy bytes
+Entropy Hex Used, displayed form of those same bytes
+    ↓ SHA256(entropy bytes), not SHA256 of the printed text
+Hash For Last Word
+    ↓ first checksum bits
+Mnemonic final checksum bits</code></pre>
+      <p>Example: if the entropy hex is <code>ffffffffffffffffffffffffffffffff</code>, the script hashes the 16 bytes represented by that hex, not the characters <code>f f f f...</code>.</p>
+    </div>
+
+
+    <h2 id="summary-fields">Report summary fields</h2>
+    <table>
+      <tr><th>Field</th><th>How it is figured out</th><th>What it means</th></tr>
+      <tr><td><code>Entropy Hex Used</code></td><td>Binary entropy converted to hexadecimal.</td><td>The exact entropy bytes used before checksum is added.</td></tr>
+      <tr><td><code>Source Type</code></td><td>The selected source mode or generated label.</td><td>Explains the recipe used to create the entropy.</td></tr>
+      <tr><td><code>Mask Mode / Mask A / Mask B</code></td><td>Recorded from the weighted randomness setup when option 8 is used.</td><td>Shows whether the run used a single mask, a manually entered second mask, swapped 1/2 weights, or a reversed mask.</td></tr>
+      <tr><td><code>Weight #1 / Weight #2</code></td><td>The percent chance that each weighted marker creates a 1.</td><td><code>0</code> mask positions stay random, <code>1</code> uses Weight #1, and <code>2</code> uses Weight #2.</td></tr>
+      <tr><td><code>Source Bit Mode</code></td><td>How source data was interpreted.</td><td>Examples: binary, hex, decimal, utf8, wif, random.</td></tr>
+      <tr><td><code>Source Bits Available</code></td><td>Count of usable source bits.</td><td>Shows how many bits existed before fitting to 128 or 256 bits.</td></tr>
+      <tr><td><code>Entropy Fit</code></td><td>Whether the source matched, was trimmed, padded, or hashed.</td><td>Explains how the script got the source into the needed BIP39 size.</td></tr>
+      <tr><td><code>Origin</code></td><td>The raw source data before final fitting.</td><td>The starting material for the experiment.</td></tr>
+      <tr><td><code>Binary Used</code></td><td>The exact entropy bits used.</td><td>This is what becomes BIP39 words after checksum bits are added.</td></tr>
+      <tr><td><code>Hash For Last Word</code></td><td>SHA256 hash of the actual entropy bytes, plus checksum bits used.</td><td>Explains why the last word is constrained by checksum. This is not hashing the printed binary text or printed hex text.</td></tr>
+      <tr><td><code>Mnemonic</code></td><td>Entropy plus checksum split into 11-bit word indexes.</td><td>The BIP39 word phrase.</td></tr>
+      <tr><td><code>BIP39 Seed 512 bit</code></td><td>PBKDF2-HMAC-SHA512 of mnemonic and optional passphrase.</td><td>The seed that feeds the HD wallet tree.</td></tr>
+      <tr><td><code>BIP32 Master PrvHex</code></td><td>HMAC-SHA512 using key "Bitcoin seed" against the BIP39 seed.</td><td>The master private key for the HD wallet.</td></tr>
+      <tr><td><code>Master Fingerprint</code></td><td>First 4 bytes of HASH160(master public key).</td><td>A short non-secret identifier for the master key.</td></tr>
+    </table>
+
+    <h2 id="paths">HD derivation paths</h2>
+    <table>
+      <tr><th>Type</th><th>Path</th><th>Address style</th></tr>
+      <tr><td>Legacy P2PKH</td><td><code>m/44'/0'/0'/0/i</code></td><td>Usually starts with <code>1</code></td></tr>
+      <tr><td>Nested SegWit</td><td><code>m/49'/0'/0'/0/i</code></td><td>Usually starts with <code>3</code></td></tr>
+      <tr><td>Native SegWit</td><td><code>m/84'/0'/0'/0/i</code></td><td>Usually starts with <code>bc1q</code></td></tr>
+    </table>
+
+    <h2>Balance and volume</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Balance</h3>
+        <p>Current BTC sitting on the address. This is the most important value and should stand out when above zero.</p>
+      </div>
+      <div class="card">
+        <h3>Volume</h3>
+        <p>Total amount ever received by the address. Volume above zero means the address has history, even if the current balance is zero.</p>
+      </div>
+      <div class="card">
+        <h3>Lookup failed</h3>
+        <p>If mempool lookup fails, that does not mean zero. It means unknown. Network timeouts and API stalls can happen.</p>
+      </div>
+    </div>
+
+
+
+    <h2 id="ascii-reference">ASCII / conversion reference tables</h2>
+    <p>This section comes from the script's <code>dastables:</code> jump target. It is preserved as a fixed-width reference because the columns are meant to line up like the terminal version.</p>
+    <pre><code>--ASCII TABLE------------------------------------------------------------------------------------------------
+ _Dec______Hex_______Binary______B64______Oct______Char______________________________________________________
+   0    |  00    |  0000 0000  |  A    |  000    |  NUL (Null)
+   1    |  01    |  0000 0001  |  B    |  001    |  SOH (Start of Header)
+   2    |  02    |  0000 0010  |  C    |  002    |  STX (Start of Text)
+   3    |  03    |  0000 0011  |  D    |  003    |  ETX (End of Text)
+   4    |  04    |  0000 0100  |  E    |  004    |  EOT (End of Transmission)
+   5    |  05    |  0000 0101  |  F    |  005    |  ENQ (Enquiry)
+   6    |  06    |  0000 0110  |  G    |  006    |  ACK (Acknowledgment)
+   7    |  07    |  0000 0111  |  H    |  007    |  BEL (Bell)
+   8    |  08    |  0000 1000  |  I    |  010    |  BS  (Backspace)
+   9    |  09    |  0000 1001  |  J    |  011    |  TAB (Horizontal Tab)
+  10    |  0A    |  0000 1010  |  K    |  012    |  LF  (Line Feed)
+  11    |  0B    |  0000 1011  |  L    |  013    |  VT  (Vertical Tab)
+  12    |  0C    |  0000 1100  |  M    |  014    |  FF  (Form Feed)
+  13    |  0D    |  0000 1101  |  N    |  015    |  CR  (Carriage Return)
+  14    |  0E    |  0000 1110  |  O    |  016    |  SO  (Shift Out)
+  15    |  0F    |  0000 1111  |  P    |  017    |  SI  (Shift In)
+  16    |  10    |  0001 0000  |  Q    |  020    |  DLE (Data Link Escape)
+  17    |  11    |  0001 0001  |  R    |  021    |  DC1 (Device Control 1)
+  18    |  12    |  0001 0010  |  S    |  022    |  DC2 (Device Control 2)
+  19    |  13    |  0001 0011  |  T    |  023    |  DC3 (Device Control 3)
+  20    |  14    |  0001 0100  |  U    |  024    |  DC4 (Device Control 4)
+  21    |  15    |  0001 0101  |  V    |  025    |  NAK (Negative Acknowledgment)
+  22    |  16    |  0001 0110  |  W    |  026    |  SYN (Synchronous Idle)
+  23    |  17    |  0001 0111  |  X    |  027    |  ETB (End of Transmission Block)
+  24    |  18    |  0001 1000  |  Y    |  030    |  CAN (Cancel)
+  25    |  19    |  0001 1001  |  Z    |  031    |  EM  (End of Medium)
+  26    |  1A    |  0001 1010  |  a    |  032    |  SUB (Substitute)
+  27    |  1B    |  0001 1011  |  b    |  033    |  ESC (Escape)
+  28    |  1C    |  0001 1100  |  c    |  034    |  FS  (File Separator)
+  29    |  1D    |  0001 1101  |  d    |  035    |  GS  (Group Separator)
+  30    |  1E    |  0001 1110  |  e    |  036    |  RS  (Record Separator)
+  31    |  1F    |  0001 1111  |  f    |  037    |  US  (Unit Separator)
+  32    |  20    |  0010 0000  |  g    |  040    |  SPACE
+  33    |  21    |  0010 0001  |  h    |  041    |  !
+  34    |  22    |  0010 0010  |  i    |  042    |  &quot;
+  35    |  23    |  0010 0011  |  j    |  043    |  #
+  36    |  24    |  0010 0100  |  k    |  044    |  $
+  37    |  25    |  0010 0101  |  l    |  045    |  %
+  38    |  26    |  0010 0110  |  m    |  046    |  &amp;
+  39    |  27    |  0010 0111  |  n    |  047    |  &#x27;
+  40    |  28    |  0010 1000  |  o    |  050    |  (
+  41    |  29    |  0010 1001  |  p    |  051    |  )
+  42    |  2A    |  0010 1010  |  q    |  052    |  *
+  43    |  2B    |  0010 1011  |  r    |  053    |  +
+  44    |  2C    |  0010 1100  |  s    |  054    |  ,
+  45    |  2D    |  0010 1101  |  t    |  055    |  -
+  46    |  2E    |  0010 1110  |  u    |  056    |  .
+  47    |  2F    |  0010 1111  |  v    |  057    |  /
+  48    |  30    |  0011 0000  |  w    |  060    |  0
+  49    |  31    |  0011 0001  |  x    |  061    |  1
+  50    |  32    |  0011 0010  |  2    |  062    |  2
+  51    |  33    |  0011 0011  |  3    |  063    |  3
+  52    |  34    |  0011 0100  |  4    |  064    |  4
+  53    |  35    |  0011 0101  |  5    |  065    |  5
+  54    |  36    |  0011 0110  |  6    |  066    |  6
+  55    |  37    |  0011 0111  |  7    |  067    |  7
+  56    |  38    |  0011 1000  |  8    |  070    |  8
+  57    |  39    |  0011 1001  |  9    |  071    |  9
+  58    |  3A    |  0011 1010  |  :    |  072    |  :
+  59    |  3B    |  0011 1011  |  ;    |  073    |  ;
+  60    |  3C    |  0011 1100  |  &lt;    |  074    |  &lt;
+  61    |  3D    |  0011 1101  |  =    |  075    |  =
+  62    |  3E    |  0011 1110  |  &gt;    |  076    |  &gt;
+  63    |  3F    |  0011 1111  |  ?    |  077    |  ?
+  64    |  40    |  0100 0000  |  @    |  100    |  @
+  65    |  41    |  0100 0001  |  A    |  101    |  A
+  66    |  42    |  0100 0010  |  B    |  102    |  B
+  67    |  43    |  0100 0011  |  C    |  103    |  C
+  68    |  44    |  0100 0100  |  D    |  104    |  D
+  69    |  45    |  0100 0101  |  E    |  105    |  E
+  70    |  46    |  0100 0110  |  F    |  106    |  F
+  71    |  47    |  0100 0111  |  G    |  107    |  G
+  72    |  48    |  0100 1000  |  H    |  110    |  H
+  73    |  49    |  0100 1001  |  I    |  111    |  I
+  74    |  4A    |  0100 1010  |  J    |  112    |  J
+  75    |  4B    |  0100 1011  |  K    |  113    |  K
+  76    |  4C    |  0100 1100  |  L    |  114    |  L
+  77    |  4D    |  0100 1101  |  M    |  115    |  M
+  78    |  4E    |  0100 1110  |  N    |  116    |  N
+  79    |  4F    |  0100 1111  |  O    |  117    |  O
+  80    |  50    |  0101 0000  |  P    |  120    |  P
+  81    |  51    |  0101 0001  |  Q    |  121    |  Q
+  82    |  52    |  0101 0010  |  R    |  122    |  R
+  83    |  53    |  0101 0011  |  S    |  123    |  S
+  84    |  54    |  0101 0100  |  T    |  124    |  T
+  85    |  55    |  0101 0101  |  U    |  125    |  U
+  86    |  56    |  0101 0110  |  V    |  126    |  V
+  87    |  57    |  0101 0111  |  W    |  127    |  W
+  88    |  58    |  0101 1000  |  X    |  130    |  X
+  89    |  59    |  0101 1001  |  Y    |  131    |  Y
+  90    |  5A    |  0101 1010  |  Z    |  132    |  Z
+  91    |  5B    |  0101 1011  |  [    |  133    |  [
+  92    |  5C    |  0101 1100  |  \    |  134    |  \
+  93    |  5D    |  0101 1101  |  ]    |  135    |  ]
+  94    |  5E    |  0101 1110  |  ^    |  136    |  ^
+  95    |  5F    |  0101 1111  |  _    |  137    |  _
+  96    |  60    |  0110 0000  |  \`   |  140    |  `
+  97    |  61    |  0110 0001  |  a    |  141    |  a
+  98    |  62    |  0110 0010  |  b    |  142    |  b
+  99    |  63    |  0110 0011  |  c    |  143    |  c
+ 100    |  64    |  0110 0100  |  d    |  144    |  d
+ 101    |  65    |  0110 0101  |  e    |  145    |  e
+ 102    |  66    |  0110 0110  |  f    |  146    |  f
+ 103    |  67    |  0110 0111  |  g    |  147    |  g
+ 104    |  68    |  0110 1000  |  h    |  150    |  h
+ 105    |  69    |  0110 1001  |  i    |  151    |  i
+ 106    |  6A    |  0110 1010  |  j    |  152    |  j
+ 107    |  6B    |  0110 1011  |  k    |  153    |  k
+ 108    |  6C    |  0110 1100  |  l    |  154    |  l
+ 109    |  6D    |  0110 1101  |  m    |  155    |  m
+ 110    |  6E    |  0110 1110  |  n    |  156    |  n
+ 111    |  6F    |  0110 1111  |  o    |  157    |  o
+ 112    |  70    |  0111 0000  |  p    |  160    |  p
+ 113    |  71    |  0111 0001  |  q    |  161    |  q
+ 114    |  72    |  0111 0010  |  r    |  162    |  r
+ 115    |  73    |  0111 0011  |  s    |  163    |  s
+ 116    |  74    |  0111 0100  |  t    |  164    |  t
+ 117    |  75    |  0111 0101  |  u    |  165    |  u
+ 118    |  76    |  0111 0110  |  v    |  166    |  v
+ 119    |  77    |  0111 0111  |  w    |  167    |  w
+ 120    |  78    |  0111 1000  |  x    |  170    |  x
+ 121    |  79    |  0111 1001  |  y    |  171    |  y
+ 122    |  7A    |  0111 1010  |  z    |  172    |  z
+ 123    |  7B    |  0111 1011  |  {    |  173    |  {
+ 124    |  7C    |  0111 1100  |  |    |  174    |  |
+ 125    |  7D    |  0111 1101  |  }    |  175    |  }
+ 126    |  7E    |  0111 1110  |  ~    |  176    |  ~
+ 127    |  7F    |  0111 1111  |  DEL  |  177    |  DEL (Delete)
+
+===============================================================================
+
+*Points On Elliptical Curve* (78 chars)
+115792089237316195423570985008687907852837564279074904382605163141518161494337
+
+*Largest (DEC)* (78 chars)
+115792089237316195423570985008687907852837564279074904382605163141518161494336
+
+*Largest (BIN)* (256 chars)
+1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111010111010101011101101110011100110101011110100100010100000001110111011111111010010010111101000110011010000001101100100000101000000
+
+*Largest (HEX)* (64 chars)
+fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140
+
+===============================================================================</code></pre>
+
+    <h2 id="dependencies">Dependencies and old readme notes</h2>
+    <p>This section replaces the old terminal readme. It keeps the practical install notes in the HTML guide so the script does not need a separate readme screen.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>What this tool does</h3>
+        <p>This Bash script provides a suite of Bitcoin key management and conversion tools. It can generate keys, convert between formats, create and read QR codes, use clipboard helpers, and inspect BIP39/BIP32 HD wallet output.</p>
+      </div>
+      <div class="card">
+        <h3>Core features</h3>
+        <p>Convert private keys to WIF, WIF back to private hex, generate random private keys, derive Bitcoin addresses, create QR codes, read QR codes, and build HD wallet reports from BIP39 phrases.</p>
+      </div>
+    </div>
+
+
+    <h3>Online fallback files</h3>
+    <p>The script uses local files first. If the local BIP39 wordlist or Bible text file is missing, it can temporarily download project copies into <code>~/.cache/e-btc/</code>.</p>
+    <pre><code>bitwords fallback:
+https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bitwords.txt
+
+bible fallback:
+https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bible.txt</code></pre>
+
+    <h3>Linux dependencies</h3>
+    <pre><code>sudo apt install -y base58 basez dc espeak feh festival figlet flite gifsicle gnupg hashalot imagemagick img2pdf jp2a jpegoptim jq minimodem oathtool openssl pandoc pngcrush python3 python3-pip qrencode ruby-ascii85 sox speech-dispatcher tesseract-ocr webcamoid webp whiptail wkhtmltopdf xautomation xbindkeys xclip xdotool yad zbar-tools zenity zint-qt</code></pre>
+
+    <h3>Python dependencies, pip option</h3>
+    <pre><code>pip3 install base58 ecdsa mnemonic pycryptodome pyperclip qrcode</code></pre>
+
+    <h3>Python dependencies, apt option</h3>
+    <pre><code>sudo apt install -y python3-base58 python3-ecdsa python3-mnemonic python3-pycryptodome python3-pyperclip python3-qrcode</code></pre>
+
+    <h2 id="code-examples">Code examples</h2>
+
+    <h3>Weighted bit decision</h3>
+    <pre><code>if mask_bit == "1":
+    this_bias = weight_1
+elif mask_bit == "2":
+    this_bias = weight_2
+else:
+    this_bias = 50
+
+if random_roll &lt; this_bias:
+    bit = "1"
+else:
+    bit = "0"</code></pre>
+
+    <h3>BIP39 checksum idea</h3>
+    <pre><code>checksum = SHA256(entropy)
+checksum_bits = first entropy_length / 32 bits
+full_bits = entropy_bits + checksum_bits
+word_indexes = split full_bits into 11-bit chunks</code></pre>
+
+    <h3>BIP39 seed idea</h3>
+    <pre><code>seed = PBKDF2_HMAC_SHA512(
+    password = mnemonic,
+    salt = "mnemonic" + passphrase,
+    iterations = 2048,
+    output = 64 bytes
+)</code></pre>
+
+    <h2>Best way to read the report</h2>
+    <div class="good">
+      <p>Start at the bottom SUMMARY. It tells you what source was used, what entropy was used, what mnemonic was created, and what master key resulted. Then scroll up only if you want to inspect each derived address.</p>
+    </div>
+
+    <footer>
+      EJRCNC BTC Tool About Page, generated locally by the script.
+    </footer>
+  </main>
+</body>
+</html>
+EJRHTML
+
+  echo -e "${TFGre}${TBold}About page written:${TOff} $AboutFile"
+
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$AboutFile" >/dev/null 2>&1 & disown
+  else
+    echo "$AboutFile"
+  fi
+
+  crap
+echo 'Deleting about file'
+rm "$AboutFile"
+}
+mma:
+wipevars
+clear
+echo -e "\t${TInvert}   *** EJRCNC CRYPTO/BTC TOOLS (CLEAN MENU) ***${TOff}
+${TOff}
+${TBCya}================  M a i n  M e n u  ==========================================${TOff}
+ 1 ${TPipe}${TFavs} HD Wallet Tools              ${TItalic}[BIP39 / BIP32 / xpub / addresses]${TOff}
+ 2 ${TPipe}${TFavs} Non HD Single Key Tools      ${TItalic}[classic one private key wallet]${TOff}
+ 3 ${TPipe}${TFavs} Wordlist / BIP39 Tools       ${TItalic}[word helpers / checksum tools]${TOff}
+ 4 ${TPipe}${TFavs} Utility Tools                ${TItalic}[clipboard / converters / balance checks]${TOff}
+ a ${TPipe}${TFavs} About / Visual Guide          ${TItalic}[HTML5 help page]${TOff}
+ p ${TPipe}${TFavs} Dependency Installer${TOff}
+ m ${TPipe} About / Readme HTML${TOff}
+ \\ ${TPipe} EXIT${TOff}"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear
+case "$InKey" in
+  '1') jumpto mmhd;;
+  '2') jumpto mmnonhd;;
+  '3') jumpto mmbip39;;
+  '4') jumpto mmutils;;
+  'a') about_html_page; jumpto mma;;
+  'p') GetDeps; crap; jumpto mma;;
+  'm') about_html_page; jumpto mma;;
+  '\') rm -f "$PhFN" "$PhF"; exit 0;;
+  *) jumpto mma;;
+esac
+jumpto mma
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmhd:
+wipevars
+clear
+echo -e "\t${TInvert}   *** HD WALLET TOOLS ***${TOff}
+${TOff}
+${TBCya}================  H D   W a l l e t   M e n u  ================================${TOff}
+ 1 ${TPipe}${TFavs} Enter/Edit BIP39 Phrase       ${TItalic}[asks options, defaults 12/all/no pass/1 each]${TOff}
+ 2 ${TPipe}${TFavs} HD From Input Bits            ${TItalic}[source input -> BIP39, use 8/9 for ask/default output]${TOff}
+ 3 ${TPipe}${TFavs} Random Bible Verse HD Wallet  ${TItalic}[verse -> BIP39 -> HD output]${TOff}
+ 4 ${TPipe}${TFavs} Last Word Finder              ${TItalic}[11 or 23 words -> possible final words]${TOff}
+ \\ ${TPipe} Back${TOff}"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear
+case "$InKey" in
+  '1') jumpto mma8;;
+  '2') jumpto mmhdsrc;;
+  '3') jumpto mmav;;
+  '4') jumpto mma0_hd;;
+  '\') jumpto mma;;
+  *) jumpto mmhd;;
+esac
+jumpto mmhd
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mma0_hd:
+clear
+bip39_last_word_finder
+jumpto mmhd
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmhdsrc:
+wipevars
+clear
+echo -e "\t${TInvert}   *** HD FROM INPUT BITS ***${TOff}
+${TOff}
+${TBCya}================  H D   F r o m   I n p u t   B i t s  =======================${TOff}
+ 1 ${TPipe}${TFavs} Random Entropy                 ${TItalic}[strong random source]${TOff}
+ 2 ${TPipe}${TFavs} Hex Input                      ${TItalic}[hex -> bits -> BIP39]${TOff}
+ 3 ${TPipe}${TFavs} Binary Input                   ${TItalic}[binary -> bits -> BIP39]${TOff}
+ 4 ${TPipe}${TFavs} Decimal Input                  ${TItalic}[decimal -> bits -> BIP39]${TOff}
+ 5 ${TPipe}${TFavs} WIF Input                      ${TItalic}[WIF prv key bytes -> BIP39]${TOff}
+ 6 ${TPipe}${TFavs} String Input                   ${TItalic}[UTF-8 bytes -> bits -> BIP39]${TOff}
+ 7 ${TPipe}${TFavs} Year Offset Weak Seed          ${TItalic}[timestamp experiment -> BIP39]${TOff}
+ 8 ${TPipe}${TFavs} Shitty Randomness              ${TItalic}[asks once, then / reruns or \ goes back]${TOff}
+ v ${TPipe}${TFavs} Random Bible Verse             ${TItalic}[verse bytes -> bits -> BIP39]${TOff}
+ \\ ${TPipe} Back${TOff}"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear
+case "$InKey" in
+  '1') HdSrcChoice='1'; HdRunMode='ask'; jumpto mmah;;
+  '2') HdSrcChoice='2'; HdRunMode='ask'; jumpto mmah;;
+  '3') HdSrcChoice='3'; HdRunMode='ask'; jumpto mmah;;
+  '4') HdSrcChoice='4'; HdRunMode='ask'; jumpto mmah;;
+  '5') HdSrcChoice='5'; HdRunMode='ask'; jumpto mmah;;
+  '6') HdSrcChoice='6'; HdRunMode='ask'; jumpto mmah;;
+  '7') HdSrcChoice='7'; HdRunMode='ask'; jumpto mmah;;
+  '8') HdSrcChoice='8'; HdRunMode='ask'; jumpto mmah;;
+  'v') HdSrcChoice='v'; HdRunMode='ask'; jumpto mmah;;
+  '\') jumpto mmhd;;
+  *) jumpto mmhdsrc;;
+esac
+jumpto mmhdsrc
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmnonhd:
+wipevars
+clear
+echo -e "\t${TInvert}   *** NON HD SINGLE KEY TOOLS ***${TOff}
+${TOff}
+${TBCya}================  N o n   H D   M e n u  =====================================${TOff}
+ 1 ${TPipe}${TFavs} Random Private Key             ${TItalic}[one P2PKH wallet]${TOff}
+ 2 ${TPipe}${TFavs} Hex Private Key                ${TItalic}[64 hex chars, pads left]${TOff}
+ 3 ${TPipe}${TFavs} Binary Private Key             ${TItalic}[256 bits, pads left]${TOff}
+ 4 ${TPipe}${TFavs} Decimal Private Key            ${TItalic}[decimal -> private key]${TOff}
+ 5 ${TPipe}${TFavs} WIF Private Key                ${TItalic}[WIF -> private key]${TOff}
+ 6 ${TPipe}${TFavs} String To Private Key          ${TItalic}[sha256 string -> key]${TOff}
+ 7 ${TPipe}${TFavs} Year Offset Weak Seed          ${TItalic}[timestamp style experiment]${TOff}
+ 8 ${TPipe}${TFavs} Shitty Randomness             ${TItalic}[11-bit custom mask using /dev/urandom, default 01212121210 at 66]${TOff}
+ \\ ${TPipe} Back${TOff}"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear
+case "$InKey" in
+  '1')  pf1 '2'; jumpto mmb;;
+  '2')  echo -e "*Largest (HEX)* (64 chars)= fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140\n\nEnter Prv Key (hex):"; read prvkeyin; userOGin="$prvkeyin"; prvkeyin=${prvkeyin,,}; prvkeyinlength=${#prvkeyin}; if [ $prvkeyinlength -lt 64 ]; then prvkeyinpadding=$((64 - prvkeyinlength)); prvkeyinzeros=$(printf '0%.0s' $(seq 1 $prvkeyinpadding)); prvkeyin="${prvkeyinzeros}${prvkeyin}"; fi; pf1 '1' "$prvkeyin"; jumpto mmb;;
+  '3')  echo -e "*Largest (BIN)* (256 chars)= 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111010111010101011101101110011100110101011110100100010100000001110111011111111010010010111101000110011010000001101100100000101000000\n\nEnter Prv Key (bin):"; read prvkeyin; userOGin="$prvkeyin"; prvkeyinlength=${#prvkeyin}; if [ $prvkeyinlength -lt 256 ]; then prvkeyinpadding=$((256 - prvkeyinlength)); prvkeyinzeros=$(printf '0%.0s' $(seq 1 $prvkeyinpadding)); prvkeyin="${prvkeyinzeros}${prvkeyin}"; fi; prvkeyin=$(echo -n "$prvkeyin"); prvkeyin=$(bin2hex "$prvkeyin"); userOGout="$prvkeyin"; pf1 '1' "$prvkeyin"; jumpto mmb;;
+  '4')  echo -e "*Largest (DEC)* (78 chars)= 115792089237316195423570985008687907852837564279074904382605163141518161494336\n\nEnter Prv Key (dec):"; read prvkeyin; userOGin="$prvkeyin"; prvkeyin=$(echo -n "$prvkeyin"); prvkeyin=$(dec2hex "$prvkeyin"); prvkeyin=$(printf "%064s" "$prvkeyin" | tr ' ' '0'); userOGout="$prvkeyin"; pf1 '1' "$prvkeyin"; jumpto mmb;;
+  '5')  echo -e "\n\nEnter WIF (b58 51-52 chars):"; read prvkeyin; userOGin="$prvkeyin"; prvkeyin=$(wif2prv "$prvkeyin"); userOGout="$prvkeyin"; prvkeyin=${prvkeyin,,}; prvkeyinlength=${#prvkeyin}; if [ $prvkeyinlength -lt 64 ]; then prvkeyinpadding=$((64 - prvkeyinlength)); prvkeyinzeros=$(printf '0%.0s' $(seq 1 $prvkeyinpadding)); prvkeyin="${prvkeyinzeros}${prvkeyin}"; fi; pf1 '1' "$prvkeyin"; jumpto mmb;;
+  '6')  echo -e "\n\nEnter String For Conversion (sha256sum):"; read prvkeyin; userOGin="$prvkeyin"; prvkeyin=$(txt2sha256sum "$prvkeyin"); userOGout="$prvkeyin"; prvkeyin=${prvkeyin,,}; prvkeyinlength=${#prvkeyin}; if [ $prvkeyinlength -lt 64 ]; then prvkeyinpadding=$((64 - prvkeyinlength)); prvkeyinzeros=$(printf '0%.0s' $(seq 1 $prvkeyinpadding)); prvkeyin="${prvkeyinzeros}${prvkeyin}"; fi; pf1 '1' "$prvkeyin"; jumpto mmb;;
+  '7')  echo -e "\n\nEnter Year Offset For weak seed:"; read yearsback; weak_seed "$yearsback"; userOGin="$prvkeyin"; prvkeyin=$(txt2sha256sum "$prvkeyin"); userOGout="$prvkeyin"; prvkeyin=${prvkeyin,,}; prvkeyinlength=${#prvkeyin}; if [ $prvkeyinlength -lt 64 ]; then prvkeyinpadding=$((64 - prvkeyinlength)); prvkeyinzeros=$(printf '0%.0s' $(seq 1 $prvkeyinpadding)); prvkeyin="${prvkeyinzeros}${prvkeyin}"; fi; pf1 '1' "$prvkeyin"; jumpto mmb;;
+  '8')  echo -e "\n\nEnter W weight percent toward 1 [66]:"; read -r ShittyBias; [ -z "$ShittyBias" ] && ShittyBias="66"; ShittyBias=$(echo -n "$ShittyBias" | sed 's/[^0-9]//g'); [ -z "$ShittyBias" ] && ShittyBias="66"; if [ "$ShittyBias" -lt 0 ] || [ "$ShittyBias" -gt 100 ]; then echo -e "${TBold}${TFRed}ERROR:${TOff} Bias must be 0 through 100."; crap; jumpto mmnonhd; fi; echo -e "\nEnter 11-bit R/W mask for each BIP39 word chunk [01212121210]:"; echo -e "${TDim}0 = fair random bit, 1 = weighted bit, example 01212121210 = RRWRRWRRWWR${TOff}"; read -r WeightedPattern; [ -z "$WeightedPattern" ] && WeightedPattern="01212121210"; WeightedPattern=$(echo -n "$WeightedPattern" | sed 's/[^01]//g'); [ -z "$WeightedPattern" ] && WeightedPattern="01212121210"; while [ "${#WeightedPattern}" -lt 11 ]; do WeightedPattern="${WeightedPattern}0"; done; WeightedPattern="${WeightedPattern:0:11}"; echo -e "\nGenerating intentionally weighted coin flip randomness for non-HD single key wallet..."; prvkeyin=$(shitty_random_source 256 "$ShittyBias" "$WeightedPattern"); userOGin="$prvkeyin"; prvkeyin=$(txt2sha256sum "$prvkeyin"); userOGout="$prvkeyin"; pf1 '1' "$prvkeyin"; jumpto mmb;;
+  '\') jumpto mma;;
+  *) jumpto mmnonhd;;
+esac
+jumpto mmnonhd
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmbip39:
+wipevars
+clear
+echo -e "\t${TInvert}   *** WORDLIST / BIP39 TOOLS ***${TOff}
+${TOff}
+${TBCya}================  W o r d l i s t   /   B I P 3 9  =============================${TOff}
+ 1 ${TPipe}${TFavs} BIP39 Wordlist Parts Of Speech Sorter ${TItalic}[TXT/JSON output]${TOff}
+ 2 ${TPipe}${TFavs} Last Word Finder                       ${TItalic}[11 or 23 words]${TOff}
+ 3 ${TPipe}${TFavs} Enter/Edit BIP39 Phrase In HD Tool     ${TItalic}[same as HD menu item 1]${TOff}
+ \\ ${TPipe} Back${TOff}"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear
+case "$InKey" in
+  '1') jumpto mma9;;
+  '2') jumpto mma0;;
+  '3') jumpto mma8;;
+  '\') jumpto mma;;
+  *) jumpto mmbip39;;
+esac
+jumpto mmbip39
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmutils:
+wipevars
+clear
+echo -e "\t${TInvert}   *** UTILITY TOOLS ***${TOff}
+${TOff}
+${TBCya}================  U t i l i t i e s  ==========================================${TOff}
+ 1 ${TPipe}${TFavs} En/Decrypt Messages${TOff}
+ 2 ${TPipe}${TFavs} Base Converter Calculators${TOff}
+ 3 ${TPipe} Speak Clipboard${TOff}
+ 4 ${TPipe} Hex To NATO${TOff}
+ 5 ${TPipe} Stock Calc${TOff}
+ 6 ${TPipe} Clipboard QR To Text${TOff}
+ 7 ${TPipe} Clipboard OCR To Text${TOff}
+ 8 ${TPipe}${TFavs} Check Balance In Bash${TOff}
+ 9 ${TPipe}${TFavs} Check Balance In Browser${TOff}
+ \\ ${TPipe} Back${TOff}"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear
+case "$InKey" in
+  '1') jumpto mmam;;
+  '2') jumpto mmaa;;
+  '3') SayClip=$(xclip -o -selection clipboard); echo -e "==== Reading The Clipboard ====\n$SayClip"; echo "$SayClip" | festival --tts; crap; jumpto mmutils;;
+  '4') echo 'enter Hex (for nato)'; read hex2nato_IN; hex2nato_IN=${hex2nato_IN,,}; hex2nato_OUT=$(hex2nato "$hex2nato_IN"); toclip "$hex2nato_OUT"; clear; echo "$hex2nato_OUT"; crap; jumpto mmutils;;
+  '5') stock_calc; crap; jumpto mmutils;;
+  '6') qrclip2txt; crap; jumpto mmutils;;
+  '7') ocrclip2txt; crap; jumpto mmutils;;
+  '8') clear; echo 'Enter Address (to check bal in bash)   '; read PbAddr; echo '--------------------'; balnvol "$PbAddr"; echo -e "Bal:\t$balnow\nVol:\t$balvol"; crap; jumpto mmutils;;
+  '9') clear; echo 'Enter Address (to check bal in browser)'; read PbAddr; echo '--------------------'; xdg-open "https://mempool.space/address/$PbAddr" >>/dev/null 2>&1 & disown; jumpto mmutils;;
+  '\') jumpto mma;;
+  *) jumpto mmutils;;
+esac
+jumpto mmutils
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+mma7:
+
+jumpto mma
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mma8d:
+clear
+hd_mnemonic_wallet "" "" "defaults"
+crap
+jumpto mmhd
+
+mma8:
+clear
+hd_mnemonic_wallet
+crap
+jumpto mmhd
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mma9:
+clear
+bip39_pos_sorter
+jumpto mmbip39
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmav:
+clear
+bible_verse_hd_wallet
+crap
+jumpto mmhd
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmah:
+clear
+source_input_hd_wallet "$HdSrcChoice" "$HdRunMode"
+HdRunMode=""
+
+if [ "$HdSrcChoice" = "8" ]; then
+  echo
+  echo -e "${TInvert}${TBold}${TFYel}Rerun this weighted randomness setup?${TOff}"
+  echo -e " / ${TPipe} Rerun once with same settings"
+  echo -e " . ${TPipe} Keep rerunning until balance or volume is found"
+  echo -e " \\ ${TPipe} Back"
+  read -rsn1 ReRunKey
+  echo
+
+  case "$ReRunKey" in
+    '/')
+      HdSrcChoice='8'
+      HdRunMode='last'
+      jumpto mmah
+      ;;
+
+    '.')
+      clear
+      echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN MODE${TOff}"
+      echo -e "${TFYel}${TBold}Running until balance or volume is found.${TOff}"
+      printf '%s\n' 'Press \ between runs to stop and return.'
+      echo
+
+      while true; do
+        HdSrcChoice='8'
+        HdRunMode='last'
+        source_input_hd_wallet "$HdSrcChoice" "$HdRunMode"
+        HdRunMode=""
+
+        if [ "${HD_LAST_REPORT_HAS_HIT:-no}" = "yes" ]; then
+          echo
+          echo -e "${TInvert}${TBold}${TFGre}FOUND BALANCE OR VOLUME. AUTO-RERUN STOPPED.${TOff}"
+          echo
+          crap
+          jumpto mmhdsrc
+        fi
+
+        echo
+        echo -e "${TDim}No balance or volume found this run.${TOff}"
+        printf '%s\n' 'Press \ to stop, . to pause, or wait to continue...'
+        read -rsn1 -t 2 StopKey
+        echo
+
+        if [ "$StopKey" = "\\" ]; then
+          jumpto mmhdsrc
+        fi
+
+        if [ "$StopKey" = "." ]; then
+          echo
+          echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN PAUSED${TOff}"
+          printf '%s\n' 'Press . to continue, or \ to stop and return.'
+          while true; do
+            read -rsn1 PauseKey
+            echo
+
+            case "$PauseKey" in
+              '.')
+                break
+                ;;
+              '\')
+                jumpto mmhdsrc
+                ;;
+            esac
+          done
+        fi
+      done
+      ;;
+
+    '\')
+      jumpto mmhdsrc
+      ;;
+
+    *)
+      jumpto mmhdsrc
+      ;;
+  esac
+fi
+
+crap
+jumpto mmhdsrc
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mma0:
+clear
+bip39_last_word_finder
+jumpto mmbip39
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmb:
+sleep 1
+balnvol "$PbAddr"
+mmbalt:
+clear
+ToTerm
+echo -e "
+======= Crypto After Gen. Menu ====================================================================================
+ 1 | Just Save To $logF & $logF1
+ 2 | Delete $logF & $logF1
+ 3 | Open URL
+ \ | Back   ${TBlink}❓️❓️❓️❓️❓️❓️${TOff}"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear; case "$InKey" in
+'1') ToLogs;;
+'2') rm "$logF" "$logF1";;
+'3') xdg-open "$PbAddrUrl" >>/dev/null 2>&1 & disown;;
+'\') jumpto mmnonhd;;
+  *) jumpto mmbalt;;
+esac
+jumpto mmbalt
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa:
+clear
+echo -e "== BASE Converter ===
+ 1 | HEX 2 BIN
+ 2 | HEX 2 DEC
+ 3 | BIN 2 HEX
+ 4 | BIN 2 DEC
+ 5 | DEC 2 HEX
+ 6 | DEC 2 BIN
+ 7 | TXT 2 B64
+ 8 | B64 2 TXT
+ 9 | TXT 2 HEX
+ 0 | HEX 2 TXT
+ q | TXT 2 B58
+ w | B58 2 TXT
+ e | DEC 2 B62
+ r | B62 2 DEC
+ t | HEX 2 B62
+ y | B62 2 HEX
+ a | WIF 2 PRV (BASE58 WIF TO HEX Prv KEY)
+ s | PRV 2 WIF (HEX Prv KEY TO BASE58 WIF)
+ d | hex 2 b6 (hex TO base6)
+ f | b6 2 hex (base6 to base16) [good for dice]
+ g | roll dice as base6
+ h | TXT 2 SHA256SUM
+ j | TXT 2 T9
+ \ | Back"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear; case "$InKey" in
+'1') jumpto mmaa1 ;;
+'2') jumpto mmaa2 ;;
+'3') jumpto mmaa3 ;;
+'4') jumpto mmaa4 ;;
+'5') jumpto mmaa5 ;;
+'6') jumpto mmaa6 ;;
+'7') jumpto mmaa7 ;;
+'8') jumpto mmaa8 ;;
+'9') jumpto mmaa9 ;;
+'0') jumpto mmaa0 ;;
+
+'q') jumpto mmaaq ;;
+'w') jumpto mmaaw ;;
+'e') jumpto mmaae ;;
+'r') jumpto mmaar ;;
+'t') jumpto mmaat ;;
+'y') jumpto mmaay ;;
+
+'a') jumpto mmaaa ;;
+'s') jumpto mmaas ;;
+'d') jumpto mmaad ;;
+'f') jumpto mmaaf ;;
+'g') jumpto mmaag ;;
+'h') jumpto mmaah ;;
+'j') jumpto mmaaj ;;
+
+'\') jumpto mmutils ;;
+  *) jumpto mmaa ;;
+esac
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa1:
+tv='hex2bin'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa2:
+tv='hex2dec'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa3:
+tv='bin2hex'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa4:
+tv='bin2dec'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa5:
+tv='dec2hex'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa6:
+tv='dec2bin'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa7:
+tv='txt2b64'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa8:
+tv='b642txt'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa9:
+tv='txt2hex'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaa0:
+tv='hex2txt'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaaq:
+tv='txt2b58'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaaw:
+tv='b582txt'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaae:
+tv='dec2b62'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaar:
+tv='b622dec'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaat:
+tv='hex2b62'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaay:
+tv='b622hex'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaaa:
+tv='wif2prv'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaas:
+tv='prv2wif'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaad:
+tv='hex2b6'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaaf:
+tv='b62hex'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaag:
+dice_IN=""; dice_OUT=""; clear; dice; toclip "$dice_OUT"
+echo -e "\n----------------------------------------\nDice As Base 6 (Length= ${#dice_OUT})\n  $dice_OUT\n\n* Results Available On Clipboard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaah:
+tv='txt2sha256sum'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmaaj:
+tv='txt2t9'; echo "${tv}: Input Data"; read -r tvi; tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmaa
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam:
+clear
+echo -e "Current Password: $EncMsgPass
+== Message En/DeCrypter
+ 1 | Enter Password (run 1st)
+ 2 | Encrypt (OpenSSL)
+ 3 | Decrypt (OpenSSL)
+ 4 | Encrypt (base64)
+ 5 | Decrypt (base64)
+ 6 | txt2hex
+ 7 | hex2txt
+ 8 | See Tables
+ 9 | Make Clip QR
+ 0 | Read Clip QR
+ - | Status
+ \ | Back"
+read -rsn1 InKey; echo; InKey=${InKey,,}; clear; case "$InKey" in
+'1') jumpto mmam1 ;;
+'2') jumpto mmam2 ;;
+'3') jumpto mmam3 ;;
+'4') jumpto mmam4 ;;
+'5') jumpto mmam5 ;;
+'6') jumpto mmam6 ;;
+'7') jumpto mmam7 ;;
+'8') jumpto dastables ;;
+'9') jumpto mmam9 ;;
+'0') jumpto mmam0 ;;
+'-') jumpto mmamm ;;
+'\') jumpto mmutils ;;
+  *) jumpto mmam ;;
+esac
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam1:
+EncMsgPass=""; echo -e "Enter password:"; read -r EncMsgPass; EncMsgPass=$(echo -n "$EncMsgPass")
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam2:
+tv='txt2ssl'; echo "${tv}: Input Data (Finish with a new line and Ctrl-D)"; while IFS= read -r line; do tvi="${tvi}${line}"$'\n'; done; tvi=$(echo -n "$tvi"); tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam3:
+tv='ssl2txt'; echo "${tv}: Input Data"; read -r tvi; tvi=$(echo -n "$tvi"); tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam4:
+tv='txt2b64'; echo "${tv}: Input Data (Finish with a new line and Ctrl-D)"; while IFS= read -r line; do tvi="${tvi}${line}"$'\n'; done; tvi=$(echo -n "$tvi"); tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap; jumpto mmam
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam5:
+tv='b642txt'; echo "${tv}: Input Data"; read -r tvi; tvi=$(echo -n "$tvi"); tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam6:
+tv='txt2hex'; echo "${tv}: Input Data (Finish with a new line and Ctrl-D)"; while IFS= read -r line; do tvi="${tvi}${line}"$'\n'; done; tvi=$(echo -n "$tvi"); tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam7:
+tv='hex2txt'; echo "${tv}: Input Data (Finish with a new line and Ctrl-D)"; while IFS= read -r line; do tvi="${tvi}${line}"$'\n'; done; tvi=$(echo -n "$tvi"); tvo=$(${tv} "$tvi"); toclip "$tvo"; echo -e "${tv} (Length= ${#tvo})\n  $tvo\n\n* Results Available On ClipBoard *"; crap
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam9:
+ClipTxtToQr; crap
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmam0:
+readclipQR; crap
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmamm:
+EncMsgClip=$(xclip -o -selection clipboard); sleep .1; clear; echo -e "=========Status Report ============\n****Password****\n$EncMsgPass\n---------------------------------------\n****ClipBoard****\n$EncMsgClip\n---------------------------------------\n"; crap
+jumpto mmam
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+dastables:
+clear
+echo $(cat <<'AsciiEOF'
+--ASCII TABLE------------------------------------------------------------------------------------------------
+ _Dec______Hex_______Binary______B64______Oct______Char______________________________________________________
+   0    |  00    |  0000 0000  |  A    |  000    |  NUL (Null)
+   1    |  01    |  0000 0001  |  B    |  001    |  SOH (Start of Header)
+   2    |  02    |  0000 0010  |  C    |  002    |  STX (Start of Text)
+   3    |  03    |  0000 0011  |  D    |  003    |  ETX (End of Text)
+   4    |  04    |  0000 0100  |  E    |  004    |  EOT (End of Transmission)
+   5    |  05    |  0000 0101  |  F    |  005    |  ENQ (Enquiry)
+   6    |  06    |  0000 0110  |  G    |  006    |  ACK (Acknowledgment)
+   7    |  07    |  0000 0111  |  H    |  007    |  BEL (Bell)
+   8    |  08    |  0000 1000  |  I    |  010    |  BS  (Backspace)
+   9    |  09    |  0000 1001  |  J    |  011    |  TAB (Horizontal Tab)
+  10    |  0A    |  0000 1010  |  K    |  012    |  LF  (Line Feed)
+  11    |  0B    |  0000 1011  |  L    |  013    |  VT  (Vertical Tab)
+  12    |  0C    |  0000 1100  |  M    |  014    |  FF  (Form Feed)
+  13    |  0D    |  0000 1101  |  N    |  015    |  CR  (Carriage Return)
+  14    |  0E    |  0000 1110  |  O    |  016    |  SO  (Shift Out)
+  15    |  0F    |  0000 1111  |  P    |  017    |  SI  (Shift In)
+  16    |  10    |  0001 0000  |  Q    |  020    |  DLE (Data Link Escape)
+  17    |  11    |  0001 0001  |  R    |  021    |  DC1 (Device Control 1)
+  18    |  12    |  0001 0010  |  S    |  022    |  DC2 (Device Control 2)
+  19    |  13    |  0001 0011  |  T    |  023    |  DC3 (Device Control 3)
+  20    |  14    |  0001 0100  |  U    |  024    |  DC4 (Device Control 4)
+  21    |  15    |  0001 0101  |  V    |  025    |  NAK (Negative Acknowledgment)
+  22    |  16    |  0001 0110  |  W    |  026    |  SYN (Synchronous Idle)
+  23    |  17    |  0001 0111  |  X    |  027    |  ETB (End of Transmission Block)
+  24    |  18    |  0001 1000  |  Y    |  030    |  CAN (Cancel)
+  25    |  19    |  0001 1001  |  Z    |  031    |  EM  (End of Medium)
+  26    |  1A    |  0001 1010  |  a    |  032    |  SUB (Substitute)
+  27    |  1B    |  0001 1011  |  b    |  033    |  ESC (Escape)
+  28    |  1C    |  0001 1100  |  c    |  034    |  FS  (File Separator)
+  29    |  1D    |  0001 1101  |  d    |  035    |  GS  (Group Separator)
+  30    |  1E    |  0001 1110  |  e    |  036    |  RS  (Record Separator)
+  31    |  1F    |  0001 1111  |  f    |  037    |  US  (Unit Separator)
+  32    |  20    |  0010 0000  |  g    |  040    |  SPACE
+  33    |  21    |  0010 0001  |  h    |  041    |  !
+  34    |  22    |  0010 0010  |  i    |  042    |  "
+  35    |  23    |  0010 0011  |  j    |  043    |  #
+  36    |  24    |  0010 0100  |  k    |  044    |  $
+  37    |  25    |  0010 0101  |  l    |  045    |  %
+  38    |  26    |  0010 0110  |  m    |  046    |  &
+  39    |  27    |  0010 0111  |  n    |  047    |  '
+  40    |  28    |  0010 1000  |  o    |  050    |  (
+  41    |  29    |  0010 1001  |  p    |  051    |  )
+  42    |  2A    |  0010 1010  |  q    |  052    |  *
+  43    |  2B    |  0010 1011  |  r    |  053    |  +
+  44    |  2C    |  0010 1100  |  s    |  054    |  ,
+  45    |  2D    |  0010 1101  |  t    |  055    |  -
+  46    |  2E    |  0010 1110  |  u    |  056    |  .
+  47    |  2F    |  0010 1111  |  v    |  057    |  /
+  48    |  30    |  0011 0000  |  w    |  060    |  0
+  49    |  31    |  0011 0001  |  x    |  061    |  1
+  50    |  32    |  0011 0010  |  2    |  062    |  2
+  51    |  33    |  0011 0011  |  3    |  063    |  3
+  52    |  34    |  0011 0100  |  4    |  064    |  4
+  53    |  35    |  0011 0101  |  5    |  065    |  5
+  54    |  36    |  0011 0110  |  6    |  066    |  6
+  55    |  37    |  0011 0111  |  7    |  067    |  7
+  56    |  38    |  0011 1000  |  8    |  070    |  8
+  57    |  39    |  0011 1001  |  9    |  071    |  9
+  58    |  3A    |  0011 1010  |  :    |  072    |  :
+  59    |  3B    |  0011 1011  |  ;    |  073    |  ;
+  60    |  3C    |  0011 1100  |  <    |  074    |  <
+  61    |  3D    |  0011 1101  |  =    |  075    |  =
+  62    |  3E    |  0011 1110  |  >    |  076    |  >
+  63    |  3F    |  0011 1111  |  ?    |  077    |  ?
+  64    |  40    |  0100 0000  |  @    |  100    |  @
+  65    |  41    |  0100 0001  |  A    |  101    |  A
+  66    |  42    |  0100 0010  |  B    |  102    |  B
+  67    |  43    |  0100 0011  |  C    |  103    |  C
+  68    |  44    |  0100 0100  |  D    |  104    |  D
+  69    |  45    |  0100 0101  |  E    |  105    |  E
+  70    |  46    |  0100 0110  |  F    |  106    |  F
+  71    |  47    |  0100 0111  |  G    |  107    |  G
+  72    |  48    |  0100 1000  |  H    |  110    |  H
+  73    |  49    |  0100 1001  |  I    |  111    |  I
+  74    |  4A    |  0100 1010  |  J    |  112    |  J
+  75    |  4B    |  0100 1011  |  K    |  113    |  K
+  76    |  4C    |  0100 1100  |  L    |  114    |  L
+  77    |  4D    |  0100 1101  |  M    |  115    |  M
+  78    |  4E    |  0100 1110  |  N    |  116    |  N
+  79    |  4F    |  0100 1111  |  O    |  117    |  O
+  80    |  50    |  0101 0000  |  P    |  120    |  P
+  81    |  51    |  0101 0001  |  Q    |  121    |  Q
+  82    |  52    |  0101 0010  |  R    |  122    |  R
+  83    |  53    |  0101 0011  |  S    |  123    |  S
+  84    |  54    |  0101 0100  |  T    |  124    |  T
+  85    |  55    |  0101 0101  |  U    |  125    |  U
+  86    |  56    |  0101 0110  |  V    |  126    |  V
+  87    |  57    |  0101 0111  |  W    |  127    |  W
+  88    |  58    |  0101 1000  |  X    |  130    |  X
+  89    |  59    |  0101 1001  |  Y    |  131    |  Y
+  90    |  5A    |  0101 1010  |  Z    |  132    |  Z
+  91    |  5B    |  0101 1011  |  [    |  133    |  [
+  92    |  5C    |  0101 1100  |  \    |  134    |  \
+  93    |  5D    |  0101 1101  |  ]    |  135    |  ]
+  94    |  5E    |  0101 1110  |  ^    |  136    |  ^
+  95    |  5F    |  0101 1111  |  _    |  137    |  _
+  96    |  60    |  0110 0000  |  \`   |  140    |  `
+  97    |  61    |  0110 0001  |  a    |  141    |  a
+  98    |  62    |  0110 0010  |  b    |  142    |  b
+  99    |  63    |  0110 0011  |  c    |  143    |  c
+ 100    |  64    |  0110 0100  |  d    |  144    |  d
+ 101    |  65    |  0110 0101  |  e    |  145    |  e
+ 102    |  66    |  0110 0110  |  f    |  146    |  f
+ 103    |  67    |  0110 0111  |  g    |  147    |  g
+ 104    |  68    |  0110 1000  |  h    |  150    |  h
+ 105    |  69    |  0110 1001  |  i    |  151    |  i
+ 106    |  6A    |  0110 1010  |  j    |  152    |  j
+ 107    |  6B    |  0110 1011  |  k    |  153    |  k
+ 108    |  6C    |  0110 1100  |  l    |  154    |  l
+ 109    |  6D    |  0110 1101  |  m    |  155    |  m
+ 110    |  6E    |  0110 1110  |  n    |  156    |  n
+ 111    |  6F    |  0110 1111  |  o    |  157    |  o
+ 112    |  70    |  0111 0000  |  p    |  160    |  p
+ 113    |  71    |  0111 0001  |  q    |  161    |  q
+ 114    |  72    |  0111 0010  |  r    |  162    |  r
+ 115    |  73    |  0111 0011  |  s    |  163    |  s
+ 116    |  74    |  0111 0100  |  t    |  164    |  t
+ 117    |  75    |  0111 0101  |  u    |  165    |  u
+ 118    |  76    |  0111 0110  |  v    |  166    |  v
+ 119    |  77    |  0111 0111  |  w    |  167    |  w
+ 120    |  78    |  0111 1000  |  x    |  170    |  x
+ 121    |  79    |  0111 1001  |  y    |  171    |  y
+ 122    |  7A    |  0111 1010  |  z    |  172    |  z
+ 123    |  7B    |  0111 1011  |  {    |  173    |  {
+ 124    |  7C    |  0111 1100  |  |    |  174    |  |
+ 125    |  7D    |  0111 1101  |  }    |  175    |  }
+ 126    |  7E    |  0111 1110  |  ~    |  176    |  ~
+ 127    |  7F    |  0111 1111  |  DEL  |  177    |  DEL (Delete)
+
+===============================================================================
+
+*Points On Elliptical Curve* (78 chars)
+115792089237316195423570985008687907852837564279074904382605163141518161494337
+
+*Largest (DEC)* (78 chars)
+115792089237316195423570985008687907852837564279074904382605163141518161494336
+
+*Largest (BIN)* (256 chars)
+1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111010111010101011101101110011100110101011110100100010100000001110111011111111010010010111101000110011010000001101100100000101000000
+
+*Largest (HEX)* (64 chars)
+fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140
+
+===============================================================================
+AsciiEOF
+)
+crap
+jumpto mma
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+readme:
+about_html_page
+jumpto mma
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+#################### END ####################
