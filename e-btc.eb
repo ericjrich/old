@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #------------------------------------------------------------
 # CHANGELOG
+# 202605260020: Audited BIP39 checksum paths and documented that entropy bytes are hashed, then checksum bits are appended to entropy bits.
 # 202605260015: Added special pipe-style summary for HD String Input showing string, SHA256, binary, checksum, words, seed, and master flow.
 # 202605260010: Reordered HD summary comments and HTML docs so fields follow the source-to-entropy-to-mnemonic-to-seed-to-master flow.
 # 202605260005: Changed HD String Input flow to string | sha256 | binary | BIP39 words and added summary/HTML notes.
@@ -130,6 +131,7 @@ for candidate_index, candidate_word in enumerate(words):
     ent_bits = full_bits[:ent_len]
     chk_bits = full_bits[ent_len:ent_len + chk_len]
 
+    # Hash actual entropy bytes for BIP39 checksum validation.
     entropy = int(ent_bits, 2).to_bytes(ent_len // 8, "big")
     real_chk = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
 
@@ -252,6 +254,7 @@ else:
     print("ERROR: word count must be 12 or 24", file=sys.stderr)
     sys.exit(1)
 
+# Hash actual entropy bytes for BIP39 checksum, then append checksum bits to entropy bits.
 chk_len = ent_len // 32
 ent_bits = bin(int.from_bytes(entropy, "big"))[2:].zfill(ent_len)
 chk_bits = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
@@ -723,6 +726,11 @@ except Exception as e:
     print("ERROR: " + str(e), file=sys.stderr)
     sys.exit(1)
 
+# BIP39 checksum rule:
+# 1. Convert entropy bits into actual entropy bytes.
+# 2. SHA256 hash those bytes, not the printed binary text and not the printed hex text.
+# 3. Take ENT/32 checksum bits from the front of that hash.
+# 4. Append those checksum bits to the original entropy bits.
 entropy = int(ent_bits, 2).to_bytes(ent_len // 8, "big")
 chk_len = ent_len // 32
 checksum_hash = hashlib.sha256(entropy).hexdigest()
@@ -2918,6 +2926,22 @@ word 4 uses Mask B</code></pre>
       <tr><td><code>100</code></td><td>Every weighted bit using that weight is forced to 1.</td></tr>
     </table>
 
+
+
+    <h3>Binary plus checksum rule</h3>
+    <p>Every BIP39 path in this script should follow the same rule: entropy starts as bits, those bits are converted into actual bytes, those bytes are hashed with SHA256, then only the needed checksum bits are appended back onto the original entropy bits.</p>
+    <pre><code>ent_bits
+    ↓ int(ent_bits, 2).to_bytes(...)
+entropy bytes
+    ↓ SHA256(entropy bytes)
+checksum hash
+    ↓ first ENT/32 bits
+chk_bits
+    ↓ append
+full_bits = ent_bits + chk_bits
+    ↓ split into 11-bit chunks
+BIP39 words</code></pre>
+    <p>That means <code>Binary + Checksum</code> is the entropy bits plus the checksum bits. It is not the SHA256 hash itself.</p>
 
     <h3>String input transform</h3>
     <p>When using String Input for HD wallet generation, the summary switches to a pipe-style view so the flow is easy to follow:</p>
