@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 #------------------------------------------------------------
 # CHANGELOG
+# 202605260015: Added special pipe-style summary for HD String Input showing string, SHA256, binary, checksum, words, seed, and master flow.
+# 202605260010: Reordered HD summary comments and HTML docs so fields follow the source-to-entropy-to-mnemonic-to-seed-to-master flow.
+# 202605260005: Changed HD String Input flow to string | sha256 | binary | BIP39 words and added summary/HTML notes.
 # 202605260000: Added online fallback downloads for missing bitwords.txt and bible.txt into ~/.cache/e-btc using project GitHub raw URLs.
 # 202605252355: Added weighted mask mode, Mask A, Mask B, and weight values to the bottom HD summary.
 # 202605252350: Kept W1 70, W2 90, Mask A 01212121210 defaults, but restored Enter at second-mask prompt to no second mask.
@@ -406,7 +409,7 @@ source_input_hd_wallet() {
       HdSrcDisplay="$HdSrcData"
       ;;
     '6')
-      HdSrcLabel="STRING"
+      HdSrcLabel="STRING_SHA256"
       echo -e "${TFYel}${TBold}Enter string input:${TOff}"
       read -r HdSrcData
       HdSrcDisplay="$HdSrcData"
@@ -671,7 +674,12 @@ def source_to_bits(label, data, need_bits):
             raise ValueError("WIF payload did not look like a Bitcoin private key")
         return bytes_to_bits(prv), "wif-private-key-bytes"
 
-    # STRING, BIBLE_VERSE, YEAR_OFFSET_WEAK_SEED, and anything else use literal UTF-8 bytes.
+    if label == "STRING_SHA256":
+        norm = unicodedata.normalize("NFKD", data)
+        digest = hashlib.sha256(norm.encode("utf-8")).digest()
+        return bytes_to_bits(digest), "string-sha256-bytes"
+
+    # BIBLE_VERSE, YEAR_OFFSET_WEAK_SEED, and anything else use literal UTF-8 bytes.
     norm = unicodedata.normalize("NFKD", data)
     return bytes_to_bits(norm.encode("utf-8")), "utf8-bytes"
 
@@ -798,6 +806,14 @@ PYEOF
   HD_MASK_A="${WeightedPattern:-}"
   HD_MASK_B="${WeightedPattern2:-}"
   HD_MASK_MODE="${WeightedMaskMode:-}"
+  HD_SOURCE_TRANSFORM=""
+  HD_SOURCE_STRING=""
+  HD_SOURCE_SHA256_HEX=""
+  if [ "$HdSrcLabel" = "STRING_SHA256" ]; then
+    HD_SOURCE_TRANSFORM="string | sha256 | binary | words"
+    HD_SOURCE_STRING="$HdSrcDisplay"
+    HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
+  fi
 
   if [ "${HdRunMode,,}" = "last" ]; then
     hd_mnemonic_wallet "$HdMnemonic" "direct" "last"
@@ -822,6 +838,9 @@ PYEOF
   unset HD_MASK_A
   unset HD_MASK_B
   unset HD_MASK_MODE
+  unset HD_SOURCE_TRANSFORM
+  unset HD_SOURCE_STRING
+  unset HD_SOURCE_SHA256_HEX
 }
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1132,6 +1151,9 @@ MASK_WEIGHT_2 = sys.argv[15] if len(sys.argv) > 15 else ""
 MASK_A = sys.argv[16] if len(sys.argv) > 16 else ""
 MASK_B = sys.argv[17] if len(sys.argv) > 17 else ""
 MASK_MODE = sys.argv[18] if len(sys.argv) > 18 else ""
+SOURCE_TRANSFORM = sys.argv[19] if len(sys.argv) > 19 else ""
+SOURCE_STRING = sys.argv[20] if len(sys.argv) > 20 else ""
+SOURCE_SHA256_HEX = sys.argv[21] if len(sys.argv) > 21 else ""
 
 CURVE_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 P = 2**256 - 2**32 - 977
@@ -1415,47 +1437,74 @@ summary_lines = []
 summary_lines.append("********** TRUE BIP39 / BIP32 HD WALLET INSPECTOR **********")
 summary_lines.append("")
 
-# 1. Source recipe and raw source material.
-if SOURCE_TYPE:
-    summary_lines.append(f"*01 Source Type*           {SOURCE_TYPE}")
-if MASK_A:
-    summary_lines.append(f"*02 Mask Mode*             {MASK_MODE or 'single'}")
-    summary_lines.append(f"*03 Mask A*                {MASK_A}")
-    if MASK_B and MASK_B != MASK_A:
-        summary_lines.append(f"*04 Mask B*                {MASK_B}")
-    if MASK_WEIGHT_1:
-        summary_lines.append(f"*05 Weight #1*             {MASK_WEIGHT_1}% toward 1")
-    if MASK_WEIGHT_2:
-        summary_lines.append(f"*06 Weight #2*             {MASK_WEIGHT_2}% toward 1")
-if ORIGIN_DATA:
-    summary_lines.append(f"*07 Origin*                {ORIGIN_DATA}")
+mn_word_count = len(mnemonic.split())
 
-# 2. Source interpretation and available bits.
-if SOURCE_BIT_MODE:
-    summary_lines.append(f"*08 Source Bit Mode*       {SOURCE_BIT_MODE}")
-if SOURCE_BITS_AVAILABLE:
-    summary_lines.append(f"*09 Source Bits Available* {SOURCE_BITS_AVAILABLE}")
+if SOURCE_TYPE == "STRING_SHA256" and SOURCE_STRING:
+    # String mode gets a very explicit pipe view:
+    # string -> sha256 -> binary -> checksum -> words -> seed -> master.
+    checksum_hash_only = HASH_FOR_LAST_WORD
+    checksum_bits_only = ""
+    if "checksum bits used:" in HASH_FOR_LAST_WORD:
+        left, right = HASH_FOR_LAST_WORD.split("checksum bits used:", 1)
+        checksum_hash_only = left.strip().strip("|").strip()
+        checksum_bits_only = right.strip()
 
-# 3. Fit source bits into the BIP39 entropy length.
-if ENTROPY_FIT:
-    summary_lines.append(f"*10 Entropy Fit*           {ENTROPY_FIT}")
-if BINARY_USED:
-    summary_lines.append(f"*11 Binary Used*           {BINARY_USED}")
+    entropy_plus_checksum = BINARY_USED + checksum_bits_only if BINARY_USED and checksum_bits_only else ""
 
-# 4. The same entropy as bytes/hex, then SHA256 of those bytes for checksum.
-if ENTROPY_HEX_USED:
-    summary_lines.append(f"*12 Entropy Hex Used*      {ENTROPY_HEX_USED}")
-if HASH_FOR_LAST_WORD:
-    summary_lines.append(f"*13 Hash For Last Word*    {HASH_FOR_LAST_WORD}")
+    summary_lines.append(f"*01 Source (string)*       {SOURCE_STRING}")
+    summary_lines.append(f"*02 SHA256 (string)*       {SOURCE_SHA256_HEX or ENTROPY_HEX_USED}")
+    if BINARY_USED:
+        summary_lines.append(f"*03 Binary (SHA256)*       {BINARY_USED}")
+    if checksum_hash_only:
+        summary_lines.append(f"*04 SHA256 (entropy)*      {checksum_hash_only}")
+    if checksum_bits_only:
+        chk_hex = hex(int(checksum_bits_only, 2))[2:] if checksum_bits_only else ""
+        summary_lines.append(f"*05 Checksum Bits*         bin={checksum_bits_only} hex={chk_hex}")
+    if entropy_plus_checksum:
+        summary_lines.append(f"*06 Binary + Checksum*     {entropy_plus_checksum}")
+    if ENTROPY_HEX_USED:
+        summary_lines.append(f"*07 Entropy Hex Used*      {ENTROPY_HEX_USED}")
+    summary_lines.append(f"*08 Mnemonic ({mn_word_count})*         {mnemonic}")
+    summary_lines.append(f"*09 Passphrase Used*       {'YES' if PASSPHRASE else 'NO'}")
+    summary_lines.append(f"*10 BIP39 Seed 512 bit*    {seed.hex()}")
+    summary_lines.append(f"*11 BIP32 Master PrvHex*   {master_hex}")
+    summary_lines.append(f"*12 Master Fingerprint*    {master_fp}")
 
-# 5. BIP39 words and optional BIP39 passphrase.
-summary_lines.append(f"*14 Mnemonic ({len(mnemonic.split())})*         {mnemonic}")
-summary_lines.append(f"*15 Passphrase Used*       {'YES' if PASSPHRASE else 'NO'}")
+else:
+    # General summary follows source-to-entropy-to-mnemonic-to-seed-to-master flow.
+    if SOURCE_TYPE:
+        summary_lines.append(f"*01 Source Type*           {SOURCE_TYPE}")
+    if SOURCE_TRANSFORM:
+        summary_lines.append(f"*02 Source Transform*      {SOURCE_TRANSFORM}")
+    if MASK_A:
+        summary_lines.append(f"*03 Mask Mode*             {MASK_MODE or 'single'}")
+        summary_lines.append(f"*04 Mask A*                {MASK_A}")
+        if MASK_B and MASK_B != MASK_A:
+            summary_lines.append(f"*05 Mask B*                {MASK_B}")
+        if MASK_WEIGHT_1:
+            summary_lines.append(f"*06 Weight #1*             {MASK_WEIGHT_1}% toward 1")
+        if MASK_WEIGHT_2:
+            summary_lines.append(f"*07 Weight #2*             {MASK_WEIGHT_2}% toward 1")
+    if ORIGIN_DATA:
+        summary_lines.append(f"*08 Origin*                {ORIGIN_DATA}")
+    if SOURCE_BIT_MODE:
+        summary_lines.append(f"*09 Source Bit Mode*       {SOURCE_BIT_MODE}")
+    if SOURCE_BITS_AVAILABLE:
+        summary_lines.append(f"*10 Source Bits Available* {SOURCE_BITS_AVAILABLE}")
+    if ENTROPY_FIT:
+        summary_lines.append(f"*11 Entropy Fit*           {ENTROPY_FIT}")
+    if BINARY_USED:
+        summary_lines.append(f"*12 Binary Used*           {BINARY_USED}")
+    if ENTROPY_HEX_USED:
+        summary_lines.append(f"*13 Entropy Hex Used*      {ENTROPY_HEX_USED}")
+    if HASH_FOR_LAST_WORD:
+        summary_lines.append(f"*14 Hash For Last Word*    {HASH_FOR_LAST_WORD}")
+    summary_lines.append(f"*15 Mnemonic ({mn_word_count})*         {mnemonic}")
+    summary_lines.append(f"*16 Passphrase Used*       {'YES' if PASSPHRASE else 'NO'}")
+    summary_lines.append(f"*17 BIP39 Seed 512 bit*    {seed.hex()}")
+    summary_lines.append(f"*18 BIP32 Master PrvHex*   {master_hex}")
+    summary_lines.append(f"*19 Master Fingerprint*    {master_fp}")
 
-# 6. BIP39 seed into BIP32 master wallet.
-summary_lines.append(f"*16 BIP39 Seed 512 bit*    {seed.hex()}")
-summary_lines.append(f"*17 BIP32 Master PrvHex*   {master_hex}")
-summary_lines.append(f"*18 Master Fingerprint*    {master_fp}")
 summary_lines.append("")
 
 
@@ -1556,7 +1605,7 @@ PYEOF
 
   local hd_tmp hd_report hd_qr_lines
   hd_tmp=$(mktemp)
-  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" > "$hd_tmp"
+  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" > "$hd_tmp"
   if [ $? -ne 0 ]; then
     cat "$hd_tmp"
     rm -f "$hd_tmp"
@@ -2704,7 +2753,7 @@ about_html_page() {
       <div class="card"><h3>Binary Input</h3><p>Takes raw <code>0</code> and <code>1</code> input directly as entropy bits.</p></div>
       <div class="card"><h3>Decimal Input</h3><p>Converts a decimal number into binary bits, then uses those bits for BIP39 entropy.</p></div>
       <div class="card"><h3>WIF Input</h3><p>Decodes WIF private key data and uses the private key bytes as source material.</p></div>
-      <div class="card"><h3>String Input</h3><p>Turns text into UTF-8 bytes, then into binary bits.</p></div>
+      <div class="card"><h3>String Input</h3><p>Hashes the text with SHA256 first, then converts the hash bytes into binary bits for BIP39 words.</p></div>
       <div class="card"><h3>Year Offset Weak Seed</h3><p>A deliberate weak/predictable timestamp experiment for learning.</p></div>
       <div class="card"><h3>Shitty Randomness</h3><p>Uses /dev/urandom as a source, but applies your mask and weight to make a controlled biased-bit experiment.</p></div>
     </div>
@@ -2744,7 +2793,7 @@ about_html_page() {
       <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly.</td></tr>
       <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits.</td></tr>
       <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF source data and uses private key bytes as source bits.</td></tr>
-      <tr><td><code>6</code></td><td>String Input</td><td>Converts UTF-8 text to bytes, then to bits.</td></tr>
+      <tr><td><code>6</code></td><td>String Input</td><td>Uses string → SHA256 → binary → BIP39 words.</td></tr>
       <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp-based weak source experiment.</td></tr>
       <tr><td><code>8</code></td><td>Shitty Randomness</td><td>Uses weighted-mask random-bit experiments. After output, <code>/</code> reruns, <code>.</code> auto-reruns/pause-resumes, and <code>\</code> returns.</td></tr>
       <tr><td><code>v</code></td><td>Random Bible Verse</td><td>Uses a Bible verse as source bytes, then converts to BIP39 entropy.</td></tr>
@@ -2868,6 +2917,22 @@ word 4 uses Mask B</code></pre>
       <tr><td><code>90</code></td><td>Default weight #2, very strong demo nudge toward 1.</td></tr>
       <tr><td><code>100</code></td><td>Every weighted bit using that weight is forced to 1.</td></tr>
     </table>
+
+
+    <h3>String input transform</h3>
+    <p>When using String Input for HD wallet generation, the summary switches to a pipe-style view so the flow is easy to follow:</p>
+    <pre><code>01 Source (string)
+02 SHA256 (string)
+03 Binary (SHA256)
+04 SHA256 (entropy), used for BIP39 checksum
+05 Checksum Bits
+06 Binary + Checksum
+07 Entropy Hex Used
+08 Mnemonic
+09 Passphrase Used
+10 BIP39 Seed 512 bit
+11 BIP32 Master PrvHex
+12 Master Fingerprint</code></pre>
 
     <h2 id="bip39-flow">How BIP39 words are figured out</h2>
     <pre><code>12 words:
