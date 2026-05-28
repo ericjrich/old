@@ -2,6 +2,8 @@
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
+# 202605260221: Added QR code policy section to About HTML heredoc.
+# 202605260220: Updated About HTML heredoc to remove stale Non-HD menu docs and match current QR, rerun, direct-key, timestamp, and Bible SHA256 behavior.
 # 202605260215: Cleaned HD QR output to keep only Mnemonic, Address, URL, Account xpub/xprv, Direct WIF, Direct Address, and Direct URL.
 # 202605260210: Removed direct single-key PrvHex, WIF, and Address from bottom SUMMARY because they already live in the direct output section.
 # 202605260200: Reverted inserted summary wrapping so long summary values remain one actual line.
@@ -3393,10 +3395,9 @@ about_html_page() {
     <h3>Main menu reference</h3>
     <table>
       <tr><th>Key</th><th>Menu item</th><th>Purpose</th></tr>
-      <tr><td><code>1</code></td><td>HD Wallet Tools</td><td>BIP39/BIP32 wallet reports, xpub/xprv, addresses, balances, and volume checks.</td></tr>
-      <tr><td><code>2</code></td><td>Non HD Single Key Tools</td><td>Classic one private key wallet tools, private hex, WIF, and single-address output.</td></tr>
-      <tr><td><code>3</code></td><td>Wordlist / BIP39 Tools</td><td>BIP39 helper tools such as word lookup, sorting, and checksum/final-word helpers.</td></tr>
-      <tr><td><code>4</code></td><td>Utility Tools</td><td>Clipboard, converters, OCR/QR helpers, balance checks, and other support tools.</td></tr>
+      <tr><td><code>1</code></td><td>HD / Universal Wallet Tool</td><td>BIP39/BIP32 wallet reports, xpub/xprv, addresses, balances, volume checks, plus direct single-key output.</td></tr>
+      <tr><td><code>2</code></td><td>Wordlist / BIP39 Tools</td><td>BIP39 helper tools such as word lookup, sorting, and checksum/final-word helpers.</td></tr>
+      <tr><td><code>3</code></td><td>Utility Tools</td><td>Clipboard, converters, OCR/QR helpers, balance checks, and other support tools.</td></tr>
       <tr><td><code>a</code></td><td>About / Visual Guide</td><td>Writes and opens this HTML guide from the heredoc.</td></tr>
       <tr><td><code>p</code></td><td>Dependency Installer</td><td>Runs the dependency helper for packages used by the script.</td></tr>
       <tr><td><code>m</code></td><td>About / Readme HTML</td><td>Compatibility readme entry, opens the same generated HTML guide.</td></tr>
@@ -3417,32 +3418,18 @@ about_html_page() {
     <table>
       <tr><th>Key</th><th>Source mode</th><th>How the source becomes BIP39 entropy</th></tr>
       <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses strong random entropy from the system. After output, <code>/</code> reruns once and <code>.</code> auto-reruns until hit/pause.</td></tr>
-      <tr><td><code>2</code></td><td>Hex Input</td><td>Converts hex characters to binary bits, then fits them to BIP39 entropy length. This is static, so repeat controls are hidden.</td></tr>
-      <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly. This is static, so repeat controls are hidden.</td></tr>
-      <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits. This is static, so repeat controls are hidden.</td></tr>
-      <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF source data and uses private key bytes as source bits. This is static, so repeat controls are hidden.</td></tr>
-      <tr><td><code>6</code></td><td>String Input</td><td>Uses string → SHA256 → binary → BIP39 words. This is static, so repeat controls are hidden.</td></tr>
-      <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp-based weak source experiment. The timestamp is treated as signed numeric bits, not UTF-8 digit text. Repeat controls rerun the same offset/settings.</td></tr>
-      <tr><td><code>8</code></td><td>Shitty Randomness</td><td>Uses weighted-mask random-bit experiments. After output, <code>/</code> reruns, <code>.</code> auto-reruns/pause-resumes, and <code>\</code> returns.</td></tr>
+      <tr><td><code>2</code></td><td>Hex Input</td><td>Converts hex characters to binary bits, then fits them to BIP39 entropy length. <code>/</code> asks for a new hex source while keeping wallet settings.</td></tr>
+      <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly. <code>/</code> asks for new binary input while keeping wallet settings.</td></tr>
+      <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits. <code>/</code> asks for a new decimal source while keeping wallet settings.</td></tr>
+      <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF source data and uses private key bytes as source bits. <code>/</code> asks for a new WIF while keeping wallet settings.</td></tr>
+      <tr><td><code>6</code></td><td>String Input</td><td>Uses string → SHA256 → binary → BIP39 words. <code>/</code> asks for a new string while keeping wallet settings.</td></tr>
+      <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp-based weak source experiment. The timestamp is treated as signed numeric bits, not UTF-8 digit text. <code>/</code> reruns the same offset/settings and <code>.</code> auto-reruns until hit/pause.</td></tr>
+      <tr><td><code>8</code></td><td>Weighted Randomness</td><td>Uses weighted-mask random-bit experiments. After output, <code>/</code> reruns with saved mask/settings, <code>.</code> auto-reruns/pause-resumes, and <code>\</code> returns.</td></tr>
       <tr><td><code>v</code></td><td>Random Bible Verse</td><td>Uses a Bible verse, hashes it with SHA256, then converts that hash to BIP39 entropy. After output, <code>/</code> reruns once with a new random verse, <code>.</code> auto-reruns until hit/pause, and <code>\</code> returns.</td></tr>
       <tr><td><code>\</code></td><td>Back</td><td>Returns to HD Wallet Tools.</td></tr>
     </table>
 
-    <h3>Non HD Single Key Tools reference</h3>
-    <table>
-      <tr><th>Key</th><th>Tool</th><th>Purpose</th></tr>
-      <tr><td><code>1</code></td><td>Random Private Key</td><td>Generates a classic single-key wallet from random private key material.</td></tr>
-      <tr><td><code>2</code></td><td>Hex Private Key</td><td>Uses a 64-character hex private key, padding if needed.</td></tr>
-      <tr><td><code>3</code></td><td>Binary Private Key</td><td>Uses 256 binary bits as private key material.</td></tr>
-      <tr><td><code>4</code></td><td>Decimal Private Key</td><td>Converts a decimal number to private key hex.</td></tr>
-      <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF into private key data.</td></tr>
-      <tr><td><code>6</code></td><td>String Input</td><td>Hashes or converts string input into single-key material.</td></tr>
-      <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp novelty experiment for non-HD output.</td></tr>
-      <tr><td><code>8</code></td><td>Shitty Randomness</td><td>Uses biased/weighted random-bit experiment for one private key.</td></tr>
-      <tr><td><code>\</code></td><td>Back</td><td>Returns to the main menu.</td></tr>
-    </table>
-
-    <h3>Wordlist / BIP39 Tools reference</h3>
+<h3>Wordlist / BIP39 Tools reference</h3>
     <table>
       <tr><th>Key</th><th>Tool</th><th>Purpose</th></tr>
       <tr><td><code>1</code></td><td>BIP39 Position Sorter</td><td>Helps inspect word positions/indexes in the BIP39 list.</td></tr>
@@ -3662,6 +3649,30 @@ Mnemonic final checksum bits</code></pre>
 
 
 
+
+    <h3>QR code policy</h3>
+    <p>QR codes are intentionally limited to useful recovery, watch-only, and lookup values.</p>
+    <pre><code>KEEP:
+Mnemonic
+Address
+URL
+Account xpub
+Account xprv
+Direct WIF
+Direct Address
+Direct URL
+
+DROP:
+Path
+Master Fingerprint
+BIP32 Master PrvHex
+Entropy Hex
+Binary
+Checksum/hash
+Balance/volume
+Report metadata
+Derived address WIF/PrvHex, except Direct WIF</code></pre>
+
     <h3>Rerun behavior</h3>
     <p>The slash rerun option is available for HD source modes. For dynamic sources, it reuses the saved source settings and generates another source. For static sources, it asks for the source again but keeps the wallet settings such as word count, passphrase setting, address type, and address count.</p>
     <pre><code>Dynamic / rerun:
@@ -3675,6 +3686,16 @@ keep wallet settings
 
 Dot auto-rerun:
 dynamic sources only</code></pre>
+
+
+    <h3>Universal HD plus direct single-key output</h3>
+    <p>The separate Non-HD workflow is folded into HD reports. After the normal BIP44, BIP49, and BIP84 derived addresses, the report also shows a direct single-key P2PKH output made from the same source material.</p>
+    <pre><code>HD path:
+source -> entropy -> mnemonic -> BIP39 seed -> BIP32 master -> derived addresses
+
+Direct path:
+source -> 256-bit direct private key -> WIF/address</code></pre>
+    <p>For String Input and Bible Verse Input, the direct single-key output uses the full 256-bit SHA256 hash. This stays the same whether the HD/BIP39 side creates 12 words or 24 words.</p>
 
     <h3>HD wallet after-generation menu</h3>
     <p>After an HD wallet report prints, the script shows an after-generation menu similar to the non-HD wallet flow.</p>
