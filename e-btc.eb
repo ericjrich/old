@@ -1,6 +1,29 @@
 #!/usr/bin/env bash
 #------------------------------------------------------------
+# 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
+# 202605260215: Cleaned HD QR output to keep only Mnemonic, Address, URL, Account xpub/xprv, Direct WIF, Direct Address, and Direct URL.
+# 202605260210: Removed direct single-key PrvHex, WIF, and Address from bottom SUMMARY because they already live in the direct output section.
+# 202605260200: Reverted inserted summary wrapping so long summary values remain one actual line.
+# 202605260155: Wrapped long HD summary values with aligned continuation indentation to prevent ugly terminal line wrapping.
+# 202605260150: Changed Bible Verse source mode to verse | SHA256 | binary | BIP39 words, matching String Input style.
+# 202605260145: Added slash rerun for static HD sources so it asks for new source while keeping wallet settings; dot auto-rerun remains dynamic-only.
+# 202605260140: Changed YEAR_OFFSET_WEAK_SEED source conversion from UTF-8 digit text to signed numeric bits.
+# 202605260135: Fixed summary so mask mode, masks, and weights only appear for weighted-mask source runs.
+# 202605260130: Fixed Year Offset repeat so / and . reuse the saved year offset instead of asking again.
+# 202605260125: Limited HD repeat controls to dynamic sources only: random, year-offset timestamp, Bible verse, and weighted randomness.
+# 202605260120: Limited HD after-generation / and . repeat controls to dynamic source-input modes only.
+# 202605260115: Routed Bible verse HD through source-input flow and enabled / rerun and . auto-rerun controls for Bible verse runs.
+# 202605260110: Changed interactive HD report to start with all sections collapsed.
+# 202605260105: Highlighted positive balance and volume lines inside the interactive HD report body.
+# 202605260100: Updated interactive HD report to open only SUMMARY by default and flash 💰 for balance hits or 📈 for volume hits on matching sections.
+# 202605260055: Improved interactive HD report so SUMMARY content stays together and QR codes render inside matching account/direct/summary sections.
+# 202605260050: Added HD after-menu option 4 to write/open an interactive collapsible HTML report.
+# 202605260045: Changed direct single-key output for String Input to always use the full 256-bit SHA256 hash, independent of 12/24-word HD entropy length.
+# 202605260040: Fixed auto-rerun pause/hit handling so found or paused runs fall through to the expected HD after-generation menu.
+# 202605260035: Fixed HD after-menu backslash and auto-rerun behavior, skipped after-menu during auto-rerun, and restyled direct single-key output like account receive-address blocks.
+# 202605260030: Folded non-HD direct P2PKH output into HD reports, removed Non-HD main menu option, and restored / and . rerun controls in HD after-gen menu.
+# 202605260025: Added HD wallet after-generation menu for save, delete Desktop logs, open report URLs, or go back.
 # 202605260020: Audited BIP39 checksum paths and documented that entropy bytes are hashed, then checksum bits are appended to entropy bits.
 # 202605260015: Added special pipe-style summary for HD String Input showing string, SHA256, binary, checksum, words, seed, and master flow.
 # 202605260010: Reordered HD summary comments and HTML docs so fields follow the source-to-entropy-to-mnemonic-to-seed-to-master flow.
@@ -301,9 +324,9 @@ PYEOF
 # NOTE: most source modes here are predictable by design. This is for experiments, testing, and learning.
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
-# Last-run settings for HD From Input Bits option 8/9.
-# Option 8 saves the choices.
-# Option 9 reuses them so you can run again without re-entering the setup.
+# Last-run settings for HD From Input Bits repeat modes.
+# A source run saves its choices.
+# Repeat modes reuse them so you can run again without re-entering the setup.
 EBTC_LAST_HD_INPUT_BITS_FILE="${HOME}/.cache/e-btc/last_hd_input_bits.conf"
 
 save_last_hd_input_bits_settings() {
@@ -317,10 +340,37 @@ save_last_hd_input_bits_settings() {
     printf 'LAST_HD_WEIGHTED_PATTERN=%q\n' "${WeightedPattern:-01212121210}"
     printf 'LAST_HD_WEIGHTED_PATTERN2=%q\n' "${WeightedPattern2:-$WeightedPattern}"
     printf 'LAST_HD_MASK_MODE=%q\n' "${WeightedMaskMode:-single}"
+    printf 'LAST_HD_YEAR_OFFSET=%q\n' "${yearsback:-${LAST_HD_YEAR_OFFSET:-}}"
     printf 'LAST_HD_PASSPHRASE=%q\n' "${hd_passphrase:-}"
     printf 'LAST_HD_CHOICE=%q\n' "$(normalize_hd_address_choice "${hd_choice:-a}")"
     printf 'LAST_HD_COUNT=%q\n' "${hd_count:-1}"
   } > "$EBTC_LAST_HD_INPUT_BITS_FILE"
+}
+
+hd_source_supports_rerun() {
+  # Slash rerun is useful for all HD source-input modes.
+  # Dynamic sources reuse settings and generate a new source.
+  # Static sources ask for a new source while keeping wallet settings.
+  case "${HD_SOURCE_TYPE:-}" in
+    RANDOM|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+hd_source_supports_auto_rerun() {
+  # Dot auto-rerun only makes sense for sources that can change without asking.
+  case "${HD_SOURCE_TYPE:-}" in
+    RANDOM|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 load_last_hd_input_bits_settings() {
@@ -338,6 +388,7 @@ load_last_hd_input_bits_settings() {
   WeightedPattern="${LAST_HD_WEIGHTED_PATTERN:-01212121210}"
   WeightedPattern2="${LAST_HD_WEIGHTED_PATTERN2:-$WeightedPattern}"
   WeightedMaskMode="${LAST_HD_MASK_MODE:-single}"
+  yearsback="${LAST_HD_YEAR_OFFSET:-}"
   HD_LAST_PASSPHRASE="${LAST_HD_PASSPHRASE:-}"
   HD_LAST_CHOICE=$(normalize_hd_address_choice "${LAST_HD_CHOICE:-a}")
   HD_LAST_COUNT="${LAST_HD_COUNT:-1}"
@@ -349,13 +400,17 @@ source_input_hd_wallet() {
   local HdSrcChoice="$1"
   local HdRunMode="${2:-ask}"
 
-  if [ "${HdRunMode,,}" = "last" ]; then
+  if [ "${HdRunMode,,}" = "last" ] || [ "${HdRunMode,,}" = "rerun_source" ]; then
     if ! load_last_hd_input_bits_settings; then
       clear
       echo -e "${TBold}${TFRed}ERROR:${TOff} No saved HD input bits settings found yet."
-      echo "Run option 8 once first, then option 9 can reuse those choices."
+      echo "Run a HD source option once first so the settings can be reused."
       crap
       return 1
+    fi
+
+    if [ "${HdRunMode,,}" = "rerun_source" ] && [ -n "$HD_RERUN_SRC_CHOICE" ]; then
+      HdSrcChoice="$HD_RERUN_SRC_CHOICE"
     fi
   fi
 
@@ -419,11 +474,22 @@ source_input_hd_wallet() {
       ;;
     '7')
       HdSrcLabel="YEAR_OFFSET_WEAK_SEED"
-      echo -e "${TFYel}${TBold}Enter year offset:${TOff}"
-      read -r yearsback
+      if [ "${HdRunMode,,}" != "last" ]; then
+        echo -e "${TFYel}${TBold}Enter year offset:${TOff}"
+        read -r yearsback
+      fi
+
+      yearsback="${yearsback:-${LAST_HD_YEAR_OFFSET:-}}"
+
+      if [ -z "$yearsback" ]; then
+        echo -e "${TBold}${TFRed}ERROR:${TOff} No saved year offset found."
+        crap
+        return 1
+      fi
+
       weak_seed "$yearsback"
       HdSrcData="$prvkeyin"
-      HdSrcDisplay="Year offset: $yearsback -> unix timestamp seed: $prvkeyin"
+      HdSrcDisplay="Year offset: $yearsback -> signed numeric timestamp seed: $prvkeyin"
       ;;
     '8')
       if [ "${HdRunMode,,}" != "last" ]; then
@@ -546,10 +612,10 @@ source_input_hd_wallet() {
       HdSrcDisplay="$HdSrcData"
       ;;
     'v')
-      HdSrcLabel="BIBLE_VERSE"
+      HdSrcLabel="BIBLE_VERSE_SHA256"
       local bibleTXT="$bibleTXT_DEFAULT"
-      if [ ! -f "$bibleTXT" ]; then
-        echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find Bible text file:"
+      if ! ensure_bible_txt bibleTXT; then
+        echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download Bible text file:"
         echo "$bibleTXT"
         crap
         return 1
@@ -570,7 +636,7 @@ source_input_hd_wallet() {
     return 1
   fi
 
-  if [ "${HdRunMode,,}" != "last" ]; then
+  if [ "${HdRunMode,,}" != "last" ] && [ "${HdRunMode,,}" != "rerun_source" ]; then
     echo
     echo -e "${TFYel}${TBold}Create how many BIP39 words?${TOff}"
     echo "  12 = 128 bit entropy"
@@ -682,7 +748,23 @@ def source_to_bits(label, data, need_bits):
         digest = hashlib.sha256(norm.encode("utf-8")).digest()
         return bytes_to_bits(digest), "string-sha256-bytes"
 
-    # BIBLE_VERSE, YEAR_OFFSET_WEAK_SEED, and anything else use literal UTF-8 bytes.
+    if label == "BIBLE_VERSE_SHA256":
+        norm = unicodedata.normalize("NFKD", data)
+        digest = hashlib.sha256(norm.encode("utf-8")).digest()
+        return bytes_to_bits(digest), "bible-verse-sha256-bytes"
+
+    if label == "YEAR_OFFSET_WEAK_SEED":
+        # Treat the timestamp as a signed number, not as printed UTF-8 characters.
+        # Negative timestamps are encoded with a sign bit plus magnitude bits:
+        #   0 + magnitude bits = positive
+        #   1 + magnitude bits = negative
+        n = int(str(data).strip())
+        sign_bit = "1" if n < 0 else "0"
+        mag = abs(n)
+        mag_bits = bin(mag)[2:] or "0"
+        return sign_bit + mag_bits, "signed-decimal-number-bits"
+
+    # Anything else uses literal UTF-8 bytes.
     norm = unicodedata.normalize("NFKD", data)
     return bytes_to_bits(norm.encode("utf-8")), "utf8-bytes"
 
@@ -809,21 +891,41 @@ PYEOF
   HD_SOURCE_BIT_MODE="$HdBitMode"
   HD_SOURCE_BITS_AVAILABLE="$HdSourceBitLen"
   HD_ENTROPY_FIT="$HdFitMode"
-  HD_MASK_WEIGHT_1="${ShittyBias1:-}"
-  HD_MASK_WEIGHT_2="${ShittyBias2:-}"
-  HD_MASK_A="${WeightedPattern:-}"
-  HD_MASK_B="${WeightedPattern2:-}"
-  HD_MASK_MODE="${WeightedMaskMode:-}"
+  HD_MASK_WEIGHT_1=""
+  HD_MASK_WEIGHT_2=""
+  HD_MASK_A=""
+  HD_MASK_B=""
+  HD_MASK_MODE=""
+  if [[ "$HdSrcLabel" == URANDOM_11BIT_PATTERN* ]]; then
+    HD_MASK_WEIGHT_1="${ShittyBias1:-}"
+    HD_MASK_WEIGHT_2="${ShittyBias2:-}"
+    HD_MASK_A="${WeightedPattern:-}"
+    HD_MASK_B="${WeightedPattern2:-}"
+    HD_MASK_MODE="${WeightedMaskMode:-}"
+  fi
   HD_SOURCE_TRANSFORM=""
   HD_SOURCE_STRING=""
   HD_SOURCE_SHA256_HEX=""
+  HD_DIRECT_PRIV_HEX_SOURCE=""
   if [ "$HdSrcLabel" = "STRING_SHA256" ]; then
     HD_SOURCE_TRANSFORM="string | sha256 | binary | words"
     HD_SOURCE_STRING="$HdSrcDisplay"
     HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
+    # Direct single-key output should always use the full 256-bit SHA256 hash,
+    # even when the HD/BIP39 side is creating only 12 words from the first 128 bits.
+    HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
   fi
 
-  if [ "${HdRunMode,,}" = "last" ]; then
+  if [ "$HdSrcLabel" = "BIBLE_VERSE_SHA256" ]; then
+    HD_SOURCE_TRANSFORM="bible verse | sha256 | binary | words"
+    HD_SOURCE_STRING="$HdSrcDisplay"
+    HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
+    # Direct single-key output uses the full 256-bit verse SHA256 hash,
+    # independent of the 12/24 word BIP39 entropy length.
+    HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
+  fi
+
+  if [ "${HdRunMode,,}" = "last" ] || [ "${HdRunMode,,}" = "rerun_source" ]; then
     hd_mnemonic_wallet "$HdMnemonic" "direct" "last"
   elif [ "${HdRunMode,,}" = "defaults" ]; then
     hd_mnemonic_wallet "$HdMnemonic" "direct" "defaults"
@@ -849,6 +951,7 @@ PYEOF
   unset HD_SOURCE_TRANSFORM
   unset HD_SOURCE_STRING
   unset HD_SOURCE_SHA256_HEX
+  unset HD_DIRECT_PRIV_HEX_SOURCE
 }
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1162,6 +1265,7 @@ MASK_MODE = sys.argv[18] if len(sys.argv) > 18 else ""
 SOURCE_TRANSFORM = sys.argv[19] if len(sys.argv) > 19 else ""
 SOURCE_STRING = sys.argv[20] if len(sys.argv) > 20 else ""
 SOURCE_SHA256_HEX = sys.argv[21] if len(sys.argv) > 21 else ""
+DIRECT_PRIV_HEX_SOURCE = sys.argv[22] if len(sys.argv) > 22 else ""
 
 CURVE_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 P = 2**256 - 2**32 - 977
@@ -1447,9 +1551,19 @@ summary_lines.append("")
 
 mn_word_count = len(mnemonic.split())
 
-if SOURCE_TYPE == "STRING_SHA256" and SOURCE_STRING:
-    # String mode gets a very explicit pipe view:
-    # string -> sha256 -> binary -> checksum -> words -> seed -> master.
+def summary_field(num, label, value):
+    # Keep long values as one real line.
+    # The terminal may visually wrap them, but the script will not insert line breaks.
+    label_txt = f"*{num:02d} {label}*"
+    prefix = f"{label_txt:<28}"
+    return [prefix + str(value)]
+
+def add_summary_field(num, label, value):
+    summary_lines.extend(summary_field(num, label, value))
+
+if SOURCE_TYPE in ("STRING_SHA256", "BIBLE_VERSE_SHA256") and SOURCE_STRING:
+    # String and Bible verse modes get a very explicit pipe view:
+    # source text -> sha256 -> binary -> checksum -> words -> seed -> master.
     checksum_hash_only = HASH_FOR_LAST_WORD
     checksum_bits_only = ""
     if "checksum bits used:" in HASH_FOR_LAST_WORD:
@@ -1459,69 +1573,65 @@ if SOURCE_TYPE == "STRING_SHA256" and SOURCE_STRING:
 
     entropy_plus_checksum = BINARY_USED + checksum_bits_only if BINARY_USED and checksum_bits_only else ""
 
-    summary_lines.append(f"*01 Source (string)*       {SOURCE_STRING}")
-    summary_lines.append(f"*02 SHA256 (string)*       {SOURCE_SHA256_HEX or ENTROPY_HEX_USED}")
+    source_name = "Bible Verse" if SOURCE_TYPE == "BIBLE_VERSE_SHA256" else "string"
+    add_summary_field(1, f"Source ({source_name})", SOURCE_STRING)
+    add_summary_field(2, f"SHA256 ({source_name})", SOURCE_SHA256_HEX or ENTROPY_HEX_USED)
     if BINARY_USED:
-        summary_lines.append(f"*03 Binary (SHA256)*       {BINARY_USED}")
+        add_summary_field(3, "Binary (SHA256)", BINARY_USED)
     if checksum_hash_only:
-        summary_lines.append(f"*04 SHA256 (entropy)*      {checksum_hash_only}")
+        add_summary_field(4, "SHA256 (entropy)", checksum_hash_only)
     if checksum_bits_only:
         chk_hex = hex(int(checksum_bits_only, 2))[2:] if checksum_bits_only else ""
-        summary_lines.append(f"*05 Checksum Bits*         bin={checksum_bits_only} hex={chk_hex}")
+        add_summary_field(5, "Checksum Bits", f"bin={checksum_bits_only} hex={chk_hex}")
     if entropy_plus_checksum:
-        summary_lines.append(f"*06 Binary + Checksum*     {entropy_plus_checksum}")
+        add_summary_field(6, "Binary + Checksum", entropy_plus_checksum)
     if ENTROPY_HEX_USED:
-        summary_lines.append(f"*07 Entropy Hex Used*      {ENTROPY_HEX_USED}")
-    summary_lines.append(f"*08 Mnemonic ({mn_word_count})*         {mnemonic}")
-    summary_lines.append(f"*09 Passphrase Used*       {'YES' if PASSPHRASE else 'NO'}")
-    summary_lines.append(f"*10 BIP39 Seed 512 bit*    {seed.hex()}")
-    summary_lines.append(f"*11 BIP32 Master PrvHex*   {master_hex}")
-    summary_lines.append(f"*12 Master Fingerprint*    {master_fp}")
+        add_summary_field(7, "Entropy Hex Used", ENTROPY_HEX_USED)
+    add_summary_field(8, f"Mnemonic ({mn_word_count})", mnemonic)
+    add_summary_field(9, "Passphrase Used", 'YES' if PASSPHRASE else 'NO')
+    add_summary_field(10, "BIP39 Seed 512 bit", seed.hex())
+    add_summary_field(11, "BIP32 Master PrvHex", master_hex)
+    add_summary_field(12, "Master Fingerprint", master_fp)
 
 else:
     # General summary follows source-to-entropy-to-mnemonic-to-seed-to-master flow.
     if SOURCE_TYPE:
-        summary_lines.append(f"*01 Source Type*           {SOURCE_TYPE}")
+        add_summary_field(1, "Source Type", SOURCE_TYPE)
     if SOURCE_TRANSFORM:
-        summary_lines.append(f"*02 Source Transform*      {SOURCE_TRANSFORM}")
-    if MASK_A:
-        summary_lines.append(f"*03 Mask Mode*             {MASK_MODE or 'single'}")
-        summary_lines.append(f"*04 Mask A*                {MASK_A}")
+        add_summary_field(2, "Source Transform", SOURCE_TRANSFORM)
+    if MASK_A and SOURCE_TYPE.startswith("URANDOM_11BIT_PATTERN"):
+        add_summary_field(3, "Mask Mode", MASK_MODE or 'single')
+        add_summary_field(4, "Mask A", MASK_A)
         if MASK_B and MASK_B != MASK_A:
-            summary_lines.append(f"*05 Mask B*                {MASK_B}")
+            add_summary_field(5, "Mask B", MASK_B)
         if MASK_WEIGHT_1:
-            summary_lines.append(f"*06 Weight #1*             {MASK_WEIGHT_1}% toward 1")
+            add_summary_field(6, "Weight #1", f"{MASK_WEIGHT_1}% toward 1")
         if MASK_WEIGHT_2:
-            summary_lines.append(f"*07 Weight #2*             {MASK_WEIGHT_2}% toward 1")
+            add_summary_field(7, "Weight #2", f"{MASK_WEIGHT_2}% toward 1")
     if ORIGIN_DATA:
-        summary_lines.append(f"*08 Origin*                {ORIGIN_DATA}")
+        add_summary_field(8, "Origin", ORIGIN_DATA)
     if SOURCE_BIT_MODE:
-        summary_lines.append(f"*09 Source Bit Mode*       {SOURCE_BIT_MODE}")
+        add_summary_field(9, "Source Bit Mode", SOURCE_BIT_MODE)
     if SOURCE_BITS_AVAILABLE:
-        summary_lines.append(f"*10 Source Bits Available* {SOURCE_BITS_AVAILABLE}")
+        add_summary_field(10, "Source Bits Available", SOURCE_BITS_AVAILABLE)
     if ENTROPY_FIT:
-        summary_lines.append(f"*11 Entropy Fit*           {ENTROPY_FIT}")
+        add_summary_field(11, "Entropy Fit", ENTROPY_FIT)
     if BINARY_USED:
-        summary_lines.append(f"*12 Binary Used*           {BINARY_USED}")
+        add_summary_field(12, "Binary Used", BINARY_USED)
     if ENTROPY_HEX_USED:
-        summary_lines.append(f"*13 Entropy Hex Used*      {ENTROPY_HEX_USED}")
+        add_summary_field(13, "Entropy Hex Used", ENTROPY_HEX_USED)
     if HASH_FOR_LAST_WORD:
-        summary_lines.append(f"*14 Hash For Last Word*    {HASH_FOR_LAST_WORD}")
-    summary_lines.append(f"*15 Mnemonic ({mn_word_count})*         {mnemonic}")
-    summary_lines.append(f"*16 Passphrase Used*       {'YES' if PASSPHRASE else 'NO'}")
-    summary_lines.append(f"*17 BIP39 Seed 512 bit*    {seed.hex()}")
-    summary_lines.append(f"*18 BIP32 Master PrvHex*   {master_hex}")
-    summary_lines.append(f"*19 Master Fingerprint*    {master_fp}")
+        add_summary_field(14, "Hash For Last Word", HASH_FOR_LAST_WORD)
+    add_summary_field(15, f"Mnemonic ({mn_word_count})", mnemonic)
+    add_summary_field(16, "Passphrase Used", 'YES' if PASSPHRASE else 'NO')
+    add_summary_field(17, "BIP39 Seed 512 bit", seed.hex())
+    add_summary_field(18, "BIP32 Master PrvHex", master_hex)
+    add_summary_field(19, "Master Fingerprint", master_fp)
 
 summary_lines.append("")
 
 
 add_qr("Mnemonic", mnemonic)
-if PASSPHRASE:
-    add_qr("BIP39 Passphrase", PASSPHRASE)
-add_qr("BIP39 Seed 512 bit", seed.hex())
-add_qr("BIP32 Master PrvHex", master_hex)
-add_qr("Master Fingerprint", master_fp)
 
 for purp in selected:
     info = PURPOSES[purp]
@@ -1573,11 +1683,71 @@ for purp in selected:
         add(f"    *PrvHex*               {prv_hex}")
         add("")
 
-        add_qr(f"{info['name']} [{i}] Path", path)
         add_qr(f"{info['name']} [{i}] Address", address)
         add_qr(f"{info['name']} [{i}] URL", url)
-        add_qr(f"{info['name']} [{i}] WIF", this_wif)
-        add_qr(f"{info['name']} [{i}] PrvHex", prv_hex)
+
+# Direct single-key output from the same entropy.
+# This replaces the old separate Non-HD workflow inside the universal HD report.
+direct_priv_source_hex = DIRECT_PRIV_HEX_SOURCE or ENTROPY_HEX_USED
+if direct_priv_source_hex:
+    try:
+        direct_priv_source_hex = "".join(ch for ch in direct_priv_source_hex.lower() if ch in "0123456789abcdef")
+        if len(direct_priv_source_hex) < 64:
+            direct_priv_source_hex = direct_priv_source_hex.rjust(64, "0")
+        elif len(direct_priv_source_hex) > 64:
+            direct_priv_source_hex = direct_priv_source_hex[:64]
+
+        direct_priv = int(direct_priv_source_hex, 16)
+        if 1 <= direct_priv < CURVE_N:
+            direct_prv_hex = hex(direct_priv)[2:].zfill(64)
+            direct_wif = wif(direct_priv)
+            direct_address = p2pkh_addr(direct_priv)
+            direct_url = f"https://mempool.space/address/{direct_address}"
+            direct_bal_now, direct_bal_vol, direct_bal_status = balnvol_lookup(direct_address)
+
+            try:
+                if float(direct_bal_now) > 0:
+                    FOUND_FUNDED = True
+            except Exception:
+                pass
+
+            try:
+                if float(direct_bal_vol) > 0:
+                    FOUND_VOLUME = True
+            except Exception:
+                pass
+
+            add("=" * 96)
+            add("*Account Type*             Direct Single-Key P2PKH")
+            add("*Account Path*             source -> 256-bit direct private key -> P2PKH address")
+            if DIRECT_PRIV_HEX_SOURCE:
+                add("*Direct PrvHex Source*     full 256-bit source hash, not BIP39-truncated entropy")
+            else:
+                add("*Direct PrvHex Source*     entropy hex used, padded/truncated to 256-bit private key")
+            add("*Account xprv*             N/A, direct single private key")
+            add("*Account xpub*             N/A, direct single private key")
+            add("")
+            add("Receive Addresses:")
+            add("[direct] source/entropy/direct")
+            add(f"    *Address*              {direct_address}")
+            add(f"    *URL*                  {direct_url}")
+            add(f"    *Balance*              {direct_bal_now} BTC")
+            add(f"    *Volume*               {direct_bal_vol} BTC")
+            if direct_bal_status != "OK":
+                add(f"    *Balance Lookup*       FAILED: {direct_bal_status}")
+            add(f"    *WIF*                  {direct_wif}")
+            add(f"    *PrvHex*               {direct_prv_hex}")
+            add("")
+
+            add_qr("Direct Single-Key Address", direct_address)
+            add_qr("Direct Single-Key URL", direct_url)
+            add_qr("Direct Single-Key WIF", direct_wif)
+    except Exception as e:
+        add("")
+        add("=" * 96)
+        add(f"*Account Type*             Direct Single-Key P2PKH")
+        add(f"*Account Path*             SKIPPED: {e}")
+        add("")
 
 add("")
 add("================================================================================================")
@@ -1613,7 +1783,7 @@ PYEOF
 
   local hd_tmp hd_report hd_qr_lines
   hd_tmp=$(mktemp)
-  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" > "$hd_tmp"
+  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" > "$hd_tmp"
   if [ $? -ne 0 ]; then
     cat "$hd_tmp"
     rm -f "$hd_tmp"
@@ -1701,29 +1871,479 @@ ${HD_REPORT_TIME_LINE}"
     esac
   done
 
-  touch "$logF" "$logF1"
-  {
-    echo
-    echo "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************"
-    echo "*HD WALLET QR OUTPUT*"
-    while IFS='|' read -r tag label value; do
-      [ -z "$label" ] && continue
-      TxtToQr "$value"
-      echo -e "\n⬆️ ${label}⬆️\n"
-    done <<< "$hd_qr_lines"
-    echo "$hd_report"
-    echo "*************************************************************************************************************************************************************************"
-  } >> "$logF"
+  if [ "${HD_AUTO_RERUN_MODE:-}" = "yes" ]; then
+    # In auto-rerun mode, keep running quietly unless:
+    #   - a balance/volume hit is found, then show the normal after-generation menu
+    #   - user presses ., then pause and show the normal after-generation menu
+    #   - user presses \, then go back to the HD source menu
+    if [ "${HD_LAST_REPORT_HAS_HIT:-no}" = "yes" ]; then
+      echo
+      echo -e "${TInvert}${TBold}${TFGre}FOUND BALANCE OR VOLUME. AUTO-RERUN STOPPED.${TOff}"
+      echo
+      HD_AFTER_ACTION=""
+    else
+      echo
+      echo -e "${TDim}No balance or volume found this run.${TOff}"
+      printf '%s\n' 'Press \ to stop, . to pause/show menu, or wait to continue...'
+      read -rsn1 -t 2 StopKey
+      echo
 
-  {
-    echo
-    echo "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************"
-    echo "$hd_report"
-    echo "*************************************************************************************************************************************************************************"
-  } >> "$logF1"
+      case "$StopKey" in
+        '\')
+          HD_AFTER_ACTION="back"
+          rm -f "$hd_tmp"
+          return 0
+          ;;
+        '.')
+          echo
+          echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN PAUSED. SHOWING MENU.${TOff}"
+          echo
+          HD_AFTER_ACTION=""
+          ;;
+        *)
+          rm -f "$hd_tmp"
+          return 0
+          ;;
+      esac
+    fi
+  fi
 
-  echo
-  echo "**** Saved In File: $logF & $logF1 ****"
+  local HdAfterKey HdUrls HdUrl
+  while true; do
+    echo
+    echo -e "======= HD Wallet After Gen. Menu ================================================================================="
+    echo -e " 1 ${TPipe} Just Save To $logF & $logF1"
+    echo -e " 2 ${TPipe} Delete $logF & $logF1"
+    echo -e " 3 ${TPipe} Open URL(s)"
+    echo -e " 4 ${TPipe} Open Interactive HTML Report"
+    if hd_source_supports_rerun; then
+      echo -e " / ${TPipe} Rerun once"
+    fi
+    if hd_source_supports_auto_rerun; then
+      echo -e " . ${TPipe} Keep rerunning until balance or volume is found"
+    fi
+    echo -e " \\ ${TPipe} Back"
+    read -rsn1 HdAfterKey
+    echo
+    HdAfterKey=${HdAfterKey,,}
+
+    case "$HdAfterKey" in
+      '1')
+        touch "$logF" "$logF1"
+        {
+          echo
+          echo "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************"
+          echo "*HD WALLET QR OUTPUT*"
+          while IFS='|' read -r tag label value; do
+            [ -z "$label" ] && continue
+            TxtToQr "$value"
+            echo -e "\n⬆️ ${label}⬆️\n"
+          done <<< "$hd_qr_lines"
+          echo "$hd_report"
+          echo "*************************************************************************************************************************************************************************"
+        } >> "$logF"
+
+        {
+          echo
+          echo "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************"
+          echo "$hd_report"
+          echo "*************************************************************************************************************************************************************************"
+        } >> "$logF1"
+
+        echo
+        echo "**** Saved In File: $logF & $logF1 ****"
+        ;;
+
+      '2')
+        rm -f "$logF" "$logF1"
+        echo "Deleted: $logF & $logF1"
+        ;;
+
+      '3')
+        HdUrls=$(printf '%s\n' "$hd_report" | awk '/\*URL\*/ {print $NF}' | sort -u)
+        if [ -z "$HdUrls" ]; then
+          echo "No HD wallet URLs found in report."
+        elif ! command -v xdg-open >/dev/null 2>&1; then
+          echo "xdg-open not found. URLs:"
+          printf '%s\n' "$HdUrls"
+        else
+          while IFS= read -r HdUrl; do
+            [ -z "$HdUrl" ] && continue
+            xdg-open "$HdUrl" >/dev/null 2>&1 & disown
+          done <<< "$HdUrls"
+          echo "Opened HD wallet URL(s)."
+        fi
+        ;;
+
+      '4')
+        local HdInteractiveTxt HdInteractiveQrTxt HdInteractiveHtml
+        HdInteractiveTxt=$(mktemp)
+        HdInteractiveQrTxt=$(mktemp)
+        HdInteractiveHtml="$HOME/Desktop/e-btc_hd_interactive_report.html"
+
+        printf '%s\n' "$hd_report" > "$HdInteractiveTxt"
+        printf '%s\n' "$hd_qr_lines" > "$HdInteractiveQrTxt"
+
+        python3 - "$HdInteractiveTxt" "$HdInteractiveQrTxt" "$HdInteractiveHtml" <<'PYEOF'
+import base64
+import html
+import io
+import sys
+from pathlib import Path
+
+report_src = Path(sys.argv[1])
+qr_src = Path(sys.argv[2])
+out = Path(sys.argv[3])
+
+report_text = report_src.read_text(encoding="utf-8", errors="replace")
+qr_text = qr_src.read_text(encoding="utf-8", errors="replace")
+lines = report_text.splitlines()
+
+qr_items = []
+for raw in qr_text.splitlines():
+    if not raw.startswith("__EJR_QR__|"):
+        continue
+    parts = raw.split("|", 2)
+    if len(parts) == 3:
+        _, label, value = parts
+        qr_items.append((label.strip(), value.strip()))
+
+def make_qr_data_uri(value):
+    try:
+        import qrcode
+        import qrcode.image.svg
+        factory = qrcode.image.svg.SvgImage
+        img = qrcode.make(value, image_factory=factory, box_size=8, border=2)
+        buf = io.BytesIO()
+        img.save(buf)
+        svg = buf.getvalue()
+        return "data:image/svg+xml;base64," + base64.b64encode(svg).decode("ascii")
+    except Exception:
+        return ""
+
+sections = []
+current = []
+
+def title_from(block, fallback):
+    for line in block:
+        s = line.strip()
+        if not s:
+            continue
+        if s.startswith("*Account Type*"):
+            return s.replace("*Account Type*", "").strip() or fallback
+        if s == "SUMMARY":
+            return "SUMMARY"
+        if "FUNDED ADDRESS FOUND" in s:
+            return "FUNDED ADDRESS FOUND"
+        if "USED ADDRESS HISTORY DETECTED" in s:
+            return "USED ADDRESS HISTORY DETECTED"
+    for line in block:
+        s = line.strip()
+        if s and not set(s) <= {"="}:
+            return s[:90]
+    return fallback
+
+for line in lines:
+    if line.startswith("=" * 20):
+        if current:
+            sections.append((title_from(current, "Section {}".format(len(sections)+1)), "\n".join(current).strip()))
+            current = []
+        current.append(line)
+    else:
+        current.append(line)
+
+if current:
+    sections.append((title_from(current, "Section {}".format(len(sections)+1)), "\n".join(current).strip()))
+
+merged = []
+i = 0
+while i < len(sections):
+    title, body = sections[i]
+    if title == "SUMMARY" and i + 1 < len(sections):
+        next_title, next_body = sections[i + 1]
+        merged.append(("SUMMARY", (body + "\n" + next_body).strip()))
+        i += 2
+    else:
+        merged.append((title, body))
+        i += 1
+sections = merged
+
+def qrs_for_section(title, body):
+    title_l = title.lower()
+    body_l = body.lower()
+    out_items = []
+
+    for label, value in qr_items:
+        lab_l = label.lower()
+
+        if title == "SUMMARY":
+            # Keep-list for SUMMARY QR codes: mnemonic only.
+            if lab_l == "mnemonic":
+                out_items.append((label, value))
+            continue
+
+        if "direct single-key" in title_l or "direct single-key" in body_l:
+            if lab_l.startswith("direct"):
+                out_items.append((label, value))
+            continue
+
+        if title_l and (lab_l.startswith(title_l) or title_l in lab_l):
+            out_items.append((label, value))
+            continue
+
+        if value and value.lower() in body_l:
+            out_items.append((label, value))
+
+    seen = set()
+    deduped = []
+    for label, value in out_items:
+        key = (label, value)
+        if key not in seen:
+            seen.add(key)
+            deduped.append((label, value))
+    return deduped
+
+def render_qrs(items):
+    if not items:
+        return ""
+    chunks = ['<div class="qrgrid">']
+    for label, value in items:
+        uri = make_qr_data_uri(value)
+        if uri:
+            qr_html = '<img src="{}" alt="QR for {}">'.format(uri, html.escape(label))
+        else:
+            qr_html = '<div class="qrmissing">qrcode module missing</div>'
+        chunks.append('<div class="qrcard">\n  <div class="qrlabel">{}</div>\n  {}\n  <details class="qrvalue"><summary>show value</summary><code>{}</code></details>\n</div>'.format(
+            html.escape(label),
+            qr_html,
+            html.escape(value),
+        ))
+    chunks.append("</div>")
+    return "\n".join(chunks)
+
+def numeric_value_from_report_line(s):
+    parts = s.split()
+    # Normal report lines usually end with: value BTC
+    # Example: *Balance* 0.00100000 BTC
+    for token in reversed(parts):
+        clean = token.replace(",", "").strip()
+        if clean.upper() == "BTC":
+            continue
+        try:
+            return float(clean)
+        except Exception:
+            continue
+    return None
+
+def is_positive_balance_line(s):
+    if "*Balance*" not in s or "LOOKUP_FAILED" in s:
+        return False
+    val = numeric_value_from_report_line(s)
+    return val is not None and val > 0
+
+def is_positive_volume_line(s):
+    if "*Volume*" not in s or "LOOKUP_FAILED" in s:
+        return False
+    val = numeric_value_from_report_line(s)
+    return val is not None and val > 0
+
+def section_hit_badges(body):
+    badges = []
+    if any(is_positive_balance_line(line.strip()) for line in body.splitlines()):
+        badges.append('<span class="flash balance" title="Balance found">💰</span>')
+    if any(is_positive_volume_line(line.strip()) for line in body.splitlines()):
+        badges.append('<span class="flash volume" title="Volume/history found">📈</span>')
+    return " ".join(badges)
+
+def render_report_body(body):
+    out_lines = []
+    for line in body.splitlines():
+        safe = html.escape(line)
+        stripped = line.strip()
+        if is_positive_balance_line(stripped):
+            safe = '<span class="positive-balance">{}</span>'.format(safe)
+        elif is_positive_volume_line(stripped):
+            safe = '<span class="positive-volume">{}</span>'.format(safe)
+        out_lines.append(safe)
+    return "\n".join(out_lines)
+
+cards = []
+for idx, (title, body) in enumerate(sections, start=1):
+    # Start with all sections collapsed.
+    open_attr = ""
+    qrs_html = render_qrs(qrs_for_section(title, body))
+    badges = section_hit_badges(body)
+    body_html = render_report_body(body)
+    cards.append('<details class="card"{}>\n  <summary><span>{} {}</span><small>section {}</small></summary>\n  <pre>{}</pre>\n  {}\n</details>'.format(
+        open_attr,
+        html.escape(title),
+        badges,
+        idx,
+        body_html,
+        qrs_html,
+    ))
+
+page_template = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-btc Interactive HD Report</title>
+<style>
+:root {{
+  --bg:#0d1117; --panel:#151b23; --panel2:#1f2937; --text:#e6edf3;
+  --muted:#9da7b3; --cyan:#5eead4; --yellow:#facc15; --line:#30363d;
+}}
+* {{ box-sizing:border-box; }}
+body {{
+  margin:0;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--text);
+  background:radial-gradient(circle at top left,rgba(94,234,212,.14),transparent 34rem),var(--bg);
+}}
+header {{
+  position:sticky; top:0; z-index:10; padding:1rem; border-bottom:1px solid var(--line);
+  background:rgba(13,17,23,.94); backdrop-filter:blur(10px);
+}}
+main {{ width:min(1180px,calc(100% - 2rem)); margin:0 auto; padding:1.5rem 0 4rem; }}
+h1 {{ margin:.2rem 0 .4rem; font-size:clamp(1.6rem,4vw,3rem); }}
+p {{ color:var(--muted); }}
+.toolbar {{ display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.8rem; }}
+button {{
+  border:1px solid var(--line); background:var(--panel2); color:var(--text);
+  padding:.55rem .8rem; border-radius:999px; cursor:pointer;
+}}
+button:hover {{ border-color:var(--cyan); color:var(--cyan); }}
+.card {{
+  margin:1rem 0; border:1px solid var(--line); border-radius:16px;
+  background:linear-gradient(180deg,rgba(31,41,55,.84),rgba(21,27,35,.96));
+  overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.22);
+}}
+summary {{
+  cursor:pointer; padding:1rem; display:flex; justify-content:space-between; gap:1rem;
+  color:var(--yellow); font-weight:800;
+}}
+summary small {{ color:var(--muted); font-weight:500; }}
+pre {{
+  margin:0; padding:1rem; overflow:auto; border-top:1px solid var(--line);
+  background:#0b1220; color:#d1e7ff; line-height:1.45;
+}}
+details[open] summary {{ border-bottom:1px solid var(--line); }}
+.find {{ width:min(480px,100%); padding:.58rem .75rem; border-radius:999px; border:1px solid var(--line); background:#0b1220; color:var(--text); }}
+.hit {{ outline:2px solid var(--cyan); }}
+.flash {{
+  display:inline-block;
+  margin-left:.4rem;
+  animation:pulseFlash .8s infinite alternate;
+  filter:drop-shadow(0 0 8px currentColor);
+}}
+.flash.balance {{ color:#facc15; }}
+.flash.volume {{ color:#5eead4; }}
+.positive-balance {{
+  display:block;
+  color:#111827;
+  background:linear-gradient(90deg,#facc15,#fde68a);
+  font-weight:900;
+  padding:.18rem .35rem;
+  border-radius:8px;
+  box-shadow:0 0 18px rgba(250,204,21,.35);
+}}
+.positive-volume {{
+  display:block;
+  color:#062f2f;
+  background:linear-gradient(90deg,#5eead4,#99f6e4);
+  font-weight:900;
+  padding:.18rem .35rem;
+  border-radius:8px;
+  box-shadow:0 0 18px rgba(94,234,212,.35);
+}}
+@keyframes pulseFlash {{
+  from {{ transform:scale(1); opacity:.55; }}
+  to {{ transform:scale(1.45); opacity:1; }}
+}}
+.qrgrid {{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:1rem;
+  padding:1rem; border-top:1px solid var(--line); background:rgba(11,18,32,.55);
+}}
+.qrcard {{
+  border:1px solid var(--line); border-radius:14px; padding:.8rem; background:rgba(255,255,255,.035);
+}}
+.qrlabel {{ font-weight:800; color:var(--cyan); margin-bottom:.55rem; word-break:break-word; }}
+.qrcard img {{ width:100%; max-width:220px; background:white; border-radius:10px; padding:.4rem; display:block; margin:0 auto; }}
+.qrvalue summary {{ padding:.55rem 0 0; color:var(--muted); border:0; font-weight:600; }}
+.qrvalue code {{ display:block; margin-top:.4rem; word-break:break-all; white-space:pre-wrap; color:#d1e7ff; }}
+.qrmissing {{ color:var(--muted); border:1px dashed var(--line); padding:1rem; border-radius:10px; text-align:center; }}
+</style>
+</head>
+<body>
+<header>
+  <main style="padding:0">
+    <h1>e-btc Interactive HD Report</h1>
+    <p>Collapsible report sections with QR codes placed inside their related sections. All sections start collapsed. Flashing 💰 means balance found, flashing 📈 means volume/history found. Positive balance/volume lines are highlighted. Private material may be visible. Treat this file like a secret.</p>
+    <div class="toolbar">
+      <button onclick="document.querySelectorAll('details.card').forEach(d=>d.open=true)">Expand all</button>
+      <button onclick="document.querySelectorAll('details.card').forEach(d=>d.open=false)">Collapse all</button>
+      <input class="find" id="find" placeholder="Filter sections..." oninput="filterSections(this.value)">
+    </div>
+  </main>
+</header>
+<main>
+{cards}
+</main>
+<script>
+function filterSections(q) {{
+  q = q.toLowerCase();
+  document.querySelectorAll('details.card').forEach(d => {{
+    const text = d.innerText.toLowerCase();
+    const show = !q || text.includes(q);
+    d.style.display = show ? "" : "none";
+    d.classList.toggle("hit", !!q && show);
+    if (q && show) d.open = true;
+  }});
+}}
+</script>
+</body>
+</html>"""
+
+page = page_template.format(cards="\n".join(cards))
+out.write_text(page, encoding="utf-8")
+print(out)
+PYEOF
+
+        rm -f "$HdInteractiveTxt" "$HdInteractiveQrTxt"
+        if command -v xdg-open >/dev/null 2>&1; then
+          xdg-open "$HdInteractiveHtml" >/dev/null 2>&1 & disown
+          echo "Opened interactive HD report: $HdInteractiveHtml"
+        else
+          echo "Interactive HD report written:"
+          echo "$HdInteractiveHtml"
+        fi
+        ;;
+
+      '/')
+        if hd_source_supports_rerun; then
+          HD_AFTER_ACTION="rerun_once"
+          break
+        fi
+        ;;
+
+      '.')
+        if hd_source_supports_auto_rerun; then
+          HD_AFTER_ACTION="auto_rerun"
+          break
+        fi
+        ;;
+
+      '\')
+        HD_AFTER_ACTION="back"
+        break
+        ;;
+
+      *)
+        ;;
+    esac
+  done
+
   rm -f "$hd_tmp"
 }
 
@@ -2711,8 +3331,8 @@ about_html_page() {
       </div>
 
       <div class="card">
-        <h3>2, Non HD Single Key Tools</h3>
-        <p>Classic one-private-key wallet experiments. These do not create a full HD wallet tree. Input data becomes one private key and one address.</p>
+        <h3>Direct Single-Key Output</h3>
+        <p>The old Non-HD idea is now included inside HD reports as a direct P2PKH output from the same entropy. This lets one report show both the HD wallet tree and the direct single-key comparison.</p>
         <span class="tag">private key</span><span class="tag">WIF</span><span class="tag">single address</span>
       </div>
 
@@ -2762,7 +3382,7 @@ about_html_page() {
       <div class="card"><h3>Decimal Input</h3><p>Converts a decimal number into binary bits, then uses those bits for BIP39 entropy.</p></div>
       <div class="card"><h3>WIF Input</h3><p>Decodes WIF private key data and uses the private key bytes as source material.</p></div>
       <div class="card"><h3>String Input</h3><p>Hashes the text with SHA256 first, then converts the hash bytes into binary bits for BIP39 words.</p></div>
-      <div class="card"><h3>Year Offset Weak Seed</h3><p>A deliberate weak/predictable timestamp experiment for learning.</p></div>
+      <div class="card"><h3>Year Offset Weak Seed</h3><p>A deliberate weak/predictable timestamp experiment for learning. The timestamp is converted as a signed number, not as UTF-8 text.</p></div>
       <div class="card"><h3>Shitty Randomness</h3><p>Uses /dev/urandom as a source, but applies your mask and weight to make a controlled biased-bit experiment.</p></div>
     </div>
 
@@ -2788,7 +3408,7 @@ about_html_page() {
       <tr><th>Key</th><th>Tool</th><th>What it does</th></tr>
       <tr><td><code>1</code></td><td>Enter/Edit BIP39 Phrase</td><td>Enter 12 or 24 words, or enter 11/23 words to complete the final checksum word, then inspect the HD wallet.</td></tr>
       <tr><td><code>2</code></td><td>HD From Input Bits</td><td>Creates a BIP39 phrase from another source, then sends it into the HD wallet report.</td></tr>
-      <tr><td><code>3</code></td><td>Random Bible Verse HD Wallet</td><td>Uses a random Bible verse line as novelty/predictable source data for learning.</td></tr>
+      <tr><td><code>3</code></td><td>Random Bible Verse HD Wallet</td><td>Uses a random Bible verse line, hashes it with SHA256, then uses the normal HD after-generation repeat menu.</td></tr>
       <tr><td><code>4</code></td><td>Last Word Finder</td><td>Shows valid BIP39 final words for 11 or 23 supplied words.</td></tr>
       <tr><td><code>\</code></td><td>Back</td><td>Returns to the main menu.</td></tr>
     </table>
@@ -2796,15 +3416,15 @@ about_html_page() {
     <h3>HD From Input Bits reference</h3>
     <table>
       <tr><th>Key</th><th>Source mode</th><th>How the source becomes BIP39 entropy</th></tr>
-      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses strong random entropy from the system.</td></tr>
-      <tr><td><code>2</code></td><td>Hex Input</td><td>Converts hex characters to binary bits, then fits them to BIP39 entropy length.</td></tr>
-      <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly.</td></tr>
-      <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits.</td></tr>
-      <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF source data and uses private key bytes as source bits.</td></tr>
-      <tr><td><code>6</code></td><td>String Input</td><td>Uses string → SHA256 → binary → BIP39 words.</td></tr>
-      <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp-based weak source experiment.</td></tr>
+      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses strong random entropy from the system. After output, <code>/</code> reruns once and <code>.</code> auto-reruns until hit/pause.</td></tr>
+      <tr><td><code>2</code></td><td>Hex Input</td><td>Converts hex characters to binary bits, then fits them to BIP39 entropy length. This is static, so repeat controls are hidden.</td></tr>
+      <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly. This is static, so repeat controls are hidden.</td></tr>
+      <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits. This is static, so repeat controls are hidden.</td></tr>
+      <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF source data and uses private key bytes as source bits. This is static, so repeat controls are hidden.</td></tr>
+      <tr><td><code>6</code></td><td>String Input</td><td>Uses string → SHA256 → binary → BIP39 words. This is static, so repeat controls are hidden.</td></tr>
+      <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp-based weak source experiment. The timestamp is treated as signed numeric bits, not UTF-8 digit text. Repeat controls rerun the same offset/settings.</td></tr>
       <tr><td><code>8</code></td><td>Shitty Randomness</td><td>Uses weighted-mask random-bit experiments. After output, <code>/</code> reruns, <code>.</code> auto-reruns/pause-resumes, and <code>\</code> returns.</td></tr>
-      <tr><td><code>v</code></td><td>Random Bible Verse</td><td>Uses a Bible verse as source bytes, then converts to BIP39 entropy.</td></tr>
+      <tr><td><code>v</code></td><td>Random Bible Verse</td><td>Uses a Bible verse, hashes it with SHA256, then converts that hash to BIP39 entropy. After output, <code>/</code> reruns once with a new random verse, <code>.</code> auto-reruns until hit/pause, and <code>\</code> returns.</td></tr>
       <tr><td><code>\</code></td><td>Back</td><td>Returns to HD Wallet Tools.</td></tr>
     </table>
 
@@ -2943,6 +3563,28 @@ full_bits = ent_bits + chk_bits
 BIP39 words</code></pre>
     <p>That means <code>Binary + Checksum</code> is the entropy bits plus the checksum bits. It is not the SHA256 hash itself.</p>
 
+
+    <h3>Timestamp / year offset source mode</h3>
+    <p>The year-offset timestamp source is treated as a signed number. This avoids confusing the decimal characters with the numeric value.</p>
+    <pre><code>old idea:
+-61302435421 as UTF-8 text bytes
+
+new idea:
+-61302435421 as signed number bits
+sign bit 1 = negative
+then magnitude bits for 61302435421</code></pre>
+
+
+    <h3>Bible verse input transform</h3>
+    <p>Bible Verse mode now follows the same transform style as String Input. The selected verse is normalized as text, hashed with SHA256, then the SHA256 bytes become the binary source for BIP39 words.</p>
+    <pre><code>bible verse text
+    ↓ SHA256
+sha256 digest bytes
+    ↓ binary
+binary
+    ↓ fit to BIP39 entropy and add checksum
+words</code></pre>
+
     <h3>String input transform</h3>
     <p>When using String Input for HD wallet generation, the summary switches to a pipe-style view so the flow is easy to follow:</p>
     <pre><code>01 Source (string)
@@ -3017,6 +3659,33 @@ Mnemonic final checksum bits</code></pre>
       <tr><td>Nested SegWit</td><td><code>m/49'/0'/0'/0/i</code></td><td>Usually starts with <code>3</code></td></tr>
       <tr><td>Native SegWit</td><td><code>m/84'/0'/0'/0/i</code></td><td>Usually starts with <code>bc1q</code></td></tr>
     </table>
+
+
+
+    <h3>Rerun behavior</h3>
+    <p>The slash rerun option is available for HD source modes. For dynamic sources, it reuses the saved source settings and generates another source. For static sources, it asks for the source again but keeps the wallet settings such as word count, passphrase setting, address type, and address count.</p>
+    <pre><code>Dynamic / rerun:
+random, timestamp, Bible, weighted mask
+reuse source settings and generate again
+
+Static / rerun:
+hex, binary, decimal, WIF, string
+ask for new source
+keep wallet settings
+
+Dot auto-rerun:
+dynamic sources only</code></pre>
+
+    <h3>HD wallet after-generation menu</h3>
+    <p>After an HD wallet report prints, the script shows an after-generation menu similar to the non-HD wallet flow.</p>
+    <pre><code>1 = Just Save To Desktop text files
+2 = Delete Desktop text files
+3 = Open URL(s)
+4 = Open Interactive HTML Report
+/ = Rerun once, dynamic sources reuse source settings, static sources ask for new source and keep wallet settings
+. = Keep rerunning until balance or volume is found, dynamic sources only
+\ = Back</code></pre>
+    <p>HD reports may contain multiple receive addresses, so Open URL(s) opens every unique address URL shown in the report.</p>
 
     <h2>Balance and volume</h2>
     <div class="grid">
@@ -3277,10 +3946,9 @@ clear
 echo -e "\t${TInvert}   *** EJRCNC CRYPTO/BTC TOOLS (CLEAN MENU) ***${TOff}
 ${TOff}
 ${TBCya}================  M a i n  M e n u  ==========================================${TOff}
- 1 ${TPipe}${TFavs} HD Wallet Tools              ${TItalic}[BIP39 / BIP32 / xpub / addresses]${TOff}
- 2 ${TPipe}${TFavs} Non HD Single Key Tools      ${TItalic}[classic one private key wallet]${TOff}
- 3 ${TPipe}${TFavs} Wordlist / BIP39 Tools       ${TItalic}[word helpers / checksum tools]${TOff}
- 4 ${TPipe}${TFavs} Utility Tools                ${TItalic}[clipboard / converters / balance checks]${TOff}
+ 1 ${TPipe}${TFavs} HD / Universal Wallet Tool   ${TItalic}[BIP39 / BIP32 / direct single-key output]${TOff}
+ 2 ${TPipe}${TFavs} Wordlist / BIP39 Tools       ${TItalic}[word helpers / checksum tools]${TOff}
+ 3 ${TPipe}${TFavs} Utility Tools                ${TItalic}[clipboard / converters / balance checks]${TOff}
  a ${TPipe}${TFavs} About / Visual Guide          ${TItalic}[HTML5 help page]${TOff}
  p ${TPipe}${TFavs} Dependency Installer${TOff}
  m ${TPipe} About / Readme HTML${TOff}
@@ -3288,9 +3956,8 @@ ${TBCya}================  M a i n  M e n u  ====================================
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
   '1') jumpto mmhd;;
-  '2') jumpto mmnonhd;;
-  '3') jumpto mmbip39;;
-  '4') jumpto mmutils;;
+  '2') jumpto mmbip39;;
+  '3'|'4') jumpto mmutils;;
   'a') about_html_page; jumpto mma;;
   'p') GetDeps; crap; jumpto mma;;
   'm') about_html_page; jumpto mma;;
@@ -3335,15 +4002,15 @@ clear
 echo -e "\t${TInvert}   *** HD FROM INPUT BITS ***${TOff}
 ${TOff}
 ${TBCya}================  H D   F r o m   I n p u t   B i t s  =======================${TOff}
- 1 ${TPipe}${TFavs} Random Entropy                 ${TItalic}[strong random source]${TOff}
+ 1 ${TPipe}${TFavs} Random Entropy                 ${TItalic}[strong random source, repeatable with / or . after output]${TOff}
  2 ${TPipe}${TFavs} Hex Input                      ${TItalic}[hex -> bits -> BIP39]${TOff}
  3 ${TPipe}${TFavs} Binary Input                   ${TItalic}[binary -> bits -> BIP39]${TOff}
  4 ${TPipe}${TFavs} Decimal Input                  ${TItalic}[decimal -> bits -> BIP39]${TOff}
  5 ${TPipe}${TFavs} WIF Input                      ${TItalic}[WIF prv key bytes -> BIP39]${TOff}
  6 ${TPipe}${TFavs} String Input                   ${TItalic}[UTF-8 bytes -> bits -> BIP39]${TOff}
- 7 ${TPipe}${TFavs} Year Offset Weak Seed          ${TItalic}[timestamp experiment -> BIP39]${TOff}
+ 7 ${TPipe}${TFavs} Year Offset Weak Seed          ${TItalic}[timestamp experiment -> BIP39, repeatable with / or . after output]${TOff}
  8 ${TPipe}${TFavs} Shitty Randomness              ${TItalic}[asks once, then / reruns or \ goes back]${TOff}
- v ${TPipe}${TFavs} Random Bible Verse             ${TItalic}[verse bytes -> bits -> BIP39]${TOff}
+ v ${TPipe}${TFavs} Random Bible Verse             ${TItalic}[verse -> sha256 -> bits -> BIP39, repeatable with / or . after output]${TOff}
  \\ ${TPipe} Back${TOff}"
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
@@ -3472,92 +4139,74 @@ jumpto mmbip39
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
 mmav:
 clear
-bible_verse_hd_wallet
-crap
-jumpto mmhd
+HdSrcChoice='v'
+HdRunMode='ask'
+jumpto mmah
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
 mmah:
 clear
+HD_AFTER_ACTION=""
 source_input_hd_wallet "$HdSrcChoice" "$HdRunMode"
 HdRunMode=""
 
-if [ "$HdSrcChoice" = "8" ]; then
-  echo
-  echo -e "${TInvert}${TBold}${TFYel}Rerun this weighted randomness setup?${TOff}"
-  echo -e " / ${TPipe} Rerun once with same settings"
-  echo -e " . ${TPipe} Keep rerunning until balance or volume is found"
-  echo -e " \\ ${TPipe} Back"
-  read -rsn1 ReRunKey
-  echo
-
-  case "$ReRunKey" in
-    '/')
-      HdSrcChoice='8'
-      HdRunMode='last'
-      jumpto mmah
-      ;;
-
-    '.')
-      clear
-      echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN MODE${TOff}"
-      echo -e "${TFYel}${TBold}Running until balance or volume is found.${TOff}"
-      printf '%s\n' 'Press \ between runs to stop and return.'
-      echo
-
-      while true; do
-        HdSrcChoice='8'
+case "${HD_AFTER_ACTION:-}" in
+  "rerun_once")
+    HD_RERUN_SRC_CHOICE="$HdSrcChoice"
+    case "${HD_SOURCE_TYPE:-}" in
+      RANDOM|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
         HdRunMode='last'
-        source_input_hd_wallet "$HdSrcChoice" "$HdRunMode"
-        HdRunMode=""
+        ;;
+      *)
+        HdRunMode='rerun_source'
+        ;;
+    esac
+    jumpto mmah
+    ;;
+  "auto_rerun")
+    clear
+    echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN MODE${TOff}"
+    echo -e "${TFYel}${TBold}Running same saved source/settings until balance or volume is found.${TOff}"
+    printf '%s\n' 'Press \ between runs to stop and return. Press . after a run to pause/show menu.'
+    echo
 
-        if [ "${HD_LAST_REPORT_HAS_HIT:-no}" = "yes" ]; then
-          echo
-          echo -e "${TInvert}${TBold}${TFGre}FOUND BALANCE OR VOLUME. AUTO-RERUN STOPPED.${TOff}"
-          echo
-          crap
+    while true; do
+      HdRunMode='last'
+      HD_AFTER_ACTION=""
+      HD_AUTO_RERUN_MODE="yes"
+      source_input_hd_wallet "$HdSrcChoice" "$HdRunMode"
+      HD_AUTO_RERUN_MODE=""
+      HdRunMode=""
+
+      case "${HD_AFTER_ACTION:-}" in
+        "back")
           jumpto mmhdsrc
-        fi
+          ;;
+        "rerun_once")
+          HD_RERUN_SRC_CHOICE="$HdSrcChoice"
+          case "${HD_SOURCE_TYPE:-}" in
+            RANDOM|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+              HdRunMode='last'
+              ;;
+            *)
+              HdRunMode='rerun_source'
+              ;;
+          esac
+          jumpto mmah
+          ;;
+        "auto_rerun")
+          continue
+          ;;
+      esac
 
-        echo
-        echo -e "${TDim}No balance or volume found this run.${TOff}"
-        printf '%s\n' 'Press \ to stop, . to pause, or wait to continue...'
-        read -rsn1 -t 2 StopKey
-        echo
-
-        if [ "$StopKey" = "\\" ]; then
-          jumpto mmhdsrc
-        fi
-
-        if [ "$StopKey" = "." ]; then
-          echo
-          echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN PAUSED${TOff}"
-          printf '%s\n' 'Press . to continue, or \ to stop and return.'
-          while true; do
-            read -rsn1 PauseKey
-            echo
-
-            case "$PauseKey" in
-              '.')
-                break
-                ;;
-              '\')
-                jumpto mmhdsrc
-                ;;
-            esac
-          done
-        fi
-      done
-      ;;
-
-    '\')
-      jumpto mmhdsrc
-      ;;
-
-    *)
-      jumpto mmhdsrc
-      ;;
-  esac
-fi
+      if [ "${HD_LAST_REPORT_HAS_HIT:-no}" = "yes" ]; then
+        jumpto mmhdsrc
+      fi
+    done
+    ;;
+  "back")
+    jumpto mmhdsrc
+    ;;
+esac
 
 crap
 jumpto mmhdsrc
