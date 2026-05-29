@@ -1,69 +1,70 @@
 # e-btc.eb
 
-`e-btc.eb` is a Bash based Bitcoin wallet lab and inspection tool by Eric J Rich / EJRCNC.
+`e-btc.eb` is a Bash based Bitcoin wallet lab, BIP39/BIP32 inspector, source-to-wallet experiment tool, and interactive report generator.
 
-It is built for learning, testing, and exploring how source material becomes Bitcoin wallet material. It can generate and inspect BIP39 mnemonic phrases, BIP32 HD wallets, common Bitcoin address types, direct single-key output, balance and volume lookups, QR codes, and interactive HTML reports.
+It is meant for learning, testing, demonstrations, and controlled experiments. It shows how different kinds of source material become BIP39 entropy, mnemonic words, BIP39 seeds, BIP32 HD wallets, derived Bitcoin addresses, and direct single-key output.
 
 ## Serious warning
 
-This tool can print secrets.
+This tool can print private wallet material.
 
-Depending on the options used, the report may display:
+Depending on the selected options, output may include:
 
 ```text
 Mnemonic words
 BIP39 seed
-BIP32 xprv
+BIP32 master private key material
 Account xprv
 Private key hex
 WIF private key
+Direct private key output
 ```
 
-Anyone who sees those values may be able to spend the funds for that wallet.
+Anyone who sees private values may be able to spend funds from those wallets.
 
-Do not use weak, predictable, experimental, timestamp, Bible verse, string, decimal, or weighted-randomness modes for real funded wallets. Those modes are for learning and lab work.
+Do not use predictable source modes for real funded wallets. That includes string input, Bible verse input, timestamp/year-offset input, decimal input, weighted/randomness experiments, Rabbit Hole experiments, or any source that someone else could guess.
 
-## High level flow
+For real funds, use secure wallet software and real secure randomness.
 
-The main HD pipeline is:
+## What the script does
+
+At a high level:
 
 ```text
 source material
     ↓
 source bits
     ↓
-BIP39 entropy, 128 bits for 12 words or 256 bits for 24 words
+BIP39 entropy
     ↓
-SHA256(entropy bytes) checksum bits
+BIP39 checksum
     ↓
-BIP39 mnemonic words
+mnemonic words
     ↓
-BIP39 seed, PBKDF2-HMAC-SHA512
+BIP39 seed
     ↓
-BIP32 master wallet
+BIP32 HD wallet
     ↓
-BIP44 / BIP49 / BIP84 account branches
+BIP44 / BIP49 / BIP84 derived addresses
     ↓
-receive addresses
+balance and volume lookups
     ↓
-balance and volume lookup
+terminal report and optional interactive HTML report
 ```
 
-The script also includes a direct single-key output inside the HD report:
+The script also includes a direct single-key comparison:
 
 ```text
-source
+source / sha256 material
     ↓
 256-bit direct private key
     ↓
-WIF and P2PKH address
+Direct P2PKH address, WIF, and private hex
 ```
 
-For String Input and Bible Verse Input, the direct single-key output uses the full 256-bit SHA256 hash, even when the HD side is making only 12 BIP39 words.
+## Main menu
 
-## Menu overview
-
-Main menu:
+Current high level menu:
 
 ```text
 1 = HD / Universal Wallet Tool
@@ -75,11 +76,11 @@ m = About / Readme HTML
 \ = Exit
 ```
 
-The old separate non-HD idea is now folded into the HD report as the direct single-key section.
+The older separate Non-HD idea has been folded into HD reports as the `Direct P2PKH From sha256` section.
 
 ## HD / Universal Wallet Tool
 
-The HD tool can:
+The HD tool supports:
 
 ```text
 1 = Enter/Edit BIP39 Phrase
@@ -91,9 +92,9 @@ The HD tool can:
 
 ### Enter/Edit BIP39 Phrase
 
-Use this to inspect an existing mnemonic.
+Use this when you already have a mnemonic.
 
-Supported inputs:
+Supported input:
 
 ```text
 12 words
@@ -104,7 +105,9 @@ Supported inputs:
 
 ### HD From Input Bits
 
-This is the main lab source menu.
+This is the main universal source-to-wallet lab.
+
+Source modes:
 
 ```text
 1 = Random Entropy
@@ -115,17 +118,34 @@ This is the main lab source menu.
 6 = String Input
 7 = Year Offset Weak Seed
 8 = Weighted randomness / 11-bit mask experiment
+9 = Rabbit Hole
 v = Random Bible Verse
 \ = Back
 ```
 
+The universal source tools generate both BIP39 sizes automatically:
+
+```text
+12-word report = 128 bits of entropy
+24-word report = 256 bits of entropy
+```
+
+For 256-bit sources, the 12-word report uses the first 128 bits, and the 24-word report uses the full 256 bits.
+
+## Source modes
+
 ### Random Entropy
 
-Uses system randomness from Python `os.urandom`.
+Uses one 256-bit system-random source.
+
+```text
+12-word report uses first 128 bits
+24-word report uses all 256 bits
+```
 
 ### Hex Input
 
-Converts hex input to binary bits, then fits those bits to BIP39 entropy length.
+Uses hex characters as source material, converts them to bits, then fits the bits to BIP39 entropy length.
 
 ### Binary Input
 
@@ -133,37 +153,71 @@ Uses typed `0` and `1` bits directly.
 
 ### Decimal Input
 
-Converts a decimal number into binary bits.
+Converts a decimal number to binary bits.
 
 ### WIF Input
 
-Decodes a WIF private key and uses the private key bytes as source bits.
+Decodes WIF private key input and uses the private key bytes as source bits.
 
 ### String Input
 
-String Input follows this path:
+String input follows:
 
 ```text
 string
     ↓ SHA256
 sha256 digest bytes
     ↓ binary
-binary
-    ↓ fit to BIP39 entropy and add checksum
-words
+BIP39 entropy
+    ↓ checksum
+mnemonic words
 ```
 
-For 12-word HD mode, the BIP39 side uses the first 128 bits of the SHA256 digest.
+For 12-word output, the BIP39 side uses the first 128 bits of the SHA256 digest.
 
-For 24-word HD mode, the BIP39 side uses the full 256 bits.
+For 24-word output, the BIP39 side uses the full 256 bits.
 
-The direct single-key output always uses the full 256-bit SHA256 hash as the private key.
+The direct P2PKH section uses the full 256-bit SHA256 value.
+
+### Rabbit Hole
+
+Rabbit Hole starts like String Input, but repeat behavior is different.
+
+First run:
+
+```text
+input string
+    ↓ SHA256
+binary source
+    ↓
+12-word and 24-word reports
+```
+
+Rerun:
+
+```text
+previous SHA256
+    ↓ becomes next input string
+SHA256 again
+    ↓
+next reports
+```
+
+So it walks deeper like:
+
+```text
+input
+sha256(input)
+sha256(sha256(input))
+sha256(sha256(sha256(input)))
+...
+```
 
 ### Year Offset Weak Seed
 
-This is a deliberate weak timestamp experiment.
+This is a deliberate weak seed experiment for learning.
 
-The year offset is converted into a timestamp-like value, then treated as signed numeric bits, not UTF-8 text digits.
+The year offset becomes a timestamp-style source value. That value is treated as signed numeric bits, not as UTF-8 digit text.
 
 ```text
 negative number:
@@ -175,37 +229,25 @@ sign bit 0
 then magnitude bits
 ```
 
-The source bit mode shows:
+### Random Bible Verse
 
-```text
-signed-decimal-number-bits
-```
-
-### Bible Verse Input
-
-Bible Verse mode now follows the same style as String Input:
+Bible Verse mode hashes the verse first, then uses the hash bytes as BIP39 source bits.
 
 ```text
 bible verse text
     ↓ SHA256
 sha256 digest bytes
     ↓ binary
-binary
-    ↓ fit to BIP39 entropy and add checksum
-words
+BIP39 entropy
+    ↓ checksum
+mnemonic words
 ```
 
-The source bit mode shows:
-
-```text
-bible-verse-sha256-bytes
-```
-
-For the direct single-key output, the full 256-bit SHA256 hash of the verse is used as the direct private key.
+The direct P2PKH section uses the full 256-bit SHA256 hash of the verse.
 
 ### Weighted randomness / 11-bit mask experiment
 
-BIP39 words come from 11-bit chunks.
+BIP39 words are built from 11-bit chunks.
 
 The weighted mask is also 11 characters long, so each mask character lines up with one bit position inside a BIP39 word chunk.
 
@@ -234,7 +276,7 @@ The script displays a bit-value guide above the mask prompt:
 42684268421
 ```
 
-That lines up with:
+That corresponds to:
 
 ```text
 1024 512 256 128 64 32 16 8 4 2 1
@@ -257,60 +299,44 @@ Swap mode:
 2 -> 1
 ```
 
-Reverse mode reverses the mask string end to end without changing the digits.
+Reverse mode reverses the whole mask string end to end.
 
 ## BIP39 checksum rule
 
-Every BIP39 path should follow this rule:
+The checksum is calculated from the entropy bytes.
 
 ```text
-ent_bits
-    ↓ int(ent_bits, 2).to_bytes(...)
+entropy bits
+    ↓ convert bits to bytes
 entropy bytes
-    ↓ SHA256(entropy bytes)
-checksum hash
+    ↓ SHA256
+hash
     ↓ first ENT/32 bits
 checksum bits
-    ↓ append
-full_bits = ent_bits + checksum bits
+    ↓ append to entropy bits
+full BIP39 bitstream
     ↓ split into 11-bit chunks
-BIP39 words
+words
 ```
 
-Important:
+Important distinction:
 
 ```text
-Binary + Checksum = original entropy bits + checksum bits
+Binary + Checksum = entropy bits + checksum bits
 ```
 
-It is not the SHA256 hash itself.
+It is not the whole SHA256 hash.
 
-The script hashes the actual entropy bytes, not the printed binary text and not the printed hex string.
+The script hashes actual entropy bytes, not the printed binary string and not the printed hex string.
 
-## Direct single-key section
+## HD address types
 
-Each HD report includes a direct single-key P2PKH section.
-
-That section is useful for comparing:
+The report can derive:
 
 ```text
-HD path:
-source -> entropy -> mnemonic -> BIP39 seed -> BIP32 master -> derived addresses
-
-Direct path:
-source -> 256-bit direct private key -> WIF/address
-```
-
-For String Input and Bible Verse Input, the direct key uses the full 256-bit SHA256 hash. That means the direct address should stay the same whether the HD side creates 12 words or 24 words.
-
-## Address types
-
-The script supports the common Bitcoin account types:
-
-```text
-BIP44 = Legacy P2PKH       m/44'/0'/0'/0/i   usually starts with 1
-BIP49 = Nested SegWit      m/49'/0'/0'/0/i   usually starts with 3
-BIP84 = Native SegWit      m/84'/0'/0'/0/i   usually starts with bc1q
+BIP44 Legacy P2PKH        m/44'/0'/0'/0/i    usually starts with 1
+BIP49 Nested SegWit       m/49'/0'/0'/0/i    usually starts with 3
+BIP84 Native SegWit       m/84'/0'/0'/0/i    usually starts with bc1q
 ```
 
 Menu mapping:
@@ -322,9 +348,101 @@ Menu mapping:
 0 = all
 ```
 
+## Direct P2PKH From sha256
+
+The direct section appears once in combined 12/24 reports because it is shared by the source.
+
+It shows:
+
+```text
+Address
+URL
+Balance
+Volume
+WIF
+PrvHex
+```
+
+For String, Bible Verse, and Rabbit Hole modes, the direct key is the full 256-bit SHA256 value.
+
+For other sources, the direct key is derived from the source entropy hex, padded or truncated to a 256-bit private key when needed.
+
+## Combined output layout
+
+The terminal and interactive report use a combined structure.
+
+Terminal:
+
+```text
+12-WORD BIP39 REPORT
+24-WORD BIP39 REPORT
+Direct P2PKH From sha256
+Summary Combined
+Total Report Generate Time
+```
+
+Interactive HTML:
+
+```text
+12-WORD BIP39 REPORT | 24-WORD BIP39 REPORT
+Direct P2PKH From sha256
+Summary Combined
+```
+
+The direct section and combined summary span the full width in the interactive report.
+
+## Summary Combined
+
+When both 12-word and 24-word reports are generated, separate summaries are merged into one bottom summary.
+
+Shared source fields are marked:
+
+```text
+(**)
+```
+
+12-word-only fields are marked:
+
+```text
+(12)
+```
+
+24-word-only fields are marked:
+
+```text
+(24)
+```
+
+Example structure:
+
+```text
+== Summary Combined ===============================================================================
+*01 (**) Source*
+*02 (**) SHA256 (Source)*
+*03 (12) Binary*
+*03 (24) Binary*
+*04 (12) SHA256*
+*04 (24) SHA256*
+*05 (12) Checksum Bits*
+*05 (24) Checksum Bits*
+*06 (12) Binary + Checksum*
+*06 (24) Binary + Checksum*
+*07 (12) Entropy Hex Used*
+*07 (24) Entropy Hex Used*
+*08 (12) Mnemonic*
+*08 (24) Mnemonic*
+*09 (**) Passphrase Used*
+*10 (12) BIP39 Seed 512 bit*
+*10 (24) BIP39 Seed 512 bit*
+*11 (12) BIP32 Master PrvHex*
+*11 (24) BIP32 Master PrvHex*
+*12 (12) Master Fingerprint*
+*12 (24) Master Fingerprint*
+```
+
 ## Balance and volume
 
-The script checks address history using mempool.space.
+The script checks mempool.space for address activity.
 
 ```text
 Balance = current BTC held by the address
@@ -338,86 +456,9 @@ Balance = 0
 Volume > 0
 ```
 
-That means it was used before but is currently empty.
+That means the address was used before but is currently empty.
 
-A failed lookup is not the same as zero. It means unknown.
-
-## HD after-generation menu
-
-After an HD report prints, the script shows an after-generation menu.
-
-```text
-1 = Save report to Desktop text files
-2 = Delete Desktop text files
-3 = Open URL(s)
-4 = Open Interactive HTML Report
-/ = Rerun once
-. = Auto-rerun until balance or volume is found, dynamic sources only
-\ = Back
-```
-
-The report is not saved unless you choose the save option.
-
-### Rerun behavior
-
-Slash rerun is available for HD source modes.
-
-For dynamic sources, slash rerun reuses source settings and generates another source.
-
-```text
-Dynamic sources:
-Random Entropy
-Year Offset Weak Seed
-Bible Verse
-Weighted randomness
-```
-
-For static sources, slash rerun asks for the source again but keeps wallet settings.
-
-```text
-Static sources:
-Hex
-Binary
-Decimal
-WIF
-String
-```
-
-The kept wallet settings include:
-
-```text
-word count
-passphrase setting
-address type
-address count
-```
-
-Dot auto-rerun is dynamic-only because static sources would either repeat the same wallet forever or require user input.
-
-## Interactive HTML report
-
-Option `4` in the HD after-generation menu writes and opens:
-
-```text
-~/Desktop/e-btc_hd_interactive_report.html
-```
-
-The interactive report includes:
-
-```text
-collapsible sections
-expand all
-collapse all
-filter/search
-QR codes placed in the related sections
-flashing 💰 for positive balance
-flashing 📈 for positive volume/history
-highlighted positive balance/volume lines
-```
-
-All sections start collapsed.
-
-The interactive report is only written when you choose option `4`.
+If balance or volume is found, the script shows a loud reminder near the after-generation menu so a hit in either the 12-word or 24-word side is not overlooked.
 
 ## QR code policy
 
@@ -450,82 +491,99 @@ Report metadata
 Derived address WIF/PrvHex, except Direct WIF
 ```
 
-## Summary output
+In the interactive report, Summary Combined includes both 12-word and 24-word mnemonic QRs.
 
-The bottom summary is intended to show the source-to-wallet flow.
+The Direct section strips 12-word or 24-word report prefixes from direct QR labels.
 
-For String Input and Bible Verse Input, the summary uses a pipe-style view:
+## Interactive HTML report
 
-```text
-01 Source
-02 SHA256
-03 Binary
-04 SHA256 entropy hash for checksum
-05 Checksum Bits
-06 Binary + Checksum
-07 Entropy Hex Used
-08 Mnemonic
-09 Passphrase Used
-10 BIP39 Seed 512 bit
-11 BIP32 Master PrvHex
-12 Master Fingerprint
-```
-
-For general source modes, the summary follows:
+From the HD after-generation menu:
 
 ```text
-01 Source Type
-02 Source Transform, when relevant
-03 Mask Mode, weighted only
-04 Mask A, weighted only
-05 Mask B, weighted only when different
-06 Weight #1, weighted only
-07 Weight #2, weighted only
-08 Origin
-09 Source Bit Mode
-10 Source Bits Available
-11 Entropy Fit
-12 Binary Used
-13 Entropy Hex Used
-14 Hash For Last Word
-15 Mnemonic
-16 Passphrase Used
-17 BIP39 Seed 512 bit
-18 BIP32 Master PrvHex
-19 Master Fingerprint
+4 = Open Interactive HTML Report
 ```
 
-Mask and weight lines only appear for weighted-mask source runs.
-
-Long summary strings are kept as one actual line. Your terminal may visually wrap them if the window is narrow, but the script does not insert line breaks into those values.
-
-## What to use to recreate results
-
-To recreate the same HD address list:
+This creates and opens:
 
 ```text
-Mnemonic words
-same passphrase setting
-same derivation path/address type
-same address count/indexes
+~/Desktop/e-btc_hd_interactive_report.html
 ```
 
-Other useful recovery/export values:
+The interactive report has:
 
 ```text
-Account xprv = recreate that account branch with private keys
-Account xpub = watch-only address generation for that account branch
-Address WIF = one derived address only
-Direct WIF = direct single-key output only
+collapsible sections
+expand all
+collapse all
+filter/search
+12-word and 24-word side-by-side columns
+full-width Direct P2PKH From sha256 section
+full-width Summary Combined section
+QR codes inside relevant sections
+flashing money icon for balance
+flashing chart icon for volume/history
+highlighted balance/volume lines when above zero
 ```
 
-`BIP32 Master PrvHex` alone is not enough to recreate the full HD wallet because it does not include chain code and extended key metadata.
+All sections start collapsed.
 
-## Local files and online fallbacks
+## HD after-generation menu
 
-The script uses local files first.
+After a report, the script shows:
 
-Default local paths:
+```text
+1 = Save report to Desktop text files
+2 = Delete Desktop text files
+3 = Open URL(s)
+4 = Open Interactive HTML Report
+/ = Rerun once
+. = Keep rerunning until balance or volume is found
+\ = Back
+```
+
+The report is not saved unless you choose the save option.
+
+The interactive HTML is not written unless you choose option `4`.
+
+## Rerun behavior
+
+Dynamic source modes reuse source settings and generate or advance.
+
+```text
+Random
+Year Offset
+Bible Verse
+Weighted Randomness
+Rabbit Hole
+```
+
+Static source modes ask for a new source while keeping HD wallet output settings.
+
+```text
+Hex
+Binary
+Decimal
+WIF
+String
+```
+
+Rabbit Hole is special:
+
+```text
+/ rerun = previous SHA256 becomes the next input string
+. auto-rerun = keep walking deeper until balance or volume is found
+```
+
+Reruns suppress intermediate status screens, so the flow is cleaner:
+
+```text
+input phase
+final report/output
+```
+
+## Files used and written
+
+Default local files:
 
 ```text
 bitwords:
@@ -535,63 +593,48 @@ bible:
 ~/a-me/z-share/words/bible.txt
 ```
 
-If missing, the script can download fallback copies into:
+Fallback download URLs:
+
+```text
+https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bitwords.txt
+https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bible.txt
+```
+
+Fallback files are cached under:
 
 ```text
 ~/.cache/e-btc/
 ```
 
-Fallback URLs:
-
-```text
-bitwords:
-https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bitwords.txt
-
-bible:
-https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bible.txt
-```
-
-The BIP39 wordlist fallback is checked to make sure it has 2048 non-empty lines.
-
-## Files written by the script
-
-Depending on selected actions, the script may write:
+Possible generated files:
 
 ```text
 ~/Desktop/basexQR.txt
 ~/Desktop/basexTXT.txt
 ~/Desktop/e-btc_hd_interactive_report.html
 ~/Desktop/e-btc_about.html
-~/Desktop/bip39_parts_of_speech.txt
-~/Desktop/bip39_parts_of_speech.json
 ~/.cache/e-btc/last_hd_input_bits.conf
 ~/.cache/e-btc/bitwords.txt
 ~/.cache/e-btc/bible.txt
 ```
 
-Reports are not saved unless you choose the save option.
-
-The interactive HTML report is not written unless you choose the interactive report option.
-
 ## Dependencies
 
-The script is Bash based and uses inline Python.
-
-Common package needs include:
+Core shell tools:
 
 ```bash
 sudo apt install -y \
-  curl wget jq xclip xdg-utils qrencode zbar-tools \
+  bash curl wget jq xclip xdg-utils qrencode zbar-tools \
   python3 python3-pip python3-venv
 ```
 
-Useful Python packages include:
+Useful Python packages:
 
 ```bash
 pip3 install base58 ecdsa mnemonic pycryptodome pyperclip qrcode
 ```
 
-Some distros may prefer apt packages:
+Some systems may prefer apt packages:
 
 ```bash
 sudo apt install -y \
@@ -599,54 +642,57 @@ sudo apt install -y \
   python3-pycryptodome python3-pyperclip python3-qrcode
 ```
 
-The script also includes dependency/helper menus for installing broader optional tooling.
+## How to run
+
+Make executable:
+
+```bash
+chmod +x e-btc.eb
+```
+
+Run:
+
+```bash
+./e-btc.eb
+```
+
+## What to use to recreate results
+
+To recreate the same HD wallet list:
+
+```text
+Mnemonic words
+same passphrase setting
+same derivation path/address type
+same address count/indexes
+```
+
+Other useful values:
+
+```text
+Account xprv = recreate that account branch with private keys
+Account xpub = watch-only recreation for that account branch
+Address WIF = one derived address only
+Direct WIF = direct single-key output only
+```
+
+`BIP32 Master PrvHex` alone is not enough to recreate the full HD wallet because it does not include all extended key metadata such as chain code.
 
 ## Development notes
 
-The script mixes:
+When updating the script, keep these in sync:
 
 ```text
-Bash menus and flow control
-inline Python for BIP39/BIP32/report generation
-mempool.space lookups
-local file fallback helpers
-interactive HTML report generation
-QR code generation
-```
-
-When changing user-facing behavior, update:
-
-```text
-the changelog at the top of the script
-the About HTML heredoc
+terminal behavior
+interactive HTML behavior
+About HTML heredoc
 README.md
+QR keep/drop policy
+combined summary format
 ```
 
-## Safety checklist
-
-Before using anything with real money:
+Current working script name outside ChatGPT:
 
 ```text
-Use real secure randomness
-Do not use weak source modes
-Do not use Bible verse, timestamp, string, decimal, or weighted experiments
-Do not expose mnemonic, WIF, private hex, xprv, or seed
-Verify the derivation path
-Verify address type
-Prefer trusted wallet software for real funds
-```
-
-## Project links
-
-GitHub:
-
-```text
-https://github.com/ericjrich/btc2026
-```
-
-Project fallback files:
-
-```text
-https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bitwords.txt
-https://raw.githubusercontent.com/ericjrich/btc2026/refs/heads/main/bible.txt
+e-btc.eb
 ```

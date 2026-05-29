@@ -2,6 +2,33 @@
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
+# 202605260445: Refreshed About HTML guide to match current combined layout, Direct P2PKH section, Rabbit Hole behavior, and main menu numbering.
+# 202605260440: Fixed interactive Direct QR label cleaner regex so 12-WORD/24-WORD prefixes are actually stripped.
+# 202605260435: Cleaned interactive Direct section QR labels so they do not include 12-WORD or 24-WORD report prefixes.
+# 202605260430: Fixed interactive Summary Combined QR matching so both 12-word and 24-word mnemonic QRs appear.
+# 202605260425: Interactive HTML now makes both Direct P2PKH and Summary Combined full-width sections below the aligned 12/24 columns.
+# 202605260420: Interactive HTML now leaves Direct in the report flow and moves Summary Combined to a full-width last section without a shared heading.
+# 202605260415: Fixed combined-summary helper so piped report text is captured in a temp file instead of being consumed by the Python heredoc.
+# 202605260410: Combined 12/24 report summaries are now merged into one Summary Combined block at the bottom, with Direct P2PKH labeled from sha256.
+# 202605260405: Interactive HTML now pulls Direct Single-Key output into a full-width shared section below the aligned 12-word and 24-word columns.
+# 202605260355: Combined 12/24 reports now use one total report timer at the bottom instead of separate per-section timers or a top timer.
+# 202605260350: Suppressed source-input header, reused-settings message, and Rabbit Hole previous-SHA status during reruns so only final output shows.
+# 202605260345: Suppressed transient HD inspector reused-settings status screen during source/rerun report generation.
+# 202605260335: Removed transient source-to-mnemonic preview screens and made skipped first combined report collect silently before final output.
+# 202605260330: Changed universal HD source tools to collect source input and HD wallet settings in one input phase before clearing for report generation.
+# 202605260325: Removed old volume warning summary lines because the newer end-of-report hit reminder covers volume hits.
+# 202605260320: Moved combined-mode Direct Single-Key output so it appears once under the 24-word report instead of under 12-word.
+# 202605260315: In combined 12/24 mode, direct single-key output prints once under the 24-word report and hit reminder deduplicates repeated direct hits.
+# 202605260310: Adjusted balance/volume hit reminder so only icons and exclamation marks blink, keeping hit text readable.
+# 202605260305: Added end-of-report balance/volume hit reminder above the after-generation menu, scanning combined 12-word and 24-word reports.
+# 202605260300: Fixed both-mode reruns so 12-word and 24-word reports reuse saved HD wallet settings instead of asking passphrase/address/count again.
+# 202605260255: Fixed rerun decision to use HdSrcChoice too, so Rabbit Hole option 9 reruns in last mode and does not ask for input again.
+# 202605260250: Fixed Rabbit Hole menu order and slash rerun so it uses saved previous SHA256 instead of asking for input again.
+# 202605260245: Added Rabbit Hole HD source mode, input -> SHA256 like String Input, then reruns use the previous SHA256 as the next input.
+# 202605260240: Rebuilt interactive report parser/layout so combined both-mode displays 12-word left and 24-word right with clean sections and matching QR codes.
+# 202605260235: Fixed both 12/24 mode so final after-menu, save, QR output, URL open, and interactive HTML use combined 12-word and 24-word reports.
+# 202605260230: Applied both 12/24 generation consistently to source tools, made random use one 256-bit source for both reports, and wrapped old Bible function into universal flow.
+# 202605260225: Changed HD source-input flow to generate both 12-word and 24-word reports automatically instead of asking for word count.
 # 202605260221: Added QR code policy section to About HTML heredoc.
 # 202605260220: Updated About HTML heredoc to remove stale Non-HD menu docs and match current QR, rerun, direct-key, timestamp, and Bible SHA256 behavior.
 # 202605260215: Cleaned HD QR output to keep only Mnemonic, Address, URL, Account xpub/xprv, Direct WIF, Direct Address, and Direct URL.
@@ -201,123 +228,11 @@ PYEOF
 # Weak novelty mode: pick a random Bible verse line, hash it into BIP39 entropy, then send phrase into HD wallet inspector.
 # WARNING: Bible verse based wallets are predictable and should not be used for real funds.
 bible_verse_hd_wallet() {
-  clear
-  echo -e "${TInvert}${TBold}${TFYel}==== RANDOM BIBLE VERSE -> BIP39 HD WALLET ====${TOff}"
-  echo
-  echo -e "${TBold}${TFRed}WARNING:${TOff} This is weak novelty entropy. Do not use this for real funded wallets."
-  echo
-
-  local bibleTXT="$bibleTXT_DEFAULT"
-
-  if ! ensure_bible_txt bibleTXT; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download Bible text file:"
-    echo "$bibleTXT"
-    crap
-    return 1
-  fi
-
-  if ! ensure_bitwords; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download BIP39 word list:"
-    echo "$bitwords"
-    crap
-    return 1
-  fi
-
-  echo -e "${TFYel}${TBold}Create how many BIP39 words?${TOff}"
-  echo "  12 = 128 bit entropy"
-  echo "  24 = 256 bit entropy"
-  echo
-  echo -e "${TFYel}${TBold}Choose:${TOff} 1=12, 2=24 [1]"
-  BibleWordCount=$(read_one_key_lower)
-
-  [ -z "$BibleWordCount" ] && BibleWordCount="1"
-  BibleWordCount=$(normalize_word_count_choice "$BibleWordCount")
-  if [ "$BibleWordCount" = "b" ]; then
-    BibleWordCount="12"
-  fi
-
-  if [ "$BibleWordCount" != "12" ] && [ "$BibleWordCount" != "24" ]; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Choose 12 or 24."
-    crap
-    return 1
-  fi
-
-  local BibleVerse
-  BibleVerse=$(grep -v '^[[:space:]]*$' "$bibleTXT" | shuf -n 1)
-
-  if [ -z "$BibleVerse" ]; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Bible file had no usable lines."
-    crap
-    return 1
-  fi
-
-  local Pycode_SRC=$(cat <<'PYEOF'
-import sys
-import hashlib
-import unicodedata
-
-wordfile = sys.argv[1]
-verse = sys.argv[2]
-word_count = int(sys.argv[3])
-
-with open(wordfile, "r", encoding="utf-8") as f:
-    words = [w.strip() for w in f if w.strip()]
-
-if len(words) != 2048:
-    print("ERROR: wordlist must contain exactly 2048 words", file=sys.stderr)
-    sys.exit(1)
-
-verse_norm = unicodedata.normalize("NFKD", verse.strip())
-
-if word_count == 12:
-    entropy = hashlib.sha256(("EJR-BIBLE-BIP39-12|" + verse_norm).encode("utf-8")).digest()[:16]
-    ent_len = 128
-elif word_count == 24:
-    entropy = hashlib.sha256(("EJR-BIBLE-BIP39-24|" + verse_norm).encode("utf-8")).digest()
-    ent_len = 256
-else:
-    print("ERROR: word count must be 12 or 24", file=sys.stderr)
-    sys.exit(1)
-
-# Hash actual entropy bytes for BIP39 checksum, then append checksum bits to entropy bits.
-chk_len = ent_len // 32
-ent_bits = bin(int.from_bytes(entropy, "big"))[2:].zfill(ent_len)
-chk_bits = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
-full_bits = ent_bits + chk_bits
-
-idxs = [int(full_bits[i:i+11], 2) for i in range(0, len(full_bits), 11)]
-mnemonic = " ".join(words[i] for i in idxs)
-
-print(mnemonic)
-PYEOF
-)
-
-  local BibleMnemonic
-  BibleMnemonic=$(python3 -c "$Pycode_SRC" "$bitwords" "$BibleVerse" "$BibleWordCount")
-
-  if [ $? -ne 0 ] || [ -z "$BibleMnemonic" ]; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Failed to create BIP39 phrase from Bible verse."
-    crap
-    return 1
-  fi
-
-  clear
-  echo -e "${TInvert}${TBold}${TFGre}==== BIBLE VERSE BIP39 PHRASE CREATED ====${TOff}"
-  echo
-  echo -e "${TFYel}${TBold}Bible Source:${TOff}"
-  echo "$BibleVerse"
-  echo
-  echo -e "${TFYel}${TBold}Generated $BibleWordCount Word BIP39 Mnemonic:${TOff}"
-  echo "$BibleMnemonic"
-  echo
-  echo -e "${TBold}${TFRed}WARNING:${TOff} This is weak/predictable if someone knows the Bible source file."
-  echo
-  echo -e "${TFGre}${TBold}Continuing into HD wallet inspector...${TOff}"
-  echo
-  sleep 1
-
-  hd_mnemonic_wallet "$BibleMnemonic" "direct"
-
+  # Compatibility wrapper. Current Bible Verse behavior goes through the
+  # universal HD source-input flow and generates both 12-word and 24-word reports.
+  HdSrcChoice='v'
+  HdRunMode='ask'
+  source_input_hd_wallet "$HdSrcChoice" "$HdRunMode"
 }
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -343,6 +258,7 @@ save_last_hd_input_bits_settings() {
     printf 'LAST_HD_WEIGHTED_PATTERN2=%q\n' "${WeightedPattern2:-$WeightedPattern}"
     printf 'LAST_HD_MASK_MODE=%q\n' "${WeightedMaskMode:-single}"
     printf 'LAST_HD_YEAR_OFFSET=%q\n' "${yearsback:-${LAST_HD_YEAR_OFFSET:-}}"
+    printf 'LAST_HD_RABBIT_INPUT=%q\n' "${RabbitHoleNextInput:-${RabbitHoleInput:-${LAST_HD_RABBIT_INPUT:-}}}"
     printf 'LAST_HD_PASSPHRASE=%q\n' "${hd_passphrase:-}"
     printf 'LAST_HD_CHOICE=%q\n' "$(normalize_hd_address_choice "${hd_choice:-a}")"
     printf 'LAST_HD_COUNT=%q\n' "${hd_count:-1}"
@@ -354,7 +270,7 @@ hd_source_supports_rerun() {
   # Dynamic sources reuse settings and generate a new source.
   # Static sources ask for a new source while keeping wallet settings.
   case "${HD_SOURCE_TYPE:-}" in
-    RANDOM|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+    RANDOM|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|RABBIT_HOLE_SHA256|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
       return 0
       ;;
     *)
@@ -366,7 +282,7 @@ hd_source_supports_rerun() {
 hd_source_supports_auto_rerun() {
   # Dot auto-rerun only makes sense for sources that can change without asking.
   case "${HD_SOURCE_TYPE:-}" in
-    RANDOM|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+    RANDOM|RABBIT_HOLE_SHA256|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
       return 0
       ;;
     *)
@@ -383,7 +299,7 @@ load_last_hd_input_bits_settings() {
   # shellcheck disable=SC1090
   source "$EBTC_LAST_HD_INPUT_BITS_FILE"
 
-  HdWordCount=$(normalize_word_count_choice "${LAST_HD_WORD_COUNT:-12}")
+  HdWordCount=$(normalize_word_count_choice "${LAST_HD_WORD_COUNT:-b}")
   HdSrcChoice="${LAST_HD_SRC_CHOICE:-8}"
   ShittyBias1="${LAST_HD_SHITTY_BIAS1:-${LAST_HD_SHITTY_BIAS:-70}}"
   ShittyBias2="${LAST_HD_SHITTY_BIAS2:-90}"
@@ -391,11 +307,70 @@ load_last_hd_input_bits_settings() {
   WeightedPattern2="${LAST_HD_WEIGHTED_PATTERN2:-$WeightedPattern}"
   WeightedMaskMode="${LAST_HD_MASK_MODE:-single}"
   yearsback="${LAST_HD_YEAR_OFFSET:-}"
+  RabbitHoleInput="${LAST_HD_RABBIT_INPUT:-}"
+  RabbitHoleNextInput="${LAST_HD_RABBIT_INPUT:-}"
   HD_LAST_PASSPHRASE="${LAST_HD_PASSPHRASE:-}"
   HD_LAST_CHOICE=$(normalize_hd_address_choice "${LAST_HD_CHOICE:-a}")
   HD_LAST_COUNT="${LAST_HD_COUNT:-1}"
 
   return 0
+}
+
+
+collect_hd_wallet_settings_inline() {
+  echo
+  echo -e "${TBCya}${TBold}==== HD WALLET OUTPUT SETTINGS ====${TOff}"
+  echo
+  echo 'Optional BIP39 passphrase, blank if none:'
+  read -s hd_passphrase
+  echo
+  echo 'Address type:'
+  echo "  44 = Legacy P2PKH      m/44'/0'/0'/0/i"
+  echo "  49 = Nested SegWit     m/49'/0'/0'/0/i"
+  echo "  84 = Native SegWit     m/84'/0'/0'/0/i"
+  echo '  a  = all three'
+  echo
+  echo -e "${TFYel}${TBold}Choose:${TOff} 1=Legacy/BIP44, 2=Nested/BIP49, 3=Native/BIP84, 0=all [0]"
+  hd_choice=$(read_one_key_lower)
+  [ -z "$hd_choice" ] && hd_choice='0'
+  hd_choice=$(normalize_hd_address_choice "$hd_choice")
+  echo
+  read -p 'How many receive addresses? [1]: ' hd_count
+  [ -z "$hd_count" ] && hd_count='1'
+
+  hd_choice=$(normalize_hd_address_choice "$hd_choice")
+  hd_count=$(echo -n "$hd_count" | sed 's/[^0-9]//g')
+  [ -z "$hd_count" ] && hd_count="1"
+
+  HD_LAST_PASSPHRASE="$hd_passphrase"
+  HD_LAST_CHOICE="$hd_choice"
+  HD_LAST_COUNT="$hd_count"
+}
+
+prepare_hd_wallet_settings_before_report() {
+  case "${HdRunMode,,}" in
+    last|rerun_source)
+      # Silent during reruns, settings are reused without flashing a status screen.
+      hd_passphrase="${HD_LAST_PASSPHRASE:-}"
+      hd_choice="${HD_LAST_CHOICE:-a}"
+      hd_count="${HD_LAST_COUNT:-1}"
+      ;;
+    defaults)
+      if [ "${HD_SUPPRESS_STATUS_SCREEN:-}" != "yes" ]; then
+        echo
+        echo -e "${TFGre}${TBold}Using HD defaults: no passphrase, all address types, 1 receive address per type.${TOff}"
+      fi
+      hd_passphrase=""
+      hd_choice="a"
+      hd_count="1"
+      HD_LAST_PASSPHRASE="$hd_passphrase"
+      HD_LAST_CHOICE="$hd_choice"
+      HD_LAST_COUNT="$hd_count"
+      ;;
+    *)
+      collect_hd_wallet_settings_inline
+      ;;
+  esac
 }
 
 source_input_hd_wallet() {
@@ -416,11 +391,13 @@ source_input_hd_wallet() {
     fi
   fi
 
-  clear
-  echo -e "${TInvert}${TBold}${TFYel}==== SOURCE INPUT -> BIP39 HD WALLET LAB ====${TOff}"
-  echo
-  echo -e "${TBold}${TFRed}WARNING:${TOff} Predictable source modes are for learning/fun, not real funded wallets."
-  echo
+  if [ "${HdRunMode,,}" != "last" ] && [ "${HdRunMode,,}" != "rerun_source" ]; then
+    clear
+    echo -e "${TInvert}${TBold}${TFYel}==== SOURCE INPUT -> BIP39 HD WALLET LAB ====${TOff}"
+    echo
+    echo -e "${TBold}${TFRed}WARNING:${TOff} Predictable source modes are for learning/fun, not real funded wallets."
+    echo
+  fi
 
   if [ -z "$HdSrcChoice" ]; then
     echo -e "${TBold}${TFRed}ERROR:${TOff} No source type was supplied."
@@ -437,8 +414,14 @@ source_input_hd_wallet() {
   case "$HdSrcChoice" in
     '1')
       HdSrcLabel="RANDOM"
-      HdSrcData="__EJR_RANDOM__"
-      HdSrcDisplay="System random entropy from Python os.urandom"
+      # Generate one 256-bit source up front so both-mode is consistent:
+      # 12-word uses the first 128 bits, 24-word uses all 256 bits.
+      HdSrcData="$(python3 - <<'PYEOF'
+import os
+print(''.join(f'{b:08b}' for b in os.urandom(32)))
+PYEOF
+)"
+      HdSrcDisplay="System random entropy from Python os.urandom, 256-bit source"
       ;;
     '2')
       HdSrcLabel="HEX"
@@ -474,6 +457,30 @@ source_input_hd_wallet() {
       read -r HdSrcData
       HdSrcDisplay="$HdSrcData"
       ;;
+
+    '9'|'r')
+      HdSrcLabel="RABBIT_HOLE_SHA256"
+      if [ "${HdRunMode,,}" = "last" ]; then
+        RabbitHoleInput="${RabbitHoleNextInput:-${LAST_HD_RABBIT_INPUT:-}}"
+        if [ -z "$RabbitHoleInput" ]; then
+          echo -e "${TBold}${TFRed}ERROR:${TOff} No saved Rabbit Hole input found."
+          crap
+          return 1
+        fi
+        if [ "${HD_SHOW_RERUN_SOURCE_STATUS:-}" = "yes" ]; then
+          echo -e "${TFYel}${TBold}Rabbit Hole input from previous SHA256:${TOff}"
+          echo "$RabbitHoleInput"
+        fi
+      else
+        echo -e "${TFYel}${TBold}Enter Rabbit Hole input:${TOff}"
+        read -r RabbitHoleInput
+      fi
+
+      HdSrcData="$RabbitHoleInput"
+      HdSrcDisplay="$RabbitHoleInput"
+      RabbitHoleNextInput=$(printf '%s' "$RabbitHoleInput" | sha256sum | awk '{print $1}')
+      ;;
+
     '7')
       HdSrcLabel="YEAR_OFFSET_WEAK_SEED"
       if [ "${HdRunMode,,}" != "last" ]; then
@@ -609,6 +616,8 @@ source_input_hd_wallet() {
       if [ "$HdWordCount" = "12" ]; then
         HdSrcData="$(shitty_random_source 128 "$ShittyBias1" "$ShittyBias2" "$WeightedPattern" "$WeightedPattern2")"
       else
+        # For 24-word and both-word modes, generate 256 source bits.
+        # The 12-word report uses the first 128 bits; the 24-word report uses all 256 bits.
         HdSrcData="$(shitty_random_source 256 "$ShittyBias1" "$ShittyBias2" "$WeightedPattern" "$WeightedPattern2")"
       fi
       HdSrcDisplay="$HdSrcData"
@@ -639,21 +648,16 @@ source_input_hd_wallet() {
   fi
 
   if [ "${HdRunMode,,}" != "last" ] && [ "${HdRunMode,,}" != "rerun_source" ]; then
+    HdWordCount="b"
     echo
-    echo -e "${TFYel}${TBold}Create how many BIP39 words?${TOff}"
-    echo "  12 = 128 bit entropy"
-    echo "  24 = 256 bit entropy"
-    echo
-    echo -e "${TFYel}${TBold}Choose:${TOff} 1=12, 2=24 [1]"
-    HdWordCount=$(read_one_key_lower)
-    [ -z "$HdWordCount" ] && HdWordCount="1"
-    HdWordCount=$(normalize_word_count_choice "$HdWordCount")
+    echo -e "${TFYel}${TBold}BIP39 word count:${TOff} generating both 12-word and 24-word reports."
   fi
 
   HdWordCount=$(normalize_word_count_choice "$HdWordCount")
+  [ -z "$HdWordCount" ] && HdWordCount="b"
 
   if [ "$HdWordCount" != "12" ] && [ "$HdWordCount" != "24" ] && [ "$HdWordCount" != "b" ]; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Choose 12, 24, or b."
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Word count must be 12, 24, or b."
     crap
     return 1
   fi
@@ -664,6 +668,11 @@ source_input_hd_wallet() {
     crap
     return 1
   fi
+
+  # Collect every needed input before clearing for report generation.
+  # This keeps source input and HD wallet settings on the same input screen.
+  prepare_hd_wallet_settings_before_report
+  save_last_hd_input_bits_settings
 
   local Pycode_SRC=$(cat <<'PYEOF'
 import sys
@@ -707,7 +716,13 @@ def b58check_decode(s):
     return payload
 
 def source_to_bits(label, data, need_bits):
-    if label == "RANDOM" or data == "__EJR_RANDOM__":
+    if label == "RANDOM":
+        clean = "".join(ch for ch in data if ch in "01")
+        if clean:
+            return clean, "random-binary-256-source"
+        return bytes_to_bits(os.urandom((need_bits + 7) // 8))[:need_bits], "random"
+
+    if data == "__EJR_RANDOM__":
         return bytes_to_bits(os.urandom((need_bits + 7) // 8))[:need_bits], "random"
 
     if label == "HEX":
@@ -749,6 +764,11 @@ def source_to_bits(label, data, need_bits):
         norm = unicodedata.normalize("NFKD", data)
         digest = hashlib.sha256(norm.encode("utf-8")).digest()
         return bytes_to_bits(digest), "string-sha256-bytes"
+
+    if label == "RABBIT_HOLE_SHA256":
+        norm = unicodedata.normalize("NFKD", data)
+        digest = hashlib.sha256(norm.encode("utf-8")).digest()
+        return bytes_to_bits(digest), "rabbit-hole-sha256-bytes"
 
     if label == "BIBLE_VERSE_SHA256":
         norm = unicodedata.normalize("NFKD", data)
@@ -835,106 +855,141 @@ print(chk_bits, file=sys.stderr)
 PYEOF
 )
 
-  local HdTmpErr HdMnemonic
-  HdTmpErr=$(mktemp)
-  HdMnemonic=$(python3 -c "$Pycode_SRC" "$bitwords" "$HdSrcLabel" "$HdSrcData" "$HdWordCount" 2>"$HdTmpErr")
+  generate_one_hd_word_report() {
+    local ThisWordCount="$1"
+    local ThisWalletMode="$2"
+    local HdTmpErr HdMnemonic
 
-  if [ $? -ne 0 ] || [ -z "$HdMnemonic" ]; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Failed to create BIP39 mnemonic from source bits."
-    cat "$HdTmpErr"
+    HdTmpErr=$(mktemp)
+    HdMnemonic=$(python3 -c "$Pycode_SRC" "$bitwords" "$HdSrcLabel" "$HdSrcData" "$ThisWordCount" 2>"$HdTmpErr")
+
+    if [ $? -ne 0 ] || [ -z "$HdMnemonic" ]; then
+      echo -e "${TBold}${TFRed}ERROR:${TOff} Failed to create BIP39 mnemonic from source bits."
+      cat "$HdTmpErr"
+      rm -f "$HdTmpErr"
+      crap
+      return 1
+    fi
+
+    local HdEntropyHex HdSourceBitLen HdBitMode HdFitMode HdEntropyBits HdChecksumHash HdChecksumBits
+    HdEntropyHex=$(sed -n '1p' "$HdTmpErr")
+    HdSourceBitLen=$(sed -n '2p' "$HdTmpErr")
+    HdBitMode=$(sed -n '3p' "$HdTmpErr")
+    HdFitMode=$(sed -n '4p' "$HdTmpErr")
+    HdEntropyBits=$(sed -n '5p' "$HdTmpErr")
+    HdChecksumHash=$(sed -n '6p' "$HdTmpErr")
+    HdChecksumBits=$(sed -n '7p' "$HdTmpErr")
     rm -f "$HdTmpErr"
-    crap
-    return 1
-  fi
 
-  local HdEntropyHex HdSourceBitLen HdBitMode HdFitMode HdEntropyBits HdChecksumHash HdChecksumBits
-  HdEntropyHex=$(sed -n '1p' "$HdTmpErr")
-  HdSourceBitLen=$(sed -n '2p' "$HdTmpErr")
-  HdBitMode=$(sed -n '3p' "$HdTmpErr")
-  HdFitMode=$(sed -n '4p' "$HdTmpErr")
-  HdEntropyBits=$(sed -n '5p' "$HdTmpErr")
-  HdChecksumHash=$(sed -n '6p' "$HdTmpErr")
-  HdChecksumBits=$(sed -n '7p' "$HdTmpErr")
-  rm -f "$HdTmpErr"
+    HD_ORIGIN_DATA="$HdSrcDisplay"
+    HD_BINARY_USED="$HdEntropyBits"
+    HD_HASH_FOR_LAST_WORD="$HdChecksumHash | checksum bits used: $HdChecksumBits"
+    HD_ENTROPY_HEX_USED="$HdEntropyHex"
+    HD_SOURCE_TYPE="$HdSrcLabel"
+    HD_SOURCE_BIT_MODE="$HdBitMode"
+    HD_SOURCE_BITS_AVAILABLE="$HdSourceBitLen"
+    HD_ENTROPY_FIT="$HdFitMode"
+    HD_MASK_WEIGHT_1=""
+    HD_MASK_WEIGHT_2=""
+    HD_MASK_A=""
+    HD_MASK_B=""
+    HD_MASK_MODE=""
+    if [[ "$HdSrcLabel" == URANDOM_11BIT_PATTERN* ]]; then
+      HD_MASK_WEIGHT_1="${ShittyBias1:-}"
+      HD_MASK_WEIGHT_2="${ShittyBias2:-}"
+      HD_MASK_A="${WeightedPattern:-}"
+      HD_MASK_B="${WeightedPattern2:-}"
+      HD_MASK_MODE="${WeightedMaskMode:-}"
+    fi
+    HD_SOURCE_TRANSFORM=""
+    HD_SOURCE_STRING=""
+    HD_SOURCE_SHA256_HEX=""
+    HD_DIRECT_PRIV_HEX_SOURCE=""
+    if [ "$HdSrcLabel" = "STRING_SHA256" ]; then
+      HD_SOURCE_TRANSFORM="string | sha256 | binary | words"
+      HD_SOURCE_STRING="$HdSrcDisplay"
+      HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
+      HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
+    fi
 
-  clear
-  echo -e "${TInvert}${TBold}${TFGre}==== SOURCE BITS -> BIP39 WORDS ====${TOff}"
-  echo
-  echo -e "${TFYel}${TBold}Source Type:${TOff} $HdSrcLabel"
-  echo -e "${TFYel}${TBold}Source Data:${TOff}"
-  echo "$HdSrcDisplay"
-  echo
-  echo -e "${TFYel}${TBold}Word Count:${TOff} $HdWordCount"
-  echo -e "${TFYel}${TBold}Source Bit Mode:${TOff} $HdBitMode"
-  echo -e "${TFYel}${TBold}Source Bits Available:${TOff} $HdSourceBitLen"
-  echo -e "${TFYel}${TBold}Entropy Fit:${TOff} $HdFitMode"
-  echo -e "${TFYel}${TBold}Entropy Hex Used:${TOff}"
-  echo "$HdEntropyHex"
-  echo
-  echo -e "${TFYel}${TBold}Binary Used:${TOff}"
-  echo "$HdEntropyBits"
-  echo
-  echo -e "${TFYel}${TBold}Hash For Last Word:${TOff}"
-  echo "$HdChecksumHash"
-  echo -e "${TFYel}${TBold}Checksum Bits Used:${TOff} $HdChecksumBits"
-  echo
-  echo -e "${TFYel}${TBold}Generated BIP39 Mnemonic:${TOff}"
-  echo "$HdMnemonic"
-  echo
-  echo -e "${TFGre}${TBold}Continuing into the normal #8 HD wallet questions and outputs...${TOff}"
-  echo
-  sleep .8
+    if [ "$HdSrcLabel" = "RABBIT_HOLE_SHA256" ]; then
+      HD_SOURCE_TRANSFORM="rabbit hole input | sha256 | binary | words"
+      HD_SOURCE_STRING="$HdSrcDisplay"
+      HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
+      HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
+      RabbitHoleNextInput="$HD_SOURCE_SHA256_HEX"
+    fi
 
-  HD_ORIGIN_DATA="$HdSrcDisplay"
-  HD_BINARY_USED="$HdEntropyBits"
-  HD_HASH_FOR_LAST_WORD="$HdChecksumHash | checksum bits used: $HdChecksumBits"
-  HD_ENTROPY_HEX_USED="$HdEntropyHex"
-  HD_SOURCE_TYPE="$HdSrcLabel"
-  HD_SOURCE_BIT_MODE="$HdBitMode"
-  HD_SOURCE_BITS_AVAILABLE="$HdSourceBitLen"
-  HD_ENTROPY_FIT="$HdFitMode"
-  HD_MASK_WEIGHT_1=""
-  HD_MASK_WEIGHT_2=""
-  HD_MASK_A=""
-  HD_MASK_B=""
-  HD_MASK_MODE=""
-  if [[ "$HdSrcLabel" == URANDOM_11BIT_PATTERN* ]]; then
-    HD_MASK_WEIGHT_1="${ShittyBias1:-}"
-    HD_MASK_WEIGHT_2="${ShittyBias2:-}"
-    HD_MASK_A="${WeightedPattern:-}"
-    HD_MASK_B="${WeightedPattern2:-}"
-    HD_MASK_MODE="${WeightedMaskMode:-}"
-  fi
-  HD_SOURCE_TRANSFORM=""
-  HD_SOURCE_STRING=""
-  HD_SOURCE_SHA256_HEX=""
-  HD_DIRECT_PRIV_HEX_SOURCE=""
-  if [ "$HdSrcLabel" = "STRING_SHA256" ]; then
-    HD_SOURCE_TRANSFORM="string | sha256 | binary | words"
-    HD_SOURCE_STRING="$HdSrcDisplay"
-    HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
-    # Direct single-key output should always use the full 256-bit SHA256 hash,
-    # even when the HD/BIP39 side is creating only 12 words from the first 128 bits.
-    HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
-  fi
+    if [ "$HdSrcLabel" = "BIBLE_VERSE_SHA256" ]; then
+      HD_SOURCE_TRANSFORM="bible verse | sha256 | binary | words"
+      HD_SOURCE_STRING="$HdSrcDisplay"
+      HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
+      HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
+    fi
 
-  if [ "$HdSrcLabel" = "BIBLE_VERSE_SHA256" ]; then
-    HD_SOURCE_TRANSFORM="bible verse | sha256 | binary | words"
-    HD_SOURCE_STRING="$HdSrcDisplay"
-    HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
-    # Direct single-key output uses the full 256-bit verse SHA256 hash,
-    # independent of the 12/24 word BIP39 entropy length.
-    HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
-  fi
+    HD_SUPPRESS_STATUS_SCREEN="yes"
+    if [ "$ThisWalletMode" = "last" ]; then
+      hd_mnemonic_wallet "$HdMnemonic" "direct" "last"
+    elif [ "$ThisWalletMode" = "defaults" ]; then
+      hd_mnemonic_wallet "$HdMnemonic" "direct" "defaults"
+    else
+      HD_SAVE_LAST_INPUT_BITS="yes"
+      hd_mnemonic_wallet "$HdMnemonic" "direct"
+      HD_SAVE_LAST_INPUT_BITS=""
+    fi
+    HD_SUPPRESS_STATUS_SCREEN=""
+  }
 
-  if [ "${HdRunMode,,}" = "last" ] || [ "${HdRunMode,,}" = "rerun_source" ]; then
-    hd_mnemonic_wallet "$HdMnemonic" "direct" "last"
-  elif [ "${HdRunMode,,}" = "defaults" ]; then
-    hd_mnemonic_wallet "$HdMnemonic" "direct" "defaults"
+  if [ "$HdWordCount" = "b" ]; then
+    # Generate both reports from the same source.
+    # First run asks wallet questions on the 12-word report, then reuses them for 24-word.
+    # Rerun/auto/default modes reuse saved/default wallet settings for both reports.
+    local BothFirstWalletMode
+    case "${HdRunMode,,}" in
+      defaults)
+        BothFirstWalletMode="defaults"
+        ;;
+      *)
+        # Settings were already collected or loaded before report generation.
+        BothFirstWalletMode="last"
+        ;;
+    esac
+
+    HD_BOTH_COLLECT="yes"
+    HD_BOTH_REPORT=""
+    HD_BOTH_QR_LINES=""
+    HD_BOTH_TOTAL_START_NS=$(date +%s%N)
+
+    HD_BOTH_LABEL="12-WORD BIP39 REPORT"
+    HD_BOTH_FINAL=""
+    HD_SKIP_AFTER_MENU="yes"
+    # Direct single-key output is the same for the combined source.
+    # Skip it on 12-word so it appears once under 24-word, closer to the bottom.
+    HD_SKIP_DIRECT_SINGLEKEY="yes"
+    generate_one_hd_word_report "12" "$BothFirstWalletMode" || return 1
+    HD_SKIP_DIRECT_SINGLEKEY=""
+
+    HD_BOTH_LABEL="24-WORD BIP39 REPORT"
+    HD_BOTH_FINAL="yes"
+    HD_SKIP_AFTER_MENU=""
+    if [ "$BothFirstWalletMode" = "ask" ]; then
+      generate_one_hd_word_report "24" "last" || return 1
+    else
+      generate_one_hd_word_report "24" "$BothFirstWalletMode" || return 1
+    fi
+
+    HD_BOTH_COLLECT=""
+    HD_BOTH_FINAL=""
+    HD_BOTH_LABEL=""
+    HD_BOTH_REPORT=""
+    HD_BOTH_QR_LINES=""
+    unset HD_BOTH_TOTAL_START_NS
   else
-    HD_SAVE_LAST_INPUT_BITS="yes"
-    hd_mnemonic_wallet "$HdMnemonic" "direct"
-    HD_SAVE_LAST_INPUT_BITS=""
+    if [ "${HdRunMode,,}" = "defaults" ]; then
+      generate_one_hd_word_report "$HdWordCount" "defaults" || return 1
+    else
+      generate_one_hd_word_report "$HdWordCount" "last" || return 1
+    fi
   fi
 
   unset HD_ORIGIN_DATA
@@ -954,6 +1009,16 @@ PYEOF
   unset HD_SOURCE_STRING
   unset HD_SOURCE_SHA256_HEX
   unset HD_DIRECT_PRIV_HEX_SOURCE
+  unset HD_BOTH_COLLECT
+  unset HD_BOTH_FINAL
+  unset HD_BOTH_LABEL
+  unset HD_BOTH_REPORT
+  unset HD_BOTH_QR_LINES
+  unset HD_BOTH_TOTAL_START_NS
+  unset HD_SKIP_AFTER_MENU
+  unset HD_SKIP_DIRECT_SINGLEKEY
+  unset RabbitHoleInput
+  unset RabbitHoleNextInput
 }
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1148,10 +1213,139 @@ bip39_gui_mnemonic_entry() {
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
 # True BIP39/BIP32 HD wallet inspector from 12 or 24 word mnemonic.
 # This matches the script style: Bash reads prompts, Python gets args and prints output.
+
+combine_12_24_summaries() {
+  local _tmp_report
+  _tmp_report=$(mktemp)
+  cat > "$_tmp_report"
+  python3 - "$_tmp_report" <<'PYEOF'
+import re
+import sys
+from pathlib import Path
+
+text = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+
+def split_combined(txt):
+    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD BIP39 REPORT)\n={20,}\n', txt))
+    if len(labels) < 2:
+        return None
+    reports = []
+    for i, m in enumerate(labels):
+        label = m.group(1)
+        start = m.end()
+        end = labels[i + 1].start() if i + 1 < len(labels) else len(txt)
+        reports.append((label, txt[start:end].strip()))
+    return reports
+
+def split_summary(body):
+    m = re.search(r'(?ms)^={20,}\nSUMMARY\n={20,}\n(?P<summary>.*)$', body)
+    if not m:
+        return body.rstrip(), []
+    before = body[:m.start()].rstrip()
+    raw_summary = m.group("summary").strip("\n")
+    lines = []
+    for line in raw_summary.splitlines():
+        s = line.rstrip()
+        if not s:
+            continue
+        if s.startswith("*Report Generate Time*") or s.startswith("*Total Report Generate Time*"):
+            continue
+        if "FUNDED ADDRESS FOUND" in s or "BALANCE ABOVE ZERO" in s:
+            continue
+        if "USED ADDRESS HISTORY" in s or "ADDRESS VOLUME ABOVE ZERO" in s:
+            continue
+        lines.append(s)
+    return before, lines
+
+def parse_summary(lines):
+    d = {}
+    for line in lines:
+        m = re.match(r'^\*(\d+)\s+(.+?)\*\s*(.*)$', line)
+        if m:
+            num, label, value = m.groups()
+            d[(num, label.strip())] = value.strip()
+    return d
+
+def get_val(d, num, prefix=None, exact=None):
+    for (n, label), value in d.items():
+        if n != num:
+            continue
+        if exact is not None and label == exact:
+            return value
+        if prefix is not None and label.startswith(prefix):
+            return value
+    return ""
+
+def fmt(label, value, width=30):
+    return f"{label:<{width}} {value}"
+
+reports = split_combined(text)
+if not reports:
+    print(text, end="")
+    raise SystemExit
+
+clean_reports = []
+parsed = {}
+
+for label, body in reports:
+    clean, summary_lines = split_summary(body)
+    clean_reports.append((label, clean))
+    parsed[label] = parse_summary(summary_lines)
+
+d12 = parsed.get("12-WORD BIP39 REPORT", {})
+d24 = parsed.get("24-WORD BIP39 REPORT", {})
+
+source = get_val(d24, "01", prefix="Source") or get_val(d12, "01", prefix="Source")
+sha_source = get_val(d24, "02", prefix="SHA256") or get_val(d12, "02", prefix="SHA256")
+passphrase = get_val(d24, "09", exact="Passphrase Used") or get_val(d12, "09", exact="Passphrase Used")
+
+combined = []
+combined.append("===================================================================================================")
+combined.append("== Summary Combined ===============================================================================")
+combined.append(fmt("*01 (**) Source*", source))
+combined.append(fmt("*02 (**) SHA256 (Source)*", sha_source))
+
+for num, prefix, label in [
+    ("03", "Binary", "Binary"),
+    ("04", "SHA256", "SHA256"),
+    ("05", "Checksum Bits", "Checksum Bits"),
+    ("06", "Binary + Checksum", "Binary + Checksum"),
+    ("07", "Entropy Hex Used", "Entropy Hex Used"),
+    ("08", "Mnemonic", "Mnemonic"),
+]:
+    combined.append(fmt(f"*{num} (12) {label}*", get_val(d12, num, prefix=prefix)))
+    combined.append(fmt(f"*{num} (24) {label}*", get_val(d24, num, prefix=prefix)))
+
+combined.append(fmt("*09 (**) Passphrase Used*", passphrase))
+
+for num, prefix, label in [
+    ("10", "BIP39 Seed 512 bit", "BIP39 Seed 512 bit"),
+    ("11", "BIP32 Master PrvHex", "BIP32 Master PrvHex"),
+    ("12", "Master Fingerprint", "Master Fingerprint"),
+]:
+    combined.append(fmt(f"*{num} (12) {label}*", get_val(d12, num, prefix=prefix)))
+    combined.append(fmt(f"*{num} (24) {label}*", get_val(d24, num, prefix=prefix)))
+
+out = []
+for label, clean in clean_reports:
+    out.append("=" * 96)
+    out.append(label)
+    out.append("=" * 96)
+    out.append(clean.rstrip())
+
+out.append("\n".join(combined))
+print("\n".join(out).rstrip())
+PYEOF
+  rm -f "$_tmp_report"
+}
+
+
 hd_mnemonic_wallet() {
-  clear
-  echo '==== TRUE BIP39 / BIP32 HD WALLET INSPECTOR ===='
-  echo
+  if [ "${HD_SUPPRESS_STATUS_SCREEN:-}" != "yes" ]; then
+    clear
+    echo '==== TRUE BIP39 / BIP32 HD WALLET INSPECTOR ===='
+    echo
+  fi
 
   if [ -n "$1" ]; then
     if [ "${2,,}" = "direct" ]; then
@@ -1194,14 +1388,18 @@ hd_mnemonic_wallet() {
   fi
 
   if [ "${3,,}" = "last" ]; then
-    echo
-    echo -e "${TFGre}${TBold}Using last saved HD settings: passphrase setting, address type, and address count.${TOff}"
+    if [ "${HD_SUPPRESS_STATUS_SCREEN:-}" != "yes" ]; then
+      echo
+      echo -e "${TFGre}${TBold}Using last saved HD settings: passphrase setting, address type, and address count.${TOff}"
+    fi
     hd_passphrase="${HD_LAST_PASSPHRASE:-}"
     hd_choice="${HD_LAST_CHOICE:-a}"
     hd_count="${HD_LAST_COUNT:-1}"
   elif [ "${3,,}" = "defaults" ]; then
-    echo
-    echo -e "${TFGre}${TBold}Using HD defaults: no passphrase, all address types, 1 receive address per type.${TOff}"
+    if [ "${HD_SUPPRESS_STATUS_SCREEN:-}" != "yes" ]; then
+      echo
+      echo -e "${TFGre}${TBold}Using HD defaults: no passphrase, all address types, 1 receive address per type.${TOff}"
+    fi
     hd_passphrase=""
     hd_choice="a"
     hd_count="1"
@@ -1268,6 +1466,7 @@ SOURCE_TRANSFORM = sys.argv[19] if len(sys.argv) > 19 else ""
 SOURCE_STRING = sys.argv[20] if len(sys.argv) > 20 else ""
 SOURCE_SHA256_HEX = sys.argv[21] if len(sys.argv) > 21 else ""
 DIRECT_PRIV_HEX_SOURCE = sys.argv[22] if len(sys.argv) > 22 else ""
+SKIP_DIRECT_SINGLEKEY = (sys.argv[23].strip().lower() == "yes") if len(sys.argv) > 23 else False
 
 CURVE_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 P = 2**256 - 2**32 - 977
@@ -1563,7 +1762,7 @@ def summary_field(num, label, value):
 def add_summary_field(num, label, value):
     summary_lines.extend(summary_field(num, label, value))
 
-if SOURCE_TYPE in ("STRING_SHA256", "BIBLE_VERSE_SHA256") and SOURCE_STRING:
+if SOURCE_TYPE in ("STRING_SHA256", "BIBLE_VERSE_SHA256", "RABBIT_HOLE_SHA256") and SOURCE_STRING:
     # String and Bible verse modes get a very explicit pipe view:
     # source text -> sha256 -> binary -> checksum -> words -> seed -> master.
     checksum_hash_only = HASH_FOR_LAST_WORD
@@ -1575,7 +1774,7 @@ if SOURCE_TYPE in ("STRING_SHA256", "BIBLE_VERSE_SHA256") and SOURCE_STRING:
 
     entropy_plus_checksum = BINARY_USED + checksum_bits_only if BINARY_USED and checksum_bits_only else ""
 
-    source_name = "Bible Verse" if SOURCE_TYPE == "BIBLE_VERSE_SHA256" else "string"
+    source_name = "Bible Verse" if SOURCE_TYPE == "BIBLE_VERSE_SHA256" else ("Rabbit Hole" if SOURCE_TYPE == "RABBIT_HOLE_SHA256" else "string")
     add_summary_field(1, f"Source ({source_name})", SOURCE_STRING)
     add_summary_field(2, f"SHA256 ({source_name})", SOURCE_SHA256_HEX or ENTROPY_HEX_USED)
     if BINARY_USED:
@@ -1690,8 +1889,9 @@ for purp in selected:
 
 # Direct single-key output from the same entropy.
 # This replaces the old separate Non-HD workflow inside the universal HD report.
+# In combined 12/24 mode, this is printed only once because the direct key is the same.
 direct_priv_source_hex = DIRECT_PRIV_HEX_SOURCE or ENTROPY_HEX_USED
-if direct_priv_source_hex:
+if (not SKIP_DIRECT_SINGLEKEY) and direct_priv_source_hex:
     try:
         direct_priv_source_hex = "".join(ch for ch in direct_priv_source_hex.lower() if ch in "0123456789abcdef")
         if len(direct_priv_source_hex) < 64:
@@ -1720,8 +1920,8 @@ if direct_priv_source_hex:
                 pass
 
             add("=" * 96)
-            add("*Account Type*             Direct Single-Key P2PKH")
-            add("*Account Path*             source -> 256-bit direct private key -> P2PKH address")
+            add("*Account Type*             Direct P2PKH From sha256")
+            add("*Account Path*             source/sha256 -> 256-bit direct private key -> P2PKH address")
             if DIRECT_PRIV_HEX_SOURCE:
                 add("*Direct PrvHex Source*     full 256-bit source hash, not BIP39-truncated entropy")
             else:
@@ -1747,7 +1947,7 @@ if direct_priv_source_hex:
     except Exception as e:
         add("")
         add("=" * 96)
-        add(f"*Account Type*             Direct Single-Key P2PKH")
+        add(f"*Account Type*             Direct P2PKH From sha256")
         add(f"*Account Path*             SKIPPED: {e}")
         add("")
 
@@ -1762,11 +1962,6 @@ if FOUND_FUNDED:
     add("")
     add("⭐️⭐️⭐️ FUNDED ADDRESS FOUND ⭐️⭐️⭐️")
     add("⭐️⭐️⭐️ BALANCE ABOVE ZERO DETECTED ⭐️⭐️⭐️")
-
-if FOUND_VOLUME:
-    add("")
-    add("⚠️ USED ADDRESS HISTORY DETECTED ⚠️")
-    add("⚠️ ADDRESS VOLUME ABOVE ZERO DETECTED ⚠️")
 
 add("")
 
@@ -1785,7 +1980,7 @@ PYEOF
 
   local hd_tmp hd_report hd_qr_lines
   hd_tmp=$(mktemp)
-  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" > "$hd_tmp"
+  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" "${HD_SKIP_DIRECT_SINGLEKEY:-}" > "$hd_tmp"
   if [ $? -ne 0 ]; then
     cat "$hd_tmp"
     rm -f "$hd_tmp"
@@ -1810,13 +2005,47 @@ PYEOF
   HD_REPORT_MS=$(((HD_REPORT_ELAPSED_NS / 1000000) % 1000))
   HD_REPORT_TIME_LINE="*Report Generate Time*    ${HD_REPORT_SECONDS}.$(printf '%03d' "$HD_REPORT_MS") seconds"
 
-  hd_report="${hd_report}
+  if [ "${HD_BOTH_COLLECT:-}" != "yes" ]; then
+    hd_report="${hd_report}
 
 ${HD_REPORT_TIME_LINE}"
+  fi
+
+  if [ "${HD_BOTH_COLLECT:-}" = "yes" ]; then
+    local HD_BOTH_SECTION_TITLE HD_BOTH_PREFIXED_QR
+    HD_BOTH_SECTION_TITLE="${HD_BOTH_LABEL:-HD REPORT}"
+    HD_BOTH_PREFIXED_QR=$(printf '%s\n' "$hd_qr_lines" | awk -F'|' -v p="$HD_BOTH_SECTION_TITLE" 'BEGIN{OFS="|"} /^__EJR_QR__\|/ {$2=p " " $2; print; next} {print}')
+
+    HD_BOTH_REPORT="${HD_BOTH_REPORT}
+
+================================================================================================
+${HD_BOTH_SECTION_TITLE}
+================================================================================================
+${hd_report}"
+    HD_BOTH_QR_LINES="${HD_BOTH_QR_LINES}
+${HD_BOTH_PREFIXED_QR}"
+
+    if [ "${HD_BOTH_FINAL:-}" = "yes" ]; then
+      local HD_BOTH_TOTAL_END_NS HD_BOTH_TOTAL_ELAPSED_NS HD_BOTH_TOTAL_SECONDS HD_BOTH_TOTAL_MS
+      HD_BOTH_TOTAL_END_NS=$(date +%s%N)
+      HD_BOTH_TOTAL_ELAPSED_NS=$((HD_BOTH_TOTAL_END_NS - ${HD_BOTH_TOTAL_START_NS:-$HD_REPORT_START_NS}))
+      HD_BOTH_TOTAL_SECONDS=$((HD_BOTH_TOTAL_ELAPSED_NS / 1000000000))
+      HD_BOTH_TOTAL_MS=$(((HD_BOTH_TOTAL_ELAPSED_NS / 1000000) % 1000))
+      HD_REPORT_TIME_LINE="*Total Report Generate Time* ${HD_BOTH_TOTAL_SECONDS}.$(printf '%03d' "$HD_BOTH_TOTAL_MS") seconds"
+
+      hd_report=$(printf '%s\n' "$HD_BOTH_REPORT" | combine_12_24_summaries)
+      hd_report="${hd_report}
+
+${HD_REPORT_TIME_LINE}"
+      hd_qr_lines=$(printf '%s\n' "$HD_BOTH_QR_LINES" | grep '^__EJR_QR__|')
+      HD_LAST_REPORT_HAS_HIT="no"
+      if printf '%s\n' "$hd_report" | grep -q '⭐️⭐️⭐️\|⚠️'; then
+        HD_LAST_REPORT_HAS_HIT="yes"
+      fi
+    fi
+  fi
 
   clear
-  echo
-  echo -e "${TInvert}${TBold}${TFYel}${HD_REPORT_TIME_LINE}${TOff}"
   echo
   echo '=============== QR CODES =================='
   while IFS='|' read -r tag label value; do
@@ -1872,6 +2101,66 @@ ${HD_REPORT_TIME_LINE}"
         ;;
     esac
   done
+
+  # End-of-report hit reminder so hits in either 12-word or 24-word combined reports are not missed.
+  HD_HIT_REMINDER_LINES=$(printf '%s\n' "$hd_report" | awk '
+    BEGIN { section="HD REPORT" }
+    /^12-WORD BIP39 REPORT$/ { section="12-WORD BIP39 REPORT"; next }
+    /^24-WORD BIP39 REPORT$/ { section="24-WORD BIP39 REPORT"; next }
+    /\*Account Type\*/ {
+      acct=$0
+      sub(/^\*Account Type\*[[:space:]]*/, "", acct)
+      next
+    }
+    /\*Address\*/ {
+      addr=$0
+      sub(/^\*Address\*[[:space:]]*/, "", addr)
+      next
+    }
+    /\*Balance\*/ && $0 !~ /LOOKUP_FAILED/ {
+      val=$(NF-1) + 0
+      if (val > 0) {
+        key=acct "|BALANCE|" addr "|" $0
+        if (!seen[key]++) printf "%s | %s | BALANCE | %s | %s\n", section, acct, $0, addr
+      }
+      next
+    }
+    /\*Volume\*/ && $0 !~ /LOOKUP_FAILED/ {
+      val=$(NF-1) + 0
+      if (val > 0) {
+        key=acct "|VOLUME|" addr "|" $0
+        if (!seen[key]++) printf "%s | %s | VOLUME | %s | %s\n", section, acct, $0, addr
+      }
+      next
+    }
+  ')
+
+  if [ -n "$HD_HIT_REMINDER_LINES" ]; then
+    echo
+    echo -e "${TBlink}${TBold}${TFYel}!!!${TOff} ${TInvert}${TBold}${TFYel}BALANCE / VOLUME HIT FOUND IN THIS REPORT, CHECK BEFORE LEAVING MENU${TOff} ${TBlink}${TBold}${TFYel}!!!${TOff}"
+    echo
+    while IFS= read -r HitLine; do
+      [ -z "$HitLine" ] && continue
+      case "$HitLine" in
+        *"| BALANCE |"*)
+          echo -e "${TBlink}${TBold}${TFGre}💰${TOff} ${TBold}${TFGre}${HitLine}${TOff}"
+          ;;
+        *"| VOLUME |"*)
+          echo -e "${TBlink}${TBold}${TFYel}📈${TOff} ${TBold}${TFYel}${HitLine}${TOff}"
+          ;;
+        *)
+          echo -e "${TBlink}${TBold}${TFYel}!${TOff} ${TBold}${TFYel}${HitLine}${TOff}"
+          ;;
+      esac
+    done <<< "$HD_HIT_REMINDER_LINES"
+    echo
+  fi
+
+
+  if [ "${HD_SKIP_AFTER_MENU:-}" = "yes" ]; then
+    rm -f "$hd_tmp"
+    return 0
+  fi
 
   if [ "${HD_AUTO_RERUN_MODE:-}" = "yes" ]; then
     # In auto-rerun mode, keep running quietly unless:
@@ -1949,6 +2238,13 @@ ${HD_REPORT_TIME_LINE}"
           echo
           echo "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************"
           echo "$hd_report"
+          if [ -n "${HD_HIT_REMINDER_LINES:-}" ]; then
+            echo
+            echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+            echo "!!! BALANCE / VOLUME HIT FOUND IN THIS REPORT !!!"
+            echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+            printf '%s\n' "$HD_HIT_REMINDER_LINES"
+          fi
           echo "*************************************************************************************************************************************************************************"
         } >> "$logF1"
 
@@ -1990,6 +2286,7 @@ ${HD_REPORT_TIME_LINE}"
 import base64
 import html
 import io
+import re
 import sys
 from pathlib import Path
 
@@ -1999,7 +2296,6 @@ out = Path(sys.argv[3])
 
 report_text = report_src.read_text(encoding="utf-8", errors="replace")
 qr_text = qr_src.read_text(encoding="utf-8", errors="replace")
-lines = report_text.splitlines()
 
 qr_items = []
 for raw in qr_text.splitlines():
@@ -2023,8 +2319,31 @@ def make_qr_data_uri(value):
     except Exception:
         return ""
 
-sections = []
-current = []
+def split_reports(text):
+    """
+    Combined mode looks like:
+    =====
+    12-WORD BIP39 REPORT
+    =====
+    <report body>
+    =====
+    24-WORD BIP39 REPORT
+    =====
+    <report body>
+
+    Return [(label, body), ...]. If not combined, return one full report.
+    """
+    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD BIP39 REPORT)\n={20,}\n', text))
+    if not labels:
+        return [("HD REPORT", text.strip())]
+
+    reports = []
+    for i, m in enumerate(labels):
+        label = m.group(1)
+        body_start = m.end()
+        body_end = labels[i + 1].start() if i + 1 < len(labels) else len(text)
+        reports.append((label, text[body_start:body_end].strip()))
+    return reports
 
 def title_from(block, fallback):
     for line in block:
@@ -2037,96 +2356,46 @@ def title_from(block, fallback):
             return "SUMMARY"
         if "FUNDED ADDRESS FOUND" in s:
             return "FUNDED ADDRESS FOUND"
-        if "USED ADDRESS HISTORY DETECTED" in s:
-            return "USED ADDRESS HISTORY DETECTED"
     for line in block:
         s = line.strip()
         if s and not set(s) <= {"="}:
             return s[:90]
     return fallback
 
-for line in lines:
-    if line.startswith("=" * 20):
-        if current:
-            sections.append((title_from(current, "Section {}".format(len(sections)+1)), "\n".join(current).strip()))
-            current = []
-        current.append(line)
-    else:
-        current.append(line)
+def parse_sections(body):
+    lines = body.splitlines()
+    sections = []
+    current = []
 
-if current:
-    sections.append((title_from(current, "Section {}".format(len(sections)+1)), "\n".join(current).strip()))
-
-merged = []
-i = 0
-while i < len(sections):
-    title, body = sections[i]
-    if title == "SUMMARY" and i + 1 < len(sections):
-        next_title, next_body = sections[i + 1]
-        merged.append(("SUMMARY", (body + "\n" + next_body).strip()))
-        i += 2
-    else:
-        merged.append((title, body))
-        i += 1
-sections = merged
-
-def qrs_for_section(title, body):
-    title_l = title.lower()
-    body_l = body.lower()
-    out_items = []
-
-    for label, value in qr_items:
-        lab_l = label.lower()
-
-        if title == "SUMMARY":
-            # Keep-list for SUMMARY QR codes: mnemonic only.
-            if lab_l == "mnemonic":
-                out_items.append((label, value))
-            continue
-
-        if "direct single-key" in title_l or "direct single-key" in body_l:
-            if lab_l.startswith("direct"):
-                out_items.append((label, value))
-            continue
-
-        if title_l and (lab_l.startswith(title_l) or title_l in lab_l):
-            out_items.append((label, value))
-            continue
-
-        if value and value.lower() in body_l:
-            out_items.append((label, value))
-
-    seen = set()
-    deduped = []
-    for label, value in out_items:
-        key = (label, value)
-        if key not in seen:
-            seen.add(key)
-            deduped.append((label, value))
-    return deduped
-
-def render_qrs(items):
-    if not items:
-        return ""
-    chunks = ['<div class="qrgrid">']
-    for label, value in items:
-        uri = make_qr_data_uri(value)
-        if uri:
-            qr_html = '<img src="{}" alt="QR for {}">'.format(uri, html.escape(label))
+    for line in lines:
+        if line.startswith("=" * 20):
+            if current:
+                sections.append((title_from(current, "Section {}".format(len(sections) + 1)), "\n".join(current).strip()))
+                current = []
+            current.append(line)
         else:
-            qr_html = '<div class="qrmissing">qrcode module missing</div>'
-        chunks.append('<div class="qrcard">\n  <div class="qrlabel">{}</div>\n  {}\n  <details class="qrvalue"><summary>show value</summary><code>{}</code></details>\n</div>'.format(
-            html.escape(label),
-            qr_html,
-            html.escape(value),
-        ))
-    chunks.append("</div>")
-    return "\n".join(chunks)
+            current.append(line)
+
+    if current:
+        sections.append((title_from(current, "Section {}".format(len(sections) + 1)), "\n".join(current).strip()))
+
+    # Merge tiny SUMMARY header section with the TRUE BIP39 summary body following it.
+    merged = []
+    i = 0
+    while i < len(sections):
+        title, sec_body = sections[i]
+        if title == "SUMMARY" and i + 1 < len(sections):
+            next_title, next_body = sections[i + 1]
+            merged.append(("SUMMARY", (sec_body + "\n" + next_body).strip()))
+            i += 2
+        else:
+            merged.append((title, sec_body))
+            i += 1
+
+    return merged
 
 def numeric_value_from_report_line(s):
     parts = s.split()
-    # Normal report lines usually end with: value BTC
-    # Example: *Balance* 0.00100000 BTC
     for token in reversed(parts):
         clean = token.replace(",", "").strip()
         if clean.upper() == "BTC":
@@ -2169,21 +2438,123 @@ def render_report_body(body):
         out_lines.append(safe)
     return "\n".join(out_lines)
 
-cards = []
-for idx, (title, body) in enumerate(sections, start=1):
-    # Start with all sections collapsed.
-    open_attr = ""
-    qrs_html = render_qrs(qrs_for_section(title, body))
+def clean_combined_qr_label(label):
+    # Strip combined report prefixes from QR labels shown in shared/direct sections.
+    return re.sub(r'^(12|24)-WORD BIP39 REPORT\s+', '', label, flags=re.I).strip()
+
+def qrs_for_section(report_label, title, body):
+    title_l = title.lower()
+    body_l = body.lower()
+    report_l = report_label.lower()
+    out_items = []
+
+    for label, value in qr_items:
+        raw_lab_l = label.lower()
+
+        # Summary and Summary Combined are shared/contextual, so include both
+        # 12-word and 24-word mnemonic QRs instead of filtering by report column.
+        if title_l in ("summary", "summary combined"):
+            if raw_lab_l == "mnemonic" or raw_lab_l.endswith(" mnemonic"):
+                out_items.append((label, value))
+            continue
+
+        # In combined mode terminal QR labels are prefixed, e.g.
+        # "12-WORD BIP39 REPORT Native SegWit [0] URL".
+        if report_l in ("12-word bip39 report", "24-word bip39 report"):
+            if not raw_lab_l.startswith(report_l.lower() + " "):
+                continue
+            lab_l = raw_lab_l[len(report_l) + 1:]
+        else:
+            lab_l = raw_lab_l
+
+        if "direct single-key" in title_l or "direct single-key" in body_l or "direct p2pkh" in title_l or "direct p2pkh" in body_l:
+            if lab_l.startswith("direct"):
+                out_items.append((clean_combined_qr_label(label), value))
+            continue
+
+        if title_l and (lab_l.startswith(title_l) or title_l in lab_l):
+            out_items.append((label, value))
+            continue
+
+        if value and value.lower() in body_l:
+            out_items.append((label, value))
+
+    seen = set()
+    deduped = []
+    for label, value in out_items:
+        key = (label, value)
+        if key not in seen:
+            seen.add(key)
+            deduped.append((label, value))
+    return deduped
+
+def render_qrs(items):
+    if not items:
+        return ""
+    chunks = ['<div class="qrgrid">']
+    for label, value in items:
+        uri = make_qr_data_uri(value)
+        if uri:
+            qr_html = '<img src="{}" alt="QR for {}">'.format(uri, html.escape(label))
+        else:
+            qr_html = '<div class="qrmissing">qrcode module missing</div>'
+        chunks.append('<div class="qrcard">\n  <div class="qrlabel">{}</div>\n  {}\n  <details class="qrvalue"><summary>show value</summary><code>{}</code></details>\n</div>'.format(
+            html.escape(label),
+            qr_html,
+            html.escape(value),
+        ))
+    chunks.append("</div>")
+    return "\n".join(chunks)
+
+def render_section(report_label, idx, title, body):
+    qrs_html = render_qrs(qrs_for_section(report_label, title, body))
     badges = section_hit_badges(body)
     body_html = render_report_body(body)
-    cards.append('<details class="card"{}>\n  <summary><span>{} {}</span><small>section {}</small></summary>\n  <pre>{}</pre>\n  {}\n</details>'.format(
-        open_attr,
+    return '<details class="card">\n  <summary><span>{} {}</span><small>section {}</small></summary>\n  <pre>{}</pre>\n  {}\n</details>'.format(
         html.escape(title),
         badges,
         idx,
         body_html,
         qrs_html,
+    )
+
+reports = split_reports(report_text)
+
+columns = []
+wide_sections = []
+for report_label, report_body in reports:
+    sections = parse_sections(report_body)
+    normal_sections = []
+
+    for title, body in sections:
+        title_l = title.lower()
+        body_l = body.lower()
+        # Direct output and Summary Combined are shared/contextual,
+        # so both span the full width below the aligned 12/24 columns.
+        if "direct p2pkh" in title_l or "direct p2pkh" in body_l or "direct single-key" in title_l or "direct single-key" in body_l:
+            wide_sections.append((report_label, title, body))
+        elif title_l == "summary" or "summary combined" in title_l or "summary combined" in body_l:
+            wide_sections.append((report_label, "Summary Combined", body))
+        else:
+            normal_sections.append((title, body))
+
+    section_html = []
+    for idx, (title, body) in enumerate(normal_sections, start=1):
+        section_html.append(render_section(report_label, idx, title, body))
+    columns.append('<section class="report-column">\n  <h2>{}</h2>\n  {}\n</section>'.format(
+        html.escape(report_label),
+        "\n".join(section_html),
     ))
+
+layout_class = "report-grid two-col" if len(columns) == 2 else "report-grid single-col"
+columns_html = '<div class="{}">\n{}\n</div>'.format(layout_class, "\n".join(columns))
+
+wide_html = ""
+if wide_sections:
+    wide_cards = []
+    for idx, (report_label, title, body) in enumerate(wide_sections, start=1):
+        wide_cards.append(render_section(report_label, idx, title, body))
+    wide_html = '<section class="wide-report-section">\n  {}\n</section>'.format("\n".join(wide_cards))
 
 page_template = """<!doctype html>
 <html lang="en">
@@ -2207,8 +2578,14 @@ header {{
   position:sticky; top:0; z-index:10; padding:1rem; border-bottom:1px solid var(--line);
   background:rgba(13,17,23,.94); backdrop-filter:blur(10px);
 }}
-main {{ width:min(1180px,calc(100% - 2rem)); margin:0 auto; padding:1.5rem 0 4rem; }}
+main {{ width:min(1800px,calc(100% - 2rem)); margin:0 auto; padding:1.5rem 0 4rem; }}
 h1 {{ margin:.2rem 0 .4rem; font-size:clamp(1.6rem,4vw,3rem); }}
+h2 {{
+  position:sticky; top:116px; z-index:4;
+  margin:0 0 1rem; padding:.75rem 1rem; border:1px solid var(--line);
+  border-radius:16px; background:rgba(21,27,35,.96); color:var(--cyan);
+  box-shadow:0 10px 30px rgba(0,0,0,.18);
+}}
 p {{ color:var(--muted); }}
 .toolbar {{ display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.8rem; }}
 button {{
@@ -2216,6 +2593,21 @@ button {{
   padding:.55rem .8rem; border-radius:999px; cursor:pointer;
 }}
 button:hover {{ border-color:var(--cyan); color:var(--cyan); }}
+.report-grid {{
+  display:grid;
+  gap:1rem;
+  align-items:start;
+}}
+.report-grid.two-col {{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }}
+.report-grid.single-col {{ grid-template-columns:minmax(0,1fr); }}
+.report-column {{ min-width:0; }}
+.wide-report-section {{
+  margin-top:1rem;
+}}
+.wide-report-section .card {{
+  grid-column:1 / -1;
+  margin-top:1rem;
+}}
 .card {{
   margin:1rem 0; border:1px solid var(--line); border-radius:16px;
   background:linear-gradient(180deg,rgba(31,41,55,.84),rgba(21,27,35,.96));
@@ -2229,6 +2621,7 @@ summary small {{ color:var(--muted); font-weight:500; }}
 pre {{
   margin:0; padding:1rem; overflow:auto; border-top:1px solid var(--line);
   background:#0b1220; color:#d1e7ff; line-height:1.45;
+  white-space:pre;
 }}
 details[open] summary {{ border-bottom:1px solid var(--line); }}
 .find {{ width:min(480px,100%); padding:.58rem .75rem; border-radius:999px; border:1px solid var(--line); background:#0b1220; color:var(--text); }}
@@ -2264,7 +2657,7 @@ details[open] summary {{ border-bottom:1px solid var(--line); }}
   to {{ transform:scale(1.45); opacity:1; }}
 }}
 .qrgrid {{
-  display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:1rem;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1rem;
   padding:1rem; border-top:1px solid var(--line); background:rgba(11,18,32,.55);
 }}
 .qrcard {{
@@ -2275,13 +2668,17 @@ details[open] summary {{ border-bottom:1px solid var(--line); }}
 .qrvalue summary {{ padding:.55rem 0 0; color:var(--muted); border:0; font-weight:600; }}
 .qrvalue code {{ display:block; margin-top:.4rem; word-break:break-all; white-space:pre-wrap; color:#d1e7ff; }}
 .qrmissing {{ color:var(--muted); border:1px dashed var(--line); padding:1rem; border-radius:10px; text-align:center; }}
+@media (max-width:1100px) {{
+  .report-grid.two-col {{ grid-template-columns:1fr; }}
+  h2 {{ position:static; }}
+}}
 </style>
 </head>
 <body>
 <header>
   <main style="padding:0">
     <h1>e-btc Interactive HD Report</h1>
-    <p>Collapsible report sections with QR codes placed inside their related sections. All sections start collapsed. Flashing 💰 means balance found, flashing 📈 means volume/history found. Positive balance/volume lines are highlighted. Private material may be visible. Treat this file like a secret.</p>
+    <p>Combined 12-word and 24-word reports are split side by side when both are present. Direct output and the combined summary span the full width at the bottom. All sections start collapsed. Flashing 💰 means balance found, flashing 📈 means volume/history found.</p>
     <div class="toolbar">
       <button onclick="document.querySelectorAll('details.card').forEach(d=>d.open=true)">Expand all</button>
       <button onclick="document.querySelectorAll('details.card').forEach(d=>d.open=false)">Collapse all</button>
@@ -2290,7 +2687,8 @@ details[open] summary {{ border-bottom:1px solid var(--line); }}
   </main>
 </header>
 <main>
-{cards}
+{columns}
+{wide}
 </main>
 <script>
 function filterSections(q) {{
@@ -2307,7 +2705,7 @@ function filterSections(q) {{
 </body>
 </html>"""
 
-page = page_template.format(cards="\n".join(cards))
+page = page_template.format(columns=columns_html, wide=wide_html)
 out.write_text(page, encoding="utf-8")
 print(out)
 PYEOF
@@ -3327,25 +3725,25 @@ about_html_page() {
     <h2 id="main-menu">Main menu</h2>
     <div class="grid">
       <div class="card">
-        <h3>1, HD Wallet Tools</h3>
+        <h3>1, HD / Universal Wallet Tool</h3>
         <p>Works with real BIP39/BIP32 style HD wallets. This is where mnemonic phrases become account xpub/xprv values, derived addresses, WIFs, and private hex.</p>
         <span class="tag">BIP39</span><span class="tag">BIP32</span><span class="tag">xpub</span><span class="tag">xprv</span>
       </div>
 
       <div class="card">
-        <h3>Direct Single-Key Output</h3>
-        <p>The old Non-HD idea is now included inside HD reports as a direct P2PKH output from the same entropy. This lets one report show both the HD wallet tree and the direct single-key comparison.</p>
+        <h3>Direct P2PKH From sha256</h3>
+        <p>The old Non-HD idea is now included inside HD reports as a direct P2PKH output from the same source/sha256 material. In combined 12/24 output, this direct section appears once and spans the full width in the interactive report.</p>
         <span class="tag">private key</span><span class="tag">WIF</span><span class="tag">single address</span>
       </div>
 
       <div class="card">
-        <h3>3, Wordlist / BIP39 Tools</h3>
+        <h3>2, Wordlist / BIP39 Tools</h3>
         <p>Helpers for BIP39 wordlists, final-word checksum completion, and word list sorting experiments.</p>
         <span class="tag">wordlist</span><span class="tag">checksum</span><span class="tag">last word</span>
       </div>
 
       <div class="card">
-        <h3>4, Utility Tools</h3>
+        <h3>3, Utility Tools</h3>
         <p>Converters, clipboard helpers, hashing helpers, and general support tools used by the rest of the script.</p>
         <span class="tag">hex</span><span class="tag">binary</span><span class="tag">base58</span><span class="tag">sha256</span>
       </div>
@@ -3384,6 +3782,7 @@ about_html_page() {
       <div class="card"><h3>Decimal Input</h3><p>Converts a decimal number into binary bits, then uses those bits for BIP39 entropy.</p></div>
       <div class="card"><h3>WIF Input</h3><p>Decodes WIF private key data and uses the private key bytes as source material.</p></div>
       <div class="card"><h3>String Input</h3><p>Hashes the text with SHA256 first, then converts the hash bytes into binary bits for BIP39 words.</p></div>
+      <div class="card"><h3>Rabbit Hole</h3><p>Hashes the input with SHA256 like String Input. On rerun, the previous SHA256 becomes the next input string.</p></div>
       <div class="card"><h3>Year Offset Weak Seed</h3><p>A deliberate weak/predictable timestamp experiment for learning. The timestamp is converted as a signed number, not as UTF-8 text.</p></div>
       <div class="card"><h3>Shitty Randomness</h3><p>Uses /dev/urandom as a source, but applies your mask and weight to make a controlled biased-bit experiment.</p></div>
     </div>
@@ -3417,7 +3816,7 @@ about_html_page() {
     <h3>HD From Input Bits reference</h3>
     <table>
       <tr><th>Key</th><th>Source mode</th><th>How the source becomes BIP39 entropy</th></tr>
-      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses strong random entropy from the system. After output, <code>/</code> reruns once and <code>.</code> auto-reruns until hit/pause.</td></tr>
+      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses one 256-bit random source from the system. The 12-word report uses the first 128 bits and the 24-word report uses all 256 bits. After output, <code>/</code> reruns once and <code>.</code> auto-reruns until hit/pause.</td></tr>
       <tr><td><code>2</code></td><td>Hex Input</td><td>Converts hex characters to binary bits, then fits them to BIP39 entropy length. <code>/</code> asks for a new hex source while keeping wallet settings.</td></tr>
       <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly. <code>/</code> asks for new binary input while keeping wallet settings.</td></tr>
       <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits. <code>/</code> asks for a new decimal source while keeping wallet settings.</td></tr>
@@ -3425,6 +3824,7 @@ about_html_page() {
       <tr><td><code>6</code></td><td>String Input</td><td>Uses string → SHA256 → binary → BIP39 words. <code>/</code> asks for a new string while keeping wallet settings.</td></tr>
       <tr><td><code>7</code></td><td>Year Offset Weak Seed</td><td>Timestamp-based weak source experiment. The timestamp is treated as signed numeric bits, not UTF-8 digit text. <code>/</code> reruns the same offset/settings and <code>.</code> auto-reruns until hit/pause.</td></tr>
       <tr><td><code>8</code></td><td>Weighted Randomness</td><td>Uses weighted-mask random-bit experiments. After output, <code>/</code> reruns with saved mask/settings, <code>.</code> auto-reruns/pause-resumes, and <code>\</code> returns.</td></tr>
+      <tr><td><code>9</code> / <code>r</code></td><td>Rabbit Hole</td><td>Uses input → SHA256 → binary → BIP39 words. On <code>/</code> or <code>.</code>, the previous SHA256 becomes the next input string.</td></tr>
       <tr><td><code>v</code></td><td>Random Bible Verse</td><td>Uses a Bible verse, hashes it with SHA256, then converts that hash to BIP39 entropy. After output, <code>/</code> reruns once with a new random verse, <code>.</code> auto-reruns until hit/pause, and <code>\</code> returns.</td></tr>
       <tr><td><code>\</code></td><td>Back</td><td>Returns to HD Wallet Tools.</td></tr>
     </table>
@@ -3572,6 +3972,17 @@ binary
     ↓ fit to BIP39 entropy and add checksum
 words</code></pre>
 
+
+    <h3>Rabbit Hole source mode</h3>
+    <p>Rabbit Hole starts like String Input. The first run asks for any input, hashes it with SHA256, and uses that SHA256 as the source for both 12-word and 24-word reports.</p>
+    <pre><code>first run:
+input string -> SHA256 -> binary -> words
+
+rerun:
+previous SHA256 becomes next input string
+next input string -> SHA256 -> binary -> words</code></pre>
+    <p>This makes each <code>/</code> rerun or <code>.</code> auto-rerun walk one hash deeper while keeping the same wallet settings.</p>
+
     <h3>String input transform</h3>
     <p>When using String Input for HD wallet generation, the summary switches to a pipe-style view so the flow is easy to follow:</p>
     <pre><code>01 Source (string)
@@ -3673,6 +4084,41 @@ Balance/volume
 Report metadata
 Derived address WIF/PrvHex, except Direct WIF</code></pre>
 
+
+
+
+    <h3>No transient generation preview screens</h3>
+    <p>After inputs are collected, the script clears directly to the final report output. Intermediate source-to-mnemonic preview screens are suppressed so reruns do not flash extra screens for a moment.</p>
+
+    <h3>Single input phase before report generation</h3>
+    <p>Universal HD source tools collect the source input and the HD wallet output settings on the same screen before the script clears the terminal for report generation. Reruns reuse saved settings, so they do not ask for passphrase, address type, or address count again.</p>
+
+
+
+    <h3>Current combined report layout</h3>
+    <p>Universal HD source tools generate both 12-word and 24-word reports from the same source. In the terminal and interactive report, the direct P2PKH output appears once because it is shared. The interactive report keeps the 12-word and 24-word HD sections side by side, then places Direct P2PKH From sha256 and Summary Combined as full-width sections at the bottom.</p>
+    <pre><code>12-WORD BIP39 REPORT | 24-WORD BIP39 REPORT
+Direct P2PKH From sha256
+Summary Combined</code></pre>
+
+    <h3>Combined summary format</h3>
+    <p>When both 12-word and 24-word reports are generated, the separate SUMMARY blocks are merged into one <code>Summary Combined</code> block at the bottom. Shared source fields are marked <code>(**)</code>, and 12-word/24-word specific fields are marked <code>(12)</code> and <code>(24)</code>.</p>
+
+    <h3>Both 12-word and 24-word reports</h3>
+    <p>All universal HD source-input tools generate both BIP39 sizes automatically. The script no longer asks you to pick 12 or 24 words for those source tools.</p>
+    <pre><code>12-word report:
+uses 128 bits of BIP39 entropy
+
+24-word report:
+uses 256 bits of BIP39 entropy
+
+Wallet questions:
+asked once on the first report
+reused for the second report
+
+Final after-menu:
+save, URL open, QR output, and interactive HTML use the combined 12-word plus 24-word report. Interactive HTML displays 12-word on the left and 24-word on the right when both are present. The combined report shows one total generation time at the bottom. Direct single-key output is printed once because it is the same for the combined source</code></pre>
+
     <h3>Rerun behavior</h3>
     <p>The slash rerun option is available for HD source modes. For dynamic sources, it reuses the saved source settings and generates another source. For static sources, it asks for the source again but keeps the wallet settings such as word count, passphrase setting, address type, and address count.</p>
     <pre><code>Dynamic / rerun:
@@ -3695,7 +4141,7 @@ source -> entropy -> mnemonic -> BIP39 seed -> BIP32 master -> derived addresses
 
 Direct path:
 source -> 256-bit direct private key -> WIF/address</code></pre>
-    <p>For String Input and Bible Verse Input, the direct single-key output uses the full 256-bit SHA256 hash. This stays the same whether the HD/BIP39 side creates 12 words or 24 words.</p>
+    <p>For String Input and Bible Verse Input, the direct single-key output uses the full 256-bit SHA256 hash. This stays the same across the generated 12-word and 24-word reports.</p>
 
     <h3>HD wallet after-generation menu</h3>
     <p>After an HD wallet report prints, the script shows an after-generation menu similar to the non-HD wallet flow.</p>
@@ -4028,9 +4474,10 @@ ${TBCya}================  H D   F r o m   I n p u t   B i t s  =================
  3 ${TPipe}${TFavs} Binary Input                   ${TItalic}[binary -> bits -> BIP39]${TOff}
  4 ${TPipe}${TFavs} Decimal Input                  ${TItalic}[decimal -> bits -> BIP39]${TOff}
  5 ${TPipe}${TFavs} WIF Input                      ${TItalic}[WIF prv key bytes -> BIP39]${TOff}
- 6 ${TPipe}${TFavs} String Input                   ${TItalic}[UTF-8 bytes -> bits -> BIP39]${TOff}
+ 6 ${TPipe}${TFavs} String Input                   ${TItalic}[string -> sha256 -> bits -> BIP39]${TOff}
  7 ${TPipe}${TFavs} Year Offset Weak Seed          ${TItalic}[timestamp experiment -> BIP39, repeatable with / or . after output]${TOff}
  8 ${TPipe}${TFavs} Shitty Randomness              ${TItalic}[asks once, then / reruns or \ goes back]${TOff}
+ 9 ${TPipe}${TFavs} Rabbit Hole                    ${TItalic}[input -> sha256, / or . uses last sha256 as next input]${TOff}
  v ${TPipe}${TFavs} Random Bible Verse             ${TItalic}[verse -> sha256 -> bits -> BIP39, repeatable with / or . after output]${TOff}
  \\ ${TPipe} Back${TOff}"
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
@@ -4043,6 +4490,7 @@ case "$InKey" in
   '6') HdSrcChoice='6'; HdRunMode='ask'; jumpto mmah;;
   '7') HdSrcChoice='7'; HdRunMode='ask'; jumpto mmah;;
   '8') HdSrcChoice='8'; HdRunMode='ask'; jumpto mmah;;
+  '9'|'r') HdSrcChoice='9'; HdRunMode='ask'; jumpto mmah;;
   'v') HdSrcChoice='v'; HdRunMode='ask'; jumpto mmah;;
   '\') jumpto mmhd;;
   *) jumpto mmhdsrc;;
@@ -4173,8 +4621,8 @@ HdRunMode=""
 case "${HD_AFTER_ACTION:-}" in
   "rerun_once")
     HD_RERUN_SRC_CHOICE="$HdSrcChoice"
-    case "${HD_SOURCE_TYPE:-}" in
-      RANDOM|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+    case "${HdSrcChoice:-}:${HD_SOURCE_TYPE:-}" in
+      1:*|7:*|8:*|9:*|r:*|v:*|*:RANDOM|*:RABBIT_HOLE_SHA256|*:YEAR_OFFSET_WEAK_SEED|*:BIBLE_VERSE_SHA256|*:URANDOM_11BIT_PATTERN*)
         HdRunMode='last'
         ;;
       *)
@@ -4204,8 +4652,8 @@ case "${HD_AFTER_ACTION:-}" in
           ;;
         "rerun_once")
           HD_RERUN_SRC_CHOICE="$HdSrcChoice"
-          case "${HD_SOURCE_TYPE:-}" in
-            RANDOM|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+          case "${HdSrcChoice:-}:${HD_SOURCE_TYPE:-}" in
+            1:*|7:*|8:*|9:*|r:*|v:*|*:RANDOM|*:RABBIT_HOLE_SHA256|*:YEAR_OFFSET_WEAK_SEED|*:BIBLE_VERSE_SHA256|*:URANDOM_11BIT_PATTERN*)
               HdRunMode='last'
               ;;
             *)
