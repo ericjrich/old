@@ -12,6 +12,7 @@ Depending on the selected options, output may include:
 
 ```text
 Mnemonic words
+BIP39 passphrase
 BIP39 seed
 BIP32 master private key material
 Account xprv
@@ -123,7 +124,7 @@ v = Random Bible Verse
 \ = Back
 ```
 
-The universal source tools generate both BIP39 sizes automatically:
+Universal source tools generate both BIP39 sizes automatically:
 
 ```text
 12-word report = 128 bits of entropy
@@ -187,30 +188,49 @@ First run:
 
 ```text
 input string
+    ↓ optional starting iteration pre-hash loop
+RabbitHole Source
     ↓ SHA256
 binary source
     ↓
 12-word and 24-word reports
 ```
 
+The script asks:
+
+```text
+Enter Rabbit Hole input:
+Start at which Rabbit Hole iteration? [0]:
+```
+
+Iteration meaning:
+
+```text
+iteration 0 = original input
+iteration 1 = sha256(original input)
+iteration 2 = sha256(iteration 1 source)
+iteration 3 = sha256(iteration 2 source)
+...
+```
+
+Rabbit Hole output includes:
+
+```text
+RabbitHole Original  = the original input typed by the user
+RabbitHole Iteration = the current depth, starting at 0
+RabbitHole Source    = the actual source value hashed this run
+```
+
+Only `RabbitHole Source` is hashed for the run. Display labels such as `RabbitHole Iteration` are not included in the SHA256 input.
+
 Rerun:
 
 ```text
 previous SHA256
-    ↓ becomes next input string
+    ↓ becomes next RabbitHole Source
 SHA256 again
     ↓
 next reports
-```
-
-So it walks deeper like:
-
-```text
-input
-sha256(input)
-sha256(sha256(input))
-sha256(sha256(sha256(input)))
-...
 ```
 
 ### Year Offset Weak Seed
@@ -348,6 +368,18 @@ Menu mapping:
 0 = all
 ```
 
+## Passphrase behavior
+
+The BIP39 passphrase prompt uses visible input, not hidden password input.
+
+The summary shows the actual passphrase. If blank, it shows:
+
+```text
+n/a
+```
+
+This is intentional for lab/demo use, but screen recordings and screenshots can expose private material.
+
 ## Direct P2PKH From sha256
 
 The direct section appears once in combined 12/24 reports because it is shared by the source.
@@ -418,6 +450,8 @@ Example structure:
 ```text
 == Summary Combined ===============================================================================
 *01 (**) Source*
+*01 (**) RabbitHole Original*
+*01 (**) RabbitHole Iteration*
 *02 (**) SHA256 (Source)*
 *03 (12) Binary*
 *03 (24) Binary*
@@ -440,6 +474,8 @@ Example structure:
 *12 (24) Master Fingerprint*
 ```
 
+Rabbit Hole fields appear only for Rabbit Hole mode.
+
 ## Balance and volume
 
 The script checks mempool.space for address activity.
@@ -458,7 +494,17 @@ Volume > 0
 
 That means the address was used before but is currently empty.
 
-If balance or volume is found, the script shows a loud reminder near the after-generation menu so a hit in either the 12-word or 24-word side is not overlooked.
+If balance or volume is found, the script shows a loud reminder near the after-generation menu so a hit in either the 12-word, 24-word, or Direct section is not overlooked.
+
+Auto-rerun stops on numeric balance or numeric volume above zero:
+
+```text
+*Balance* > 0
+or
+*Volume*  > 0
+```
+
+That includes volume-only Direct hits.
 
 ## QR code policy
 
@@ -662,7 +708,7 @@ To recreate the same HD wallet list:
 
 ```text
 Mnemonic words
-same passphrase setting
+same passphrase
 same derivation path/address type
 same address count/indexes
 ```

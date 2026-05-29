@@ -2,6 +2,7 @@
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
+# 202605260525: Refreshed About HTML guide with Rabbit Hole original/iteration fields, visible passphrase behavior, and numeric auto-rerun hit detection.
 # 202605260520: Fixed auto-rerun hit detection to stop on numeric Balance or Volume above zero, including Rabbit Hole Direct volume hits.
 # 202605260515: BIP39 passphrase prompt now uses visible input instead of read -s hidden input.
 # 202605260510: Summary now displays the actual BIP39 passphrase, or n/a when blank, instead of YES/NO.
@@ -4055,6 +4056,13 @@ words</code></pre>
 
 
 
+
+    <h3>Rabbit Hole summary fields</h3>
+    <p>Rabbit Hole reports include separate fields for the original starting input, the current iteration, and the current source value. Only the current source value is hashed for the run.</p>
+    <pre><code>RabbitHole Original  = the original input typed by the user
+RabbitHole Iteration = the current depth, starting at 0
+RabbitHole Source    = the actual source value hashed this run</code></pre>
+
     <h3>Rabbit Hole iteration counter</h3>
     
     
@@ -4200,8 +4208,12 @@ Summary Combined</code></pre>
     <h3>Visible passphrase entry</h3>
     <p>The BIP39 passphrase prompt uses normal visible input, not hidden password input, so you can see exactly what you are typing. The summary also shows the actual passphrase, or <code>n/a</code> when blank.</p>
 
+
+    <h3>Visible passphrase input and display</h3>
+    <p>The BIP39 passphrase prompt is visible, not hidden. The summary displays the actual passphrase, or <code>n/a</code> when blank. This is intentional for lab/demo use, but it means screen recordings and screenshots can expose private material.</p>
+
     <h3>Passphrase display</h3>
-    <p>The report shows the actual BIP39 passphrase in the summary. If no passphrase is used, the summary shows <code>n/a</code>.</p>
+    <p>The report shows the actual BIP39 passphrase in the summary. If no passphrase is used, the summary shows <code>n/a</code>. The passphrase prompt uses visible input so you can see exactly what you type.</p>
 
     <h3>Combined summary format</h3>
     <p>When both 12-word and 24-word reports are generated, the separate SUMMARY blocks are merged into one <code>Summary Combined</code> block at the bottom. Shared source fields are marked <code>(**)</code>, and 12-word/24-word specific fields are marked <code>(12)</code> and <code>(24)</code>.</p>
@@ -4259,7 +4271,14 @@ source -> 256-bit direct private key -> WIF/address</code></pre>
     <h2>Balance and volume</h2>
     <div class="grid">
       <div class="card">
-        <h3>Balance</h3>
+    
+    <h3>Auto-rerun hit detection</h3>
+    <p>Auto-rerun stops when the report contains a numeric balance above zero or numeric volume above zero. It scans the 12-word report, the 24-word report, and the Direct P2PKH section, so a volume-only Direct hit is enough to stop the loop.</p>
+    <pre><code>*Balance* > 0
+or
+*Volume*  > 0</code></pre>
+
+    <h3>Balance</h3>
         <p>Current BTC sitting on the address. This is the most important value and should stand out when above zero.</p>
       </div>
       <div class="card">
