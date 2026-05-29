@@ -2,6 +2,7 @@
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
+# 202605260530: Added default demo string 'correct horse battery staple' for String Input and Rabbit Hole prompts when left blank.
 # 202605260525: Refreshed About HTML guide with Rabbit Hole original/iteration fields, visible passphrase behavior, and numeric auto-rerun hit detection.
 # 202605260520: Fixed auto-rerun hit detection to stop on numeric Balance or Volume above zero, including Rabbit Hole Direct volume hits.
 # 202605260515: BIP39 passphrase prompt now uses visible input instead of read -s hidden input.
@@ -488,8 +489,9 @@ PYEOF
       ;;
     '6')
       HdSrcLabel="STRING_SHA256"
-      echo -e "${TFYel}${TBold}Enter string input:${TOff}"
+      echo -e "${TFYel}${TBold}Enter string input [correct horse battery staple]:${TOff}"
       read -r HdSrcData
+      [ -z "$HdSrcData" ] && HdSrcData="correct horse battery staple"
       HdSrcDisplay="$HdSrcData"
       ;;
 
@@ -509,8 +511,9 @@ PYEOF
           echo "$RabbitHoleInput"
         fi
       else
-        echo -e "${TFYel}${TBold}Enter Rabbit Hole input:${TOff}"
+        echo -e "${TFYel}${TBold}Enter Rabbit Hole input [correct horse battery staple]:${TOff}"
         read -r RabbitHoleOriginalInput
+        [ -z "$RabbitHoleOriginalInput" ] && RabbitHoleOriginalInput="correct horse battery staple"
         echo -e "${TFYel}${TBold}Start at which Rabbit Hole iteration? [0]:${TOff}"
         read -r RabbitHoleIteration
         RabbitHoleIteration=$(echo -n "$RabbitHoleIteration" | sed 's/[^0-9]//g')
@@ -4084,6 +4087,10 @@ rerun:
 previous SHA256 becomes next input string
 next input string -> SHA256 -> binary -> words</code></pre>
     <p>This makes each <code>/</code> rerun or <code>.</code> auto-rerun walk one hash deeper while keeping the same wallet settings.</p>
+
+
+    <h3>Default demo string</h3>
+    <p>String Input and Rabbit Hole both default to <code>correct horse battery staple</code> when the prompt is left blank. This is only for demonstrations and should not be used for funded wallets.</p>
 
     <h3>String input transform</h3>
     <p>When using String Input for HD wallet generation, the summary switches to a pipe-style view so the flow is easy to follow:</p>
