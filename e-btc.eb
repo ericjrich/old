@@ -2,6 +2,13 @@
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
+# 202605260520: Fixed auto-rerun hit detection to stop on numeric Balance or Volume above zero, including Rabbit Hole Direct volume hits.
+# 202605260515: BIP39 passphrase prompt now uses visible input instead of read -s hidden input.
+# 202605260510: Summary now displays the actual BIP39 passphrase, or n/a when blank, instead of YES/NO.
+# 202605260505: Added explicit RabbitHole Original and RabbitHole Iteration fields into the standard and combined summaries.
+# 202605260500: Added RabbitHole Original and RabbitHole Iteration output fields, keeping RabbitHole Source as the actual hashed value.
+# 202605260455: Fixed Rabbit Hole summary source display so it shows only the actual hashed value; iteration text stays metadata and is not hashed.
+# 202605260450: Added Rabbit Hole iteration counter starting at 0 and starting-iteration input that prehashes the original source before report generation.
 # 202605260445: Refreshed About HTML guide to match current combined layout, Direct P2PKH section, Rabbit Hole behavior, and main menu numbering.
 # 202605260440: Fixed interactive Direct QR label cleaner regex so 12-WORD/24-WORD prefixes are actually stripped.
 # 202605260435: Cleaned interactive Direct section QR labels so they do not include 12-WORD or 24-WORD report prefixes.
@@ -259,6 +266,8 @@ save_last_hd_input_bits_settings() {
     printf 'LAST_HD_MASK_MODE=%q\n' "${WeightedMaskMode:-single}"
     printf 'LAST_HD_YEAR_OFFSET=%q\n' "${yearsback:-${LAST_HD_YEAR_OFFSET:-}}"
     printf 'LAST_HD_RABBIT_INPUT=%q\n' "${RabbitHoleNextInput:-${RabbitHoleInput:-${LAST_HD_RABBIT_INPUT:-}}}"
+    printf 'LAST_HD_RABBIT_ORIGINAL=%q\n' "${RabbitHoleOriginalInput:-${LAST_HD_RABBIT_ORIGINAL:-}}"
+    printf 'LAST_HD_RABBIT_ITERATION=%q\n' "${RabbitHoleNextIteration:-${RabbitHoleIteration:-${LAST_HD_RABBIT_ITERATION:-0}}}"
     printf 'LAST_HD_PASSPHRASE=%q\n' "${hd_passphrase:-}"
     printf 'LAST_HD_CHOICE=%q\n' "$(normalize_hd_address_choice "${hd_choice:-a}")"
     printf 'LAST_HD_COUNT=%q\n' "${hd_count:-1}"
@@ -309,6 +318,9 @@ load_last_hd_input_bits_settings() {
   yearsback="${LAST_HD_YEAR_OFFSET:-}"
   RabbitHoleInput="${LAST_HD_RABBIT_INPUT:-}"
   RabbitHoleNextInput="${LAST_HD_RABBIT_INPUT:-}"
+  RabbitHoleOriginalInput="${LAST_HD_RABBIT_ORIGINAL:-}"
+  RabbitHoleIteration="${LAST_HD_RABBIT_ITERATION:-0}"
+  RabbitHoleNextIteration="${LAST_HD_RABBIT_ITERATION:-0}"
   HD_LAST_PASSPHRASE="${LAST_HD_PASSPHRASE:-}"
   HD_LAST_CHOICE=$(normalize_hd_address_choice "${LAST_HD_CHOICE:-a}")
   HD_LAST_COUNT="${LAST_HD_COUNT:-1}"
@@ -322,8 +334,7 @@ collect_hd_wallet_settings_inline() {
   echo -e "${TBCya}${TBold}==== HD WALLET OUTPUT SETTINGS ====${TOff}"
   echo
   echo 'Optional BIP39 passphrase, blank if none:'
-  read -s hd_passphrase
-  echo
+  read -r hd_passphrase
   echo 'Address type:'
   echo "  44 = Legacy P2PKH      m/44'/0'/0'/0/i"
   echo "  49 = Nested SegWit     m/49'/0'/0'/0/i"
@@ -371,6 +382,29 @@ prepare_hd_wallet_settings_before_report() {
       collect_hd_wallet_settings_inline
       ;;
   esac
+}
+
+
+rabbit_hash_n_times() {
+  local input="$1"
+  local count="$2"
+  python3 - "$input" "$count" <<'PYEOF'
+import hashlib
+import sys
+
+value = sys.argv[1]
+try:
+    count = int(sys.argv[2])
+except Exception:
+    count = 0
+if count < 0:
+    count = 0
+
+for _ in range(count):
+    value = hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+print(value)
+PYEOF
 }
 
 source_input_hd_wallet() {
@@ -462,24 +496,35 @@ PYEOF
       HdSrcLabel="RABBIT_HOLE_SHA256"
       if [ "${HdRunMode,,}" = "last" ]; then
         RabbitHoleInput="${RabbitHoleNextInput:-${LAST_HD_RABBIT_INPUT:-}}"
+        RabbitHoleOriginalInput="${RabbitHoleOriginalInput:-${LAST_HD_RABBIT_ORIGINAL:-}}"
+        RabbitHoleIteration="${RabbitHoleNextIteration:-${LAST_HD_RABBIT_ITERATION:-0}}"
         if [ -z "$RabbitHoleInput" ]; then
           echo -e "${TBold}${TFRed}ERROR:${TOff} No saved Rabbit Hole input found."
           crap
           return 1
         fi
         if [ "${HD_SHOW_RERUN_SOURCE_STATUS:-}" = "yes" ]; then
-          echo -e "${TFYel}${TBold}Rabbit Hole input from previous SHA256:${TOff}"
+          echo -e "${TFYel}${TBold}Rabbit Hole iteration ${RabbitHoleIteration} input:${TOff}"
           echo "$RabbitHoleInput"
         fi
       else
         echo -e "${TFYel}${TBold}Enter Rabbit Hole input:${TOff}"
-        read -r RabbitHoleInput
+        read -r RabbitHoleOriginalInput
+        echo -e "${TFYel}${TBold}Start at which Rabbit Hole iteration? [0]:${TOff}"
+        read -r RabbitHoleIteration
+        RabbitHoleIteration=$(echo -n "$RabbitHoleIteration" | sed 's/[^0-9]//g')
+        [ -z "$RabbitHoleIteration" ] && RabbitHoleIteration="0"
+        RabbitHoleInput=$(rabbit_hash_n_times "$RabbitHoleOriginalInput" "$RabbitHoleIteration")
       fi
 
       HdSrcData="$RabbitHoleInput"
-      HdSrcDisplay="$RabbitHoleInput"
+      HdSrcDisplay="RabbitHole Original: ${RabbitHoleOriginalInput:-unknown}
+RabbitHole Iteration: ${RabbitHoleIteration:-0}
+RabbitHole Source: $RabbitHoleInput"
       RabbitHoleNextInput=$(printf '%s' "$RabbitHoleInput" | sha256sum | awk '{print $1}')
+      RabbitHoleNextIteration=$(( ${RabbitHoleIteration:-0} + 1 ))
       ;;
+
 
     '7')
       HdSrcLabel="YEAR_OFFSET_WEAK_SEED"
@@ -913,11 +958,16 @@ PYEOF
     fi
 
     if [ "$HdSrcLabel" = "RABBIT_HOLE_SHA256" ]; then
-      HD_SOURCE_TRANSFORM="rabbit hole input | sha256 | binary | words"
-      HD_SOURCE_STRING="$HdSrcDisplay"
-      HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
+      # Hash only the actual Rabbit Hole source value.
+      # Do not include the display label "Rabbit Hole iteration N:" in the hashed input.
+      HD_SOURCE_TRANSFORM="rabbit hole iteration ${RabbitHoleIteration:-0} | source | sha256 | binary | words"
+      HD_SOURCE_STRING="$HdSrcData"
+      HD_RABBIT_ORIGINAL="${RabbitHoleOriginalInput:-unknown}"
+      HD_RABBIT_ITERATION="${RabbitHoleIteration:-0}"
+      HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcData" | sha256sum | awk '{print $1}')
       HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
       RabbitHoleNextInput="$HD_SOURCE_SHA256_HEX"
+      RabbitHoleNextIteration=$(( ${RabbitHoleIteration:-0} + 1 ))
     fi
 
     if [ "$HdSrcLabel" = "BIBLE_VERSE_SHA256" ]; then
@@ -1008,6 +1058,8 @@ PYEOF
   unset HD_SOURCE_TRANSFORM
   unset HD_SOURCE_STRING
   unset HD_SOURCE_SHA256_HEX
+  unset HD_RABBIT_ORIGINAL
+  unset HD_RABBIT_ITERATION
   unset HD_DIRECT_PRIV_HEX_SOURCE
   unset HD_BOTH_COLLECT
   unset HD_BOTH_FINAL
@@ -1019,6 +1071,9 @@ PYEOF
   unset HD_SKIP_DIRECT_SINGLEKEY
   unset RabbitHoleInput
   unset RabbitHoleNextInput
+  unset RabbitHoleOriginalInput
+  unset RabbitHoleIteration
+  unset RabbitHoleNextIteration
 }
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1296,6 +1351,8 @@ d12 = parsed.get("12-WORD BIP39 REPORT", {})
 d24 = parsed.get("24-WORD BIP39 REPORT", {})
 
 source = get_val(d24, "01", prefix="Source") or get_val(d12, "01", prefix="Source")
+rabbit_original = get_val(d24, "01", prefix="RabbitHole Original") or get_val(d12, "01", prefix="RabbitHole Original")
+rabbit_iteration = get_val(d24, "01", prefix="RabbitHole Iteration") or get_val(d12, "01", prefix="RabbitHole Iteration")
 sha_source = get_val(d24, "02", prefix="SHA256") or get_val(d12, "02", prefix="SHA256")
 passphrase = get_val(d24, "09", exact="Passphrase Used") or get_val(d12, "09", exact="Passphrase Used")
 
@@ -1303,6 +1360,10 @@ combined = []
 combined.append("===================================================================================================")
 combined.append("== Summary Combined ===============================================================================")
 combined.append(fmt("*01 (**) Source*", source))
+if rabbit_original:
+    combined.append(fmt("*01 (**) RabbitHole Original*", rabbit_original))
+if rabbit_iteration:
+    combined.append(fmt("*01 (**) RabbitHole Iteration*", rabbit_iteration))
 combined.append(fmt("*02 (**) SHA256 (Source)*", sha_source))
 
 for num, prefix, label in [
@@ -1339,6 +1400,22 @@ PYEOF
   rm -f "$_tmp_report"
 }
 
+
+
+hd_report_has_bal_or_vol_hit() {
+  awk '
+    /\*Balance\*/ && $0 !~ /LOOKUP_FAILED/ {
+      val=$(NF-1) + 0
+      if (val > 0) found=1
+    }
+    /\*Volume\*/ && $0 !~ /LOOKUP_FAILED/ {
+      val=$(NF-1) + 0
+      if (val > 0) found=1
+    }
+    /FUNDED ADDRESS FOUND/ { found=1 }
+    END { exit(found ? 0 : 1) }
+  '
+}
 
 hd_mnemonic_wallet() {
   if [ "${HD_SUPPRESS_STATUS_SCREEN:-}" != "yes" ]; then
@@ -1406,8 +1483,7 @@ hd_mnemonic_wallet() {
   else
     echo
     echo 'Optional BIP39 passphrase, blank if none:'
-    read -s hd_passphrase
-    echo
+    read -r hd_passphrase
     echo 'Address type:'
     echo "  44 = Legacy P2PKH      m/44'/0'/0'/0/i"
     echo "  49 = Nested SegWit     m/49'/0'/0'/0/i"
@@ -1467,6 +1543,8 @@ SOURCE_STRING = sys.argv[20] if len(sys.argv) > 20 else ""
 SOURCE_SHA256_HEX = sys.argv[21] if len(sys.argv) > 21 else ""
 DIRECT_PRIV_HEX_SOURCE = sys.argv[22] if len(sys.argv) > 22 else ""
 SKIP_DIRECT_SINGLEKEY = (sys.argv[23].strip().lower() == "yes") if len(sys.argv) > 23 else False
+RABBIT_ORIGINAL = sys.argv[24] if len(sys.argv) > 24 else ""
+RABBIT_ITERATION = sys.argv[25] if len(sys.argv) > 25 else ""
 
 CURVE_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 P = 2**256 - 2**32 - 977
@@ -1776,6 +1854,9 @@ if SOURCE_TYPE in ("STRING_SHA256", "BIBLE_VERSE_SHA256", "RABBIT_HOLE_SHA256") 
 
     source_name = "Bible Verse" if SOURCE_TYPE == "BIBLE_VERSE_SHA256" else ("Rabbit Hole" if SOURCE_TYPE == "RABBIT_HOLE_SHA256" else "string")
     add_summary_field(1, f"Source ({source_name})", SOURCE_STRING)
+    if SOURCE_TYPE == "RABBIT_HOLE_SHA256":
+        add_summary_field(1, "RabbitHole Original", RABBIT_ORIGINAL or "unknown")
+        add_summary_field(1, "RabbitHole Iteration", RABBIT_ITERATION or "0")
     add_summary_field(2, f"SHA256 ({source_name})", SOURCE_SHA256_HEX or ENTROPY_HEX_USED)
     if BINARY_USED:
         add_summary_field(3, "Binary (SHA256)", BINARY_USED)
@@ -1789,7 +1870,7 @@ if SOURCE_TYPE in ("STRING_SHA256", "BIBLE_VERSE_SHA256", "RABBIT_HOLE_SHA256") 
     if ENTROPY_HEX_USED:
         add_summary_field(7, "Entropy Hex Used", ENTROPY_HEX_USED)
     add_summary_field(8, f"Mnemonic ({mn_word_count})", mnemonic)
-    add_summary_field(9, "Passphrase Used", 'YES' if PASSPHRASE else 'NO')
+    add_summary_field(9, "Passphrase Used", PASSPHRASE if PASSPHRASE else 'n/a')
     add_summary_field(10, "BIP39 Seed 512 bit", seed.hex())
     add_summary_field(11, "BIP32 Master PrvHex", master_hex)
     add_summary_field(12, "Master Fingerprint", master_fp)
@@ -1824,7 +1905,7 @@ else:
     if HASH_FOR_LAST_WORD:
         add_summary_field(14, "Hash For Last Word", HASH_FOR_LAST_WORD)
     add_summary_field(15, f"Mnemonic ({mn_word_count})", mnemonic)
-    add_summary_field(16, "Passphrase Used", 'YES' if PASSPHRASE else 'NO')
+    add_summary_field(16, "Passphrase Used", PASSPHRASE if PASSPHRASE else 'n/a')
     add_summary_field(17, "BIP39 Seed 512 bit", seed.hex())
     add_summary_field(18, "BIP32 Master PrvHex", master_hex)
     add_summary_field(19, "Master Fingerprint", master_fp)
@@ -1980,7 +2061,7 @@ PYEOF
 
   local hd_tmp hd_report hd_qr_lines
   hd_tmp=$(mktemp)
-  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" "${HD_SKIP_DIRECT_SINGLEKEY:-}" > "$hd_tmp"
+  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" "${HD_SKIP_DIRECT_SINGLEKEY:-}" "${HD_RABBIT_ORIGINAL:-}" "${HD_RABBIT_ITERATION:-}" > "$hd_tmp"
   if [ $? -ne 0 ]; then
     cat "$hd_tmp"
     rm -f "$hd_tmp"
@@ -1990,9 +2071,9 @@ PYEOF
   hd_report=$(sed '/__EJR_QR_SECTION_BEGIN__/,$d' "$hd_tmp")
   hd_qr_lines=$(sed -n '/__EJR_QR_SECTION_BEGIN__/,/__EJR_QR_SECTION_END__/p' "$hd_tmp" | grep '^__EJR_QR__|')
 
-  # Used by HD Input Bits option 8 auto-rerun mode.
+  # Used by auto-rerun mode.
   # yes = balance above zero or volume/activity above zero was found.
-  if printf '%s\n' "$hd_report" | grep -q '⭐️⭐️⭐️\|⚠️'; then
+  if printf '%s\n' "$hd_report" | hd_report_has_bal_or_vol_hit; then
     HD_LAST_REPORT_HAS_HIT="yes"
   else
     HD_LAST_REPORT_HAS_HIT="no"
@@ -2039,7 +2120,7 @@ ${HD_BOTH_PREFIXED_QR}"
 ${HD_REPORT_TIME_LINE}"
       hd_qr_lines=$(printf '%s\n' "$HD_BOTH_QR_LINES" | grep '^__EJR_QR__|')
       HD_LAST_REPORT_HAS_HIT="no"
-      if printf '%s\n' "$hd_report" | grep -q '⭐️⭐️⭐️\|⚠️'; then
+      if printf '%s\n' "$hd_report" | hd_report_has_bal_or_vol_hit; then
         HD_LAST_REPORT_HAS_HIT="yes"
       fi
     fi
@@ -3973,8 +4054,21 @@ binary
 words</code></pre>
 
 
+
+    <h3>Rabbit Hole iteration counter</h3>
+    
+    
+    <p>Rabbit Hole output includes <code>RabbitHole Original</code>, <code>RabbitHole Iteration</code>, and <code>RabbitHole Source</code>. Only <code>RabbitHole Source</code> is hashed for that run.</p>
+
+    <p><b>Hashing detail:</b> Rabbit Hole hashes only the actual source value. The text label, such as <code>Rabbit Hole iteration 0</code>, is display metadata and is not included in the SHA256 input.</p>
+
+    <p>Rabbit Hole starts counting at iteration <code>0</code>. Iteration 0 means the original input string is the source. Each rerun advances one step by using the previous SHA256 as the next input. When starting Rabbit Hole, you can choose a starting iteration; the script hashes the original input that many times before generating the report.</p>
+    <pre><code>iteration 0 source = original input
+iteration 1 source = sha256(original input)
+iteration 2 source = sha256(iteration 1 source)</code></pre>
+
     <h3>Rabbit Hole source mode</h3>
-    <p>Rabbit Hole starts like String Input. The first run asks for any input, hashes it with SHA256, and uses that SHA256 as the source for both 12-word and 24-word reports.</p>
+    <p>Rabbit Hole starts like String Input. The first run asks for any input and a starting iteration. Iteration 0 uses the original input as the source, hashes it with SHA256, and uses that SHA256 as the source for both 12-word and 24-word reports.</p>
     <pre><code>first run:
 input string -> SHA256 -> binary -> words
 
@@ -4100,6 +4194,14 @@ Derived address WIF/PrvHex, except Direct WIF</code></pre>
     <pre><code>12-WORD BIP39 REPORT | 24-WORD BIP39 REPORT
 Direct P2PKH From sha256
 Summary Combined</code></pre>
+
+
+
+    <h3>Visible passphrase entry</h3>
+    <p>The BIP39 passphrase prompt uses normal visible input, not hidden password input, so you can see exactly what you are typing. The summary also shows the actual passphrase, or <code>n/a</code> when blank.</p>
+
+    <h3>Passphrase display</h3>
+    <p>The report shows the actual BIP39 passphrase in the summary. If no passphrase is used, the summary shows <code>n/a</code>.</p>
 
     <h3>Combined summary format</h3>
     <p>When both 12-word and 24-word reports are generated, the separate SUMMARY blocks are merged into one <code>Summary Combined</code> block at the bottom. Shared source fields are marked <code>(**)</code>, and 12-word/24-word specific fields are marked <code>(12)</code> and <code>(24)</code>.</p>
