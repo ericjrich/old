@@ -1,244 +1,195 @@
-# e-btc.eb
+# e-btc
 
-`e-btc.eb` is a Bash based Bitcoin wallet lab, BIP39/BIP32 inspector, source-to-wallet experiment tool, direct single-key comparison tool, and interactive HTML report generator.
+A terminal-based Bitcoin/BIP39/BIP32 lab tool for experimenting with deterministic source material, BIP39 mnemonic generation, HD wallet derivation, direct key output, QR output, address checking, and repeat/reroll workflows.
 
-## Serious warning
+> **Warning**
+>
+> Predictable source modes, custom strings, masks, Bible verse sources, and reroll experiments are for learning, debugging, and fun. Do not use predictable or experimental source material for real funded wallets.
 
-This tool can print private wallet material including mnemonic words, passphrases, BIP39 seeds, xprv values, WIF keys, and Direct private-key output. Do not use predictable source modes for real funded wallets.
+## Current HD source flow
 
-## Main menu
-
-```text
-1 = HD / Universal Wallet Tool
-2 = Wordlist / BIP39 Tools
-3 = Utility Tools
-a = About / Visual Guide
-p = Dependency Installer
-m = About / Readme HTML
-\ = EXIT
-```
-
-## HD From Input Bits
-
-Source modes:
+The normal HD source-input flow uses **one shared 256-bit source**.
 
 ```text
-1 = Random Entropy
-2 = Hex Input
-3 = Binary Input
-4 = Decimal Input
-5 = WIF Input
-6 = String Input
-7 = Year Offset Weak Seed
-8 = Shitty Randomness / weighted 11-bit mask experiment
-9 = Rabbit Hole
-v = Random Bible Verse
-\ = Back
+shared Source256
+├── 24 full = Source256[0:256] + fresh 8-bit BIP39 checksum
+└── 12      = Source256[0:128] + fresh 4-bit BIP39 checksum
 ```
 
-String Input and Rabbit Hole default to:
+This means the 12-word and 24-word reports are siblings derived from the same source material:
+
+- the 24-word report uses the full 256-bit source
+- the 12-word report uses the first 128 bits of that same source
+- each report recalculates its own valid BIP39 checksum
+
+The old experimental `12-extend` and `24-patch` report variants are no longer part of normal output.
+
+## Summary Combined layout
+
+`Summary Combined` shows the 24-word report first, then the 12-word report for matching fields.
 
 ```text
-correct horse battery staple
+*03 (24 full) Binary*
+*03 (12) Binary*
+
+*08 (24 full) Mnemonic*
+*08 (12) Mnemonic*
 ```
 
-when left blank.
+This makes the shared-source relationship easier to read.
 
-## Current generated report layout
+## Reroll model
 
-HD From Input Bits generates four report variants where combined output makes sense:
+Reroll now works on the **shared 256-bit source**, not on finished mnemonic words.
+
+Each roll moves the first 11 bits of the current 256-bit source to the end:
 
 ```text
-12-WORD BIP39 REPORT
-24-WORD FULL SOURCE REPORT
-24-WORD SAME-FIRST-12 REBUILT REPORT
-24-WORD SAME-FIRST-12 PATCHED REPORT
-Direct P2PKH sections inside their matching reports
-Summary Combined
+old Source256 = [first 11 bits][remaining 245 bits]
+new Source256 = [remaining 245 bits][first 11 bits]
 ```
 
-The normal 12-word and normal 24-word full-source reports preserve the original method. The same-first-12 reports are experimental comparison variants.
+Equivalent logic:
 
-## Same-first-12 rebuilt method
+```bash
+new_256_bits="${old_256_bits:11}${old_256_bits:0:11}"
+```
 
-The rebuilt variant uses the complete 12-word BIP39 bitstream as the start of the 24-word entropy, then appends more bits to finish 256-bit entropy.
+After that, the tool regenerates:
 
 ```text
-24 rebuilt entropy:
-[12-word entropy bits 000-127][12-word checksum bits 128-131][new/expanded bits 132-255]
+rolled Source256
+├── 24 full = rolled Source256[0:256] + fresh 8-bit checksum
+└── 12      = rolled Source256[0:128] + fresh 4-bit checksum
 ```
 
-Words 1 through 12 match the 12-word phrase exactly.
+## Reroll tracking
 
-## Same-first-12 patched method
+Rerolls keep track of the current roll number.
 
-The patched variant starts from the normal 24-word full-source entropy and changes only bits 128-131.
-
-```text
-24 full entropy:
-[bits 000-127][bits 128-131][bits 132-255]
-
-24 patched entropy:
-[bits 000-127][12-word checksum bits][bits 132-255]
-```
-
-The goal is:
-
-```text
-words 1-12 match the normal 12-word phrase
-words 13-24 stay as close as possible to the normal 24-word full-source phrase
-```
-
-## Four Direct P2PKH sections
-
-Combined HD source reports include four Direct sections:
-
-```text
-Direct P2PKH From 12-word source
-Direct P2PKH From full source
-Direct P2PKH From same-first-12 rebuilt source
-Direct P2PKH From same-first-12 patched source
-```
-
-## Summary Combined
-
-The bottom summary includes rows for:
-
-```text
-12
-24 full
-24 rebuilt
-24 patched
-```
+After roll 1, the next reroll prompt defaults to roll 2. After roll 25, it defaults to roll 26.
 
 Example:
 
 ```text
-*08 (12) Mnemonic*
-*08 (24 full) Mnemonic*
-*08 (24 rebuilt) Mnemonic*
-*08 (24 patched) Mnemonic*
+Roll to which roll number [26] current=25:
 ```
+
+Auto-reroll also reads the current roll and defaults to the next roll:
+
+```text
+Start checking at roll number [26] current=25:
+```
+
+If a value at or below the current roll is entered, the tool moves to the next roll instead of going backward.
+
+## Reroll source display
+
+Reroll summaries preserve the original user-facing source and append the reroll state.
+
+Example:
+
+```text
+*01 (**) Source*                          bitcoin | ROLLED_256_SOURCE | roll 1
+*01 (**) Roll*                            1
+```
+
+For masked/random modes, the original source label is preserved the same way.
+
+## Old versus current 256-bit comparison
+
+Reroll summaries show the previous source bits above the current rolled source bits:
+
+```text
+*02 (**) Old 256 Bits*         old Source256
+*03 (24 full) Binary*                     current rolled Source256
+```
+
+The `Old 256 Bits` row is intentionally shifted **11 columns left** so this relationship is easier to see:
+
+```text
+old Source256 = [first 11 bits][remaining 245 bits]
+current       =                [remaining 245 bits][first 11 bits]
+```
+
+That visual offset helps confirm that the current source is `old[11:] + old[:11]`.
+
+## After-generation menu
+
+Typical HD after-generation menu options include:
+
+```text
+1 | Just Save To basexQR.txt & basexTXT.txt
+2 | Delete basexQR.txt & basexTXT.txt
+3 | Open URL(s)
+4 | Open Interactive HTML Report
+r | Roll shared 256 source to chosen roll number and regenerate full report
+l | Loop reroll until balance or volume is found  [ask start roll]
+n | Set receive address count and choose rerun mode
+↵ | Normal rerun, ask new static source
+. | Keep rerunning until balance or volume is found
+\ | Back
+```
+
+## Auto-reroll controls
+
+During auto-reroll, the tool gives a short control window after each checked roll.
+
+```text
+\ = leave auto
+. = pause and show the current summary menu
+```
+
+From the paused auto menu:
+
+```text
+. = continue auto-reroll
+\ = leave auto and stay on the current summary menu
+```
+
+## Address output
+
+The HD wallet report can generate common Bitcoin receive paths:
+
+```text
+44 = Legacy P2PKH      m/44'/0'/0'/0/i
+49 = Nested SegWit     m/49'/0'/0'/0/i
+84 = Native SegWit     m/84'/0'/0'/0/i
+a  = all three
+```
+
+The receive address count can be changed from the after-generation menu.
+
+## Direct output
+
+Direct single-key output is included where useful. It is derived from the relevant source material for that report and is shown alongside the normal HD/BIP39 output for comparison.
 
 ## Interactive HTML report
 
-From the after-generation menu:
+The tool can generate an interactive HTML report. The current layout keeps the main Summary Combined area full width and keeps report/direct sections organized for easier comparison.
+
+## Files commonly written by the tool
+
+Depending on menu choices, the tool writes output such as:
 
 ```text
-4 = Open Interactive HTML Report
-```
-
-The generated file is:
-
-```text
+~/Desktop/basexQR.txt
+~/Desktop/basexTXT.txt
+~/Desktop/e-btc_about.html
 ~/Desktop/e-btc_hd_interactive_report.html
 ```
 
-Current HTML layout:
+## Development notes
 
-```text
-12-WORD column
-  Direct P2PKH From 12-word source
+Current important behavior:
 
-24-WORD FULL SOURCE column
-  Direct P2PKH From full source
-
-24-WORD SAME-FIRST-12 REBUILT column
-  Direct P2PKH From same-first-12 rebuilt source
-
-24-WORD SAME-FIRST-12 PATCHED column
-  Direct P2PKH From same-first-12 patched source
-
-Summary Combined
-  full-width below the columns
-```
-
-The HTML parser recognizes:
-
-```text
-12-WORD BIP39 REPORT
-24-WORD FULL SOURCE REPORT
-24-WORD SAME-FIRST-12 REBUILT REPORT
-24-WORD SAME-FIRST-12 PATCHED REPORT
-```
-
-Direct QR routing is value-based. Each Direct section gets its matching Direct Address, Direct URL, and Direct WIF QR codes inside the correct column.
-
-## QR code policy
-
-Kept QR codes:
-
-```text
-Mnemonic
-Address
-URL
-Account xpub
-Account xprv
-Direct WIF
-Direct Address
-Direct URL
-```
-
-Dropped QR codes:
-
-```text
-Path
-Master Fingerprint
-BIP32 Master PrvHex
-Entropy Hex
-Binary
-Checksum/hash
-Balance/volume
-Report metadata
-Derived address WIF/PrvHex, except Direct WIF
-```
-
-## Rerun behavior
-
-The after-generation menu shows:
-
-```text
-1 = Save report to Desktop text files
-2 = Delete Desktop text files
-3 = Open URL(s)
-4 = Open Interactive HTML Report
-n = Set receive address count and choose rerun mode
-↵ = Rerun once
-. = Keep rerunning until balance or volume is found, dynamic sources only
-\ = Back
-```
-
-Plain Enter reruns once. The `n` option can rerun the same saved source or use normal rerun behavior, which asks for a new static source.
-
-## Terminal color policy
-
-Yellow is reserved for positive balance or positive volume hits. Normal summary and report lines use calmer colors so hit lines stand out.
-
-## Dependencies
-
-```bash
-sudo apt install -y bash curl wget jq xclip xdg-utils qrencode zbar-tools python3 python3-pip python3-venv
-pip3 install base58 ecdsa mnemonic pycryptodome pyperclip qrcode
-```
-
-## Run
-
-```bash
-chmod +x e-btc.eb
-./e-btc.eb
-```
-
-## Development checklist
-
-Keep these in sync when editing:
-
-```text
-terminal behavior
-interactive HTML behavior
-About HTML heredoc
-README.md
-QR keep/drop policy
-combined summary format
-hit reminder behavior
-rerun behavior
-```
+- one shared 256-bit source drives normal source-input output
+- 24 full uses all 256 bits
+- 12 uses the first 128 bits
+- 24 full rows appear before 12 rows in Summary Combined
+- reroll rotates shared Source256 by 11 bits
+- reroll does not roll 12 and 24 mnemonics independently
+- reroll preserves the original source label
+- reroll tracks current roll number
+- reroll shows old/current 256-bit comparison
+- old/current comparison is visually aligned for the 11-bit roll

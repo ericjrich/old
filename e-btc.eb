@@ -2,8 +2,57 @@
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
-# 202605260735: Refreshed logs/About/README for four-report output, rebuilt/patched same-first-12 variants, four Direct sections, 4-column HTML, QR routing, and rerun behavior.
-# 202605260730: Added 24-WORD SAME-FIRST-12 PATCHED REPORT, patching only bits 128-131, plus patched Direct, summary rows, hit detection, and HTML column support.
+# 202605261140: Removed standalone embedded README block from script; GitHub README is kept as separate markdown and in-script docs remain in About/Visual Guide only.
+# 202605261135: Refreshed logs/About/README for current shared-256 HD flow, 24-first summaries, shared-source reroll, roll tracking, and Old 256 Bits visual alignment.
+# 202605261130: Adjusted Old 256 Bits visual offset by one space, old row is now 11 columns left of current Binary instead of 12.
+# 202605261125: Corrected Old 256 Bits visual alignment; old source now starts 11 columns left of current Binary so old[11:] aligns with current[0:].
+# 202605261120: Indented Old 256 Bits display by 11 spaces so old bits after the moved chunk align visually with the current rolled 256-bit Binary row.
+# 202605261115: Adjusted Old 256 Bits spacing so the value column aligns with normal Summary Combined rows like 24 full Binary.
+# 202605261110: Renamed reroll comparison row from Previous 256 Bits to Old 256 Bits for easier visual comparison above current 24 full Binary.
+# 202605261105: Reroll source rows now preserve the original user input/source display before ROLLED_256_SOURCE and roll number.
+# 202605261100: Completed Old 256 Bits plumbing into full HD report summaries and reroll hit display path.
+# 202605261055: Reordered Summary Combined rows to show 24 full before 12 and added Old 256 Bits comparison row for shared-256 rerolls.
+# 202605261050: Added persistent roll tracking; r/l read current roll from Summary Combined and default to the next roll instead of resetting to 1.
+# 202605261045: Fixed shared-256 reroll handoff by allowing rolled report builder to accept 12-WORD BIP39 REPORT and 24-WORD FULL SOURCE REPORT labels as base phrases.
+# 202605261040: Changed r/l reroll model to roll the shared 256-bit source, then regenerate 12 from first 128 bits and 24 from all 256 bits.
+# 202605261035: Removed experimental 24 12-extend and 24 24-patch variants from normal and rolled output; reports now show only 12-word and 24 full.
+# 202605261030: Changed normal both flow to generate one shared 256-bit source, derive 12 from first 128 bits and 24 full from all 256 bits; kept 12-extended and 24-patched debug variants.
+# 202605261025: Changed r to ask for target roll number and use lightweight fast-forward before generating one full rolled report.
+# 202605261020: Optimized auto-reroll start-at-roll fast-forward to use lightweight source-only mnemonic rolling instead of full wallet/report generation for skipped rolls.
+# 202605261015: Expanded paused existing-report menu after leaving auto to show normal-style r/l/n/enter/dot/back options and run r/l locally from current summary.
+# 202605261010: Fixed paused reroll backslash so it leaves auto and stays on the current summary menu instead of bouncing to source submenu.
+# 202605261005: Fixed main after-summary backslash handling with literal key helper and prevented accidental any-key bounce on back action.
+# 202605261000: Fixed backslash handling by replacing fragile case patterns with literal key helper checks for auto loop and paused menu.
+# 202605260955: Added auto pause menu controls; dot continues auto-reroll and backslash leaves auto while keeping current summary as the active report menu.
+# 202605260950: Restored terminal colors after auto-reroll pause by printing paused report through the same color block as normal report display.
+# 202605260945: Fixed auto-reroll control prompt escape leak and changed dot pause to show the already generated current report/menu instead of regenerating previous report.
+# 202605260940: Made auto-reroll end-of-roll control window explicit, 2 seconds to press backslash stop or dot pause/show menu.
+# 202605260935: Fixed auto-reroll pause and stop behavior; dot now rebuilds current roll with after-summary menu, backslash stops cleanly.
+# 202605260930: Fixed auto-reroll start-at-roll prompt by reading from /dev/tty, flushing leftover menu Enter, and suppressing fast-forward report display.
+# 202605260925: Fixed auto-reroll pause/stop prompt to read from /dev/tty explicitly so report generation cannot swallow the input prompt.
+# 202605260920: Fixed auto-reroll pause Bad file descriptor by replacing hardcoded fd 9 with a dynamically allocated roll file descriptor.
+# 202605260915: Added roll number to Summary Combined source rows by extracting roll N from rolled report Origin metadata.
+# 202605260910: Added roll iteration display and auto-reroll start-at-roll prompt for deterministic roll fast-forwarding.
+# 202605260905: Added l auto-reroll loop option to repeatedly apply deterministic reroll until balance or volume is found.
+# 202605260900: Fixed internal patched helper function name after rename, restored hd_anchor_patched_entropy_from_12_24.
+# 202605260855: Fixed internal Bash variable names from report rename, restored RebuiltEntropyBits/RebuiltMnemonic and PatchedEntropyBits/PatchedMnemonic.
+# 202605260850: Fixed illegal internal Python variable from rename, changed 24-patched variable back to patched.
+# 202605260845: Cleaned report naming after rename; fixed accidental 24-24-patched text and standardized 12-extended/24-patched Direct labels.
+# 202605260840: Renamed rebuilt/patched report labels to 24-WORD 12-EXTENDED and 24-WORD 24-PATCHED so names explain their goals.
+# 202605260835: Fixed 12-extended logic to use full-source entropy bits 128-251 instead of hash filler; 24-patched still preserves bits 132-255.
+# 202605260830: Fixed r 12-extended/24-patched logic: roll only 12 and 24-full bases, then regenerate 12-extended and 24-patched from the rolled base relationship.
+# 202605260825: Fixed rolled full-report summaries by clearing stale source variables and decoding fresh BIP39 entropy/hash/checksum metadata for each rolled mnemonic.
+# 202605260820: Changed r roller to tail-bit behavior, 12-word keeps last 7 bits of old word 1 and 24-word keeps last 3 bits before fresh checksum.
+# 202605260815: Changed Enter after-summary action wording/behavior to normal rerun so static sources ask for a new source again; slash remains hidden same-source rerun.
+# 202605260810: Fixed rolled full-report loop to read RolledFile on fd 9 so final after-menu reads keyboard input instead of file EOF.
+# 202605260805: Fixed r action to regenerate the rolled full combined report immediately instead of bouncing to submenu handler.
+# 202605260800: Changed r to regenerate the full combined report from all rolled mnemonics instead of selecting one rolled phrase.
+# 202605260755: Changed r roller to deterministic word-1 tail-bit rotation; old word 1 tail bits supply final entropy bits and checksum is recalculated before rerun.
+# 202605260750: Changed r roller from display-only to selectable rolled mnemonic rerun; selected rolled phrase reruns the full HD report.
+# 202605260745: Fixed r roller to read the current in-memory hd_report instead of the stale temp report path.
+# 202605260740: Added r after-generation option to roll Summary Combined mnemonics left and rebuild valid final BIP39 words randomly or manually.
+# 202605260735: Refreshed logs/About/README for four-report output, 12-extended/24-patched variants, four Direct sections, 4-column HTML, QR routing, and rerun behavior.
+# 202605260730: Added 24-WORD 24-PATCHED REPORT, patching only bits 128-131, plus 24-patched Direct, summary rows, hit detection, and HTML column support.
 # 202605260725: Refreshed logs/About/README docs for current three-report output, four Direct sections, 3-column HTML, Direct QR routing, rerun behavior, and terminal color policy.
 # 202605260720: Fixed interactive Direct QR routing for 24 full and 24 same12 columns by stripping all report prefixes and matching QR values to each Direct section body.
 # 202605260715: Interactive HTML now keeps each Direct P2PKH section inside its matching report column; only Summary Combined stays full-width.
@@ -60,7 +109,7 @@
 # 202605260255: Fixed rerun decision to use HdSrcChoice too, so Rabbit Hole option 9 reruns in last mode and does not ask for input again.
 # 202605260250: Fixed Rabbit Hole menu order and slash rerun so it uses saved previous SHA256 instead of asking for input again.
 # 202605260245: Added Rabbit Hole HD source mode, input -> SHA256 like String Input, then reruns use the previous SHA256 as the next input.
-# 202605260240: Rebuilt interactive report parser/layout so combined both-mode displays 12-word left and 24-word right with clean sections and matching QR codes.
+# 202605260240: 12-Extended interactive report parser/layout so combined both-mode displays 12-word left and 24-word right with clean sections and matching QR codes.
 # 202605260235: Fixed both 12/24 mode so final after-menu, save, QR output, URL open, and interactive HTML use combined 12-word and 24-word reports.
 # 202605260230: Applied both 12/24 generation consistently to source tools, made random use one 256-bit source for both reports, and wrapped old Bible function into universal flow.
 # 202605260225: Changed HD source-input flow to generate both 12-word and 24-word reports automatically instead of asking for word count.
@@ -258,6 +307,7 @@ PYEOF
   echo
   crap
 }
+
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Weak novelty mode: pick a random Bible verse line, hash it into BIP39 entropy, then send phrase into HD wallet inspector.
@@ -863,18 +913,28 @@ def b58check_decode(s):
 
 def source_to_bits(label, data, need_bits):
     if label == "ANCHOR12_FULLBITS":
-        # data = 132-bit full 12-word BIP39 bitstream + "|" + seed material
-        anchor_bits, _, seed = data.partition("|")
-        anchor_bits = "".join(ch for ch in anchor_bits if ch in "01")
+        # Preferred data = 132-bit full 12-word BIP39 bitstream + "|" + 256-bit full-source entropy + "|" + seed material
+        # 12-Extended rule:
+        #   entropy = full 12-word bitstream (132 bits) + full-source entropy bits 128-251 (124 bits)
+        parts = data.split("|", 2)
+        anchor_bits = "".join(ch for ch in (parts[0] if parts else "") if ch in "01")
+        full24_bits = "".join(ch for ch in (parts[1] if len(parts) > 1 else "") if ch in "01")
+        seed = parts[2] if len(parts) > 2 else (parts[1] if len(parts) > 1 else "")
+
         if len(anchor_bits) != 132:
             raise ValueError("ANCHOR12_FULLBITS requires exactly 132 anchor bits")
+
+        if len(full24_bits) == 256:
+            return anchor_bits + full24_bits[128:252], "anchor12-rebuilt-source-tail-128-251"
+
+        # Fallback for older saved calls that do not include full-source entropy.
         extra_seed = ("ANCHOR12_FULLBITS|" + seed + "|" + anchor_bits).encode("utf-8")
         extra = ""
         counter = 0
         while len(extra) < 124:
             extra += bytes_to_bits(hashlib.sha256(extra_seed + counter.to_bytes(4, "big")).digest())
             counter += 1
-        return anchor_bits + extra[:124], "anchor12-fullbits-plus-124"
+        return anchor_bits + extra[:124], "anchor12-rebuilt-hash-fallback"
 
     if label == "ANCHOR12_PATCHED_FULLBITS":
         # data = 132-bit full 12-word BIP39 bitstream + "|" + normal 256-bit 24-word entropy bits + "|" + seed material
@@ -999,15 +1059,24 @@ else:
     sys.exit(1)
 
 try:
-    src_bits, bit_mode = source_to_bits(src_label, src_data, ent_len)
+    force_entropy_bits = "".join(ch for ch in os.environ.get("HD_FORCE_ENTROPY_BITS", "") if ch in "01")
+    if force_entropy_bits:
+        if len(force_entropy_bits) < ent_len:
+            raise ValueError("HD_FORCE_ENTROPY_BITS shorter than required entropy length")
+        src_bits = force_entropy_bits
+        bit_mode = os.environ.get("HD_FORCE_BIT_MODE", "forced-shared-entropy-bits")
+        ent_bits = force_entropy_bits[:ent_len]
+        fit_mode = os.environ.get("HD_FORCE_FIT_MODE", "FORCED_SHARED_SOURCE")
+    else:
+        src_bits, bit_mode = source_to_bits(src_label, src_data, ent_len)
 
-    if src_label == "ANCHOR12_FULLBITS" and word_count == 24:
+    if (not force_entropy_bits) and src_label == "ANCHOR12_FULLBITS" and word_count == 24:
         ent_bits = src_bits[:256]
         fit_mode = "ANCHOR12_FULLBITS_PLUS_124"
-    elif src_label == "ANCHOR12_PATCHED_FULLBITS" and word_count == 24:
+    elif (not force_entropy_bits) and src_label == "ANCHOR12_PATCHED_FULLBITS" and word_count == 24:
         ent_bits = src_bits[:256]
         fit_mode = "ANCHOR12_PATCHED_4_BITS"
-    elif src_label == "ANCHOR12_STRING_SHA256" and word_count == 24:
+    elif (not force_entropy_bits) and src_label == "ANCHOR12_STRING_SHA256" and word_count == 24:
         # Experimental linked 12/24 mode:
         # Use the complete 12-word BIP39 bitstream as the first 132 entropy bits
         # of the 24-word phrase, then append 124 more bits to reach 256 entropy bits.
@@ -1109,15 +1178,21 @@ PYEOF
     HD_SOURCE_STRING=""
     HD_SOURCE_SHA256_HEX=""
     HD_DIRECT_PRIV_HEX_SOURCE=""
+
+    if [ "${HdFitMode:-}" = "FIRST_128_BITS_OF_SHARED_256_SOURCE" ]; then
+      HD_SOURCE_TRANSFORM="shared 256-bit source | first 128 bits | 12-word checksum | mnemonic"
+    elif [ "${HdFitMode:-}" = "FULL_SHARED_256_SOURCE" ]; then
+      HD_SOURCE_TRANSFORM="shared 256-bit source | all 256 bits | 24-word checksum | mnemonic"
+    fi
     if [ "$HdSrcLabel" = "STRING_SHA256" ]; then
-      HD_SOURCE_TRANSFORM="string | sha256 | binary | words"
+      [ -z "$HD_SOURCE_TRANSFORM" ] && HD_SOURCE_TRANSFORM="string | sha256 | binary | words"
       HD_SOURCE_STRING="$HdSrcDisplay"
       HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
       HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
     fi
 
     if [ "$HdSrcLabel" = "ANCHOR12_FULLBITS" ]; then
-      HD_SOURCE_TRANSFORM="12same rebuilt | 12-word full BIP39 bits + 124 extra bits | valid 24-word checksum"
+      HD_SOURCE_TRANSFORM="12-extended | extend 12-word full bits into 24-word using full-source bits 128-251"
       HD_SOURCE_STRING="$HdSrcDisplay"
       HD_SOURCE_SHA256_HEX=""
       # For the same-first-12 Direct output, use the 256-bit same-first-12 entropy.
@@ -1125,10 +1200,10 @@ PYEOF
     fi
 
     if [ "$HdSrcLabel" = "ANCHOR12_PATCHED_FULLBITS" ]; then
-      HD_SOURCE_TRANSFORM="12same patched | normal 24 entropy with bits 128-131 replaced by 12-word checksum bits"
+      HD_SOURCE_TRANSFORM="24-patched | keep normal 24 entropy but patch bits 128-131 so word 12 matches 12-word"
       HD_SOURCE_STRING="$HdSrcDisplay"
       HD_SOURCE_SHA256_HEX=""
-      # For the patched Direct output, use the patched 256-bit entropy.
+      # For the 24-patched Direct output, use the 24-patched 256-bit entropy.
       HD_DIRECT_PRIV_HEX_SOURCE="$HdEntropyHex"
     fi
 
@@ -1142,7 +1217,7 @@ PYEOF
     if [ "$HdSrcLabel" = "RABBIT_HOLE_SHA256" ]; then
       # Hash only the actual Rabbit Hole source value.
       # Do not include the display label "Rabbit Hole iteration N:" in the hashed input.
-      HD_SOURCE_TRANSFORM="rabbit hole iteration ${RabbitHoleIteration:-0} | source | sha256 | binary | words"
+      [ -z "$HD_SOURCE_TRANSFORM" ] && HD_SOURCE_TRANSFORM="rabbit hole iteration ${RabbitHoleIteration:-0} | source | sha256 | binary | words"
       HD_SOURCE_STRING="$HdSrcData"
       HD_RABBIT_ORIGINAL="${RabbitHoleOriginalInput:-unknown}"
       HD_RABBIT_ITERATION="${RabbitHoleIteration:-0}"
@@ -1153,7 +1228,7 @@ PYEOF
     fi
 
     if [ "$HdSrcLabel" = "BIBLE_VERSE_SHA256" ]; then
-      HD_SOURCE_TRANSFORM="bible verse | sha256 | binary | words"
+      [ -z "$HD_SOURCE_TRANSFORM" ] && HD_SOURCE_TRANSFORM="bible verse | sha256 | binary | words"
       HD_SOURCE_STRING="$HdSrcDisplay"
       HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
       HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
@@ -1178,6 +1253,26 @@ PYEOF
     HD_SUPPRESS_STATUS_SCREEN=""
   }
 
+  compute_hd_source_256_entropy_bits_once() {
+    local _tmp_err _mn _bits
+    _tmp_err=$(mktemp)
+    _mn=$(python3 -c "$Pycode_SRC" "$bitwords" "$HdSrcLabel" "$HdSrcData" "24" 2>"$_tmp_err")
+    if [ $? -ne 0 ] || [ -z "$_mn" ]; then
+      echo -e "${TBold}${TFRed}ERROR:${TOff} Failed to create shared 256-bit source for 12/24 flow."
+      cat "$_tmp_err"
+      rm -f "$_tmp_err"
+      return 1
+    fi
+    _bits=$(sed -n '5p' "$_tmp_err")
+    rm -f "$_tmp_err"
+    if [ "${#_bits}" -ne 256 ]; then
+      echo -e "${TBold}${TFRed}ERROR:${TOff} Shared source was not 256 bits."
+      echo "got ${#_bits} bits"
+      return 1
+    fi
+    printf '%s' "$_bits"
+  }
+
   if [ "$HdSrcLabel" = "ANCHOR12_STRING_SHA256" ]; then
     HdWordCount="b"
   fi
@@ -1197,62 +1292,47 @@ PYEOF
         ;;
     esac
 
+    local _full24_entropy_bits
+    _full24_entropy_bits=$(compute_hd_source_256_entropy_bits_once) || return 1
+
     HD_BOTH_COLLECT="yes"
     HD_BOTH_REPORT=""
     HD_BOTH_QR_LINES=""
     HD_BOTH_TOTAL_START_NS=$(date +%s%N)
 
-    HD_BOTH_LABEL="12-WORD BIP39 REPORT"
-    HD_BOTH_FINAL=""
-    HD_SKIP_AFTER_MENU="yes"
-    # Direct single-key output is shown for 12-word, 24-full, and 24-same.
-    # 12-word direct is based on 12-word entropy.
-    # 24-full direct is based on the original full source.
-    # 24-same direct is based on the same-first-12 entropy.
-    HD_SKIP_DIRECT_SINGLEKEY=""
-    generate_one_hd_word_report "12" "$BothFirstWalletMode" || return 1
-
     local _anchor12_full_bits _saved_HdSrcLabel _saved_HdSrcData _saved_HdSrcDisplay
-    _anchor12_full_bits="$HD_LAST_FULL_BIP39_BITS"
     _saved_HdSrcLabel="$HdSrcLabel"
     _saved_HdSrcData="$HdSrcData"
     _saved_HdSrcDisplay="$HdSrcDisplay"
 
+    HD_BOTH_LABEL="12-WORD BIP39 REPORT"
+    HD_BOTH_FINAL=""
+    HD_SKIP_AFTER_MENU="yes"
+    # New normal flow:
+    #   generate one 256-bit source
+    #   12-word uses first 128 entropy bits
+    #   24-word uses all 256 entropy bits
+    # Experimental 12-extended and 24-patched variants were removed from normal output.
+    HD_SKIP_DIRECT_SINGLEKEY=""
+    HD_FORCE_ENTROPY_BITS="${_full24_entropy_bits:0:128}"
+    HD_FORCE_BIT_MODE="shared-256-source-first-128"
+    HD_FORCE_FIT_MODE="FIRST_128_BITS_OF_SHARED_256_SOURCE"
+    generate_one_hd_word_report "12" "$BothFirstWalletMode" || { unset HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE; return 1; }
+    unset HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE
+
+    _anchor12_full_bits="$HD_LAST_FULL_BIP39_BITS"
+
     HD_BOTH_LABEL="24-WORD FULL SOURCE REPORT"
-    HD_BOTH_FINAL=""
-    HD_SKIP_AFTER_MENU="yes"
-    HD_SKIP_DIRECT_SINGLEKEY=""
-    generate_one_hd_word_report "24" "$BothFirstWalletMode" || return 1
-
-    local _full24_entropy_bits
-    _full24_entropy_bits="$HD_BINARY_USED"
-
-    HD_BOTH_LABEL="24-WORD SAME-FIRST-12 REBUILT REPORT"
-    HD_BOTH_FINAL=""
-    HD_SKIP_AFTER_MENU="yes"
-    # Show a Direct section for the same-first-12 rebuilt source.
-    HD_SKIP_DIRECT_SINGLEKEY=""
-
-    HdSrcLabel="ANCHOR12_FULLBITS"
-    HdSrcData="${_anchor12_full_bits}|${_saved_HdSrcLabel}|${_saved_HdSrcData}"
-    HdSrcDisplay="12same rebuilt from ${_saved_HdSrcLabel}: ${_saved_HdSrcDisplay}"
-
-    generate_one_hd_word_report "24" "$BothFirstWalletMode" || return 1
-
-    HD_BOTH_LABEL="24-WORD SAME-FIRST-12 PATCHED REPORT"
     HD_BOTH_FINAL="yes"
     HD_SKIP_AFTER_MENU=""
-    # Show a Direct section for the same-first-12 patched source.
     HD_SKIP_DIRECT_SINGLEKEY=""
-    # hd_mnemonic_wallet displays the after-generation menu inside this final call.
-    # Tell it to use the original source type for rerun/auto-rerun menu decisions.
     HD_AFTER_MENU_SOURCE_TYPE="$_saved_HdSrcLabel"
+    HD_FORCE_ENTROPY_BITS="$_full24_entropy_bits"
+    HD_FORCE_BIT_MODE="shared-256-source-all-256"
+    HD_FORCE_FIT_MODE="FULL_SHARED_256_SOURCE"
+    generate_one_hd_word_report "24" "$BothFirstWalletMode" || { unset HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE; return 1; }
+    unset HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE
 
-    HdSrcLabel="ANCHOR12_PATCHED_FULLBITS"
-    HdSrcData="${_anchor12_full_bits}|${_full24_entropy_bits}|${_saved_HdSrcLabel}|${_saved_HdSrcData}"
-    HdSrcDisplay="12same patched from ${_saved_HdSrcLabel}: ${_saved_HdSrcDisplay}"
-
-    generate_one_hd_word_report "24" "$BothFirstWalletMode" || return 1
 
     HdSrcLabel="$_saved_HdSrcLabel"
     HdSrcData="$_saved_HdSrcData"
@@ -1295,6 +1375,7 @@ PYEOF
   unset HD_RABBIT_ORIGINAL
   unset HD_RABBIT_ITERATION
   unset HD_DIRECT_PRIV_HEX_SOURCE
+  unset HD_OLD_256_BITS
   unset HD_BOTH_COLLECT
   unset HD_BOTH_FINAL
   unset HD_BOTH_LABEL
@@ -1308,6 +1389,8 @@ PYEOF
   unset RabbitHoleNextInput
   unset RabbitHoleOriginalInput
   unset RabbitHoleIteration
+  unset HD_ROLLED_MNEMONIC
+  unset HD_ROLLED_FILE
   unset RabbitHoleNextIteration
 }
 
@@ -1516,7 +1599,7 @@ from pathlib import Path
 text = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
 
 def split_combined(txt):
-    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REBUILT REPORT|24-WORD SAME-FIRST-12 PATCHED REPORT|24-WORD BIP39 REPORT)\n={20,}\n', txt))
+    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD 12-EXTENDED REPORT|24-WORD 24-PATCHED REPORT|24-WORD BIP39 REPORT)\n={20,}\n', txt))
     if len(labels) < 2:
         return None
     reports = []
@@ -1594,13 +1677,24 @@ for label, body in reports:
 
 s12 = parsed.get("12-WORD BIP39 REPORT", [])
 s24full = parsed.get("24-WORD FULL SOURCE REPORT", []) or parsed.get("24-WORD BIP39 REPORT", [])
-s24same = parsed.get("24-WORD SAME-FIRST-12 REBUILT REPORT", [])
-s24patch = parsed.get("24-WORD SAME-FIRST-12 PATCHED REPORT", [])
+s24same = parsed.get("24-WORD 12-EXTENDED REPORT", [])
+s24patch = parsed.get("24-WORD 24-PATCHED REPORT", [])
 
 def either(patterns, prefer=s24full, other=s12):
     return find_val(prefer, *patterns) or find_val(other, *patterns)
 
 source = either(["Source (", "Source Type", "Source"])
+origin = either(["Origin"])
+roll_number = ""
+if origin and "roll " in origin.lower():
+    import re as _re
+    m = _re.search(r'roll\s+([0-9]+)', origin, flags=_re.I)
+    if m:
+        roll_number = m.group(1)
+        if "ROLLED_256_SOURCE" in origin:
+            source = origin.strip()
+        else:
+            source = (source + " | roll " + roll_number).strip()
 rabbit_original = either(["RabbitHole Original"])
 rabbit_iteration = either(["RabbitHole Iteration"])
 sha_source = either(["SHA256 (Source)", "SHA256 (string)", "SHA256 (Bible Verse)", "SHA256 (Rabbit Hole)"])
@@ -1622,11 +1716,19 @@ combined = []
 combined.append("===================================================================================================")
 combined.append("== Summary Combined ===============================================================================")
 combined.append(fmt("*01 (**) Source*", source))
+if roll_number:
+    combined.append(fmt("*01 (**) Roll*", roll_number))
 if rabbit_original:
     combined.append(fmt("*01 (**) RabbitHole Original*", rabbit_original))
 if rabbit_iteration:
     combined.append(fmt("*01 (**) RabbitHole Iteration*", rabbit_iteration))
 combined.append(fmt("*02 (**) SHA256 (Source)*", sha_source))
+old_256_bits = either(["Old 256 Bits"])
+if old_256_bits:
+    # For roll comparison, show old bits 11 columns LEFT of the current
+    # 24 full Binary value because current = old[11:] + old[:11].
+    old_label = "*02 (**) Old 256 Bits*"
+    combined.append(old_label + "         " + old_256_bits)
 
 field_map = [
     ("03", "Binary", ["Binary (SHA256)", "Binary Used", "Binary"]),
@@ -1675,12 +1777,12 @@ for num, out_label, patterns in field_map:
         v24s = build_full(s24same, v24s)
         v24p = build_full(s24patch, v24p)
 
-    combined.append(fmt(f"*{num} (12) {out_label}*", v12))
     combined.append(fmt(f"*{num} (24 full) {out_label}*", v24f))
+    combined.append(fmt(f"*{num} (12) {out_label}*", v12))
     if s24same:
-        combined.append(fmt(f"*{num} (24 rebuilt) {out_label}*", v24s))
+        combined.append(fmt(f"*{num} (24 12-extend) {out_label}*", v24s))
     if s24patch:
-        combined.append(fmt(f"*{num} (24 patched) {out_label}*", v24p))
+        combined.append(fmt(f"*{num} (24 24-patch) {out_label}*", v24p))
 
 combined.append(fmt("*09 (**) Passphrase Used*", passphrase))
 
@@ -1689,12 +1791,12 @@ for num, out_label, patterns in [
     ("11", "BIP32 Master PrvHex", ["BIP32 Master PrvHex"]),
     ("12", "Master Fingerprint", ["Master Fingerprint"]),
 ]:
-    combined.append(fmt(f"*{num} (12) {out_label}*", val12(*patterns)))
     combined.append(fmt(f"*{num} (24 full) {out_label}*", val24full(*patterns)))
+    combined.append(fmt(f"*{num} (12) {out_label}*", val12(*patterns)))
     if s24same:
-        combined.append(fmt(f"*{num} (24 rebuilt) {out_label}*", val24same(*patterns)))
+        combined.append(fmt(f"*{num} (24 12-extend) {out_label}*", val24same(*patterns)))
     if s24patch:
-        combined.append(fmt(f"*{num} (24 patched) {out_label}*", val24patch(*patterns)))
+        combined.append(fmt(f"*{num} (24 24-patch) {out_label}*", val24patch(*patterns)))
 
 out = []
 for label, clean in clean_reports:
@@ -1710,6 +1812,1195 @@ PYEOF
 }
 
 
+
+
+hd_roll_summary_mnemonics() {
+  local ReportFile="$1"
+  local OutFile="$2"
+
+  : > "$OutFile"
+
+  python3 - "$ReportFile" "$bitwords" "$OutFile" <<'PYEOF'
+import hashlib
+import sys
+from pathlib import Path
+
+report_path = Path(sys.argv[1])
+wordfile = Path(sys.argv[2])
+out_path = Path(sys.argv[3])
+
+report = report_path.read_text(encoding="utf-8", errors="replace")
+words = [w.strip() for w in wordfile.read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+if len(words) != 2048:
+    print("ERROR: BIP39 wordlist must contain exactly 2048 words.")
+    sys.exit(1)
+
+word_index = {w: i for i, w in enumerate(words)}
+
+def extract_base_mnemonics(txt):
+    """Return only the base rows that should drive the next rolled report:
+       12 and 24 full. 12-Extended/24-patched are regenerated from these, not rolled independently."""
+    found12 = None
+    found24full = None
+
+    for line in txt.splitlines():
+        if "Mnemonic*" not in line:
+            continue
+        parts = line.split("Mnemonic*", 1)
+        if len(parts) != 2:
+            continue
+
+        raw_label = parts[0].replace("*", "").strip()
+        phrase_words = parts[1].strip().split()
+        if len(phrase_words) not in (12, 24):
+            continue
+        if any(w not in word_index for w in phrase_words):
+            continue
+
+        if "(12)" in raw_label and found12 is None:
+            found12 = ("12-BASE", phrase_words)
+        elif "(24 full)" in raw_label and found24full is None:
+            found24full = ("24-FULL-BASE", phrase_words)
+
+    out = []
+    if found12:
+        out.append(found12)
+    if found24full:
+        out.append(found24full)
+    return out
+
+def rotate_word1_tail_bits_to_last(phrase_words):
+    word_count = len(phrase_words)
+    if word_count == 12:
+        ent_len = 128
+        chk_len = 4
+    elif word_count == 24:
+        ent_len = 256
+        chk_len = 8
+    else:
+        raise ValueError("phrase must be 12 or 24 words")
+
+    full_bits = "".join(format(word_index[w], "011b") for w in phrase_words)
+
+    old_w1_bits = full_bits[:11]
+    rotated_full_bits = full_bits[11:] + old_w1_bits
+
+    old_w1 = phrase_words[0]
+    old_w1_discarded_bits = old_w1_bits[:chk_len]
+    old_w1_kept_bits = old_w1_bits[chk_len:]
+
+    # Tail-bit behavior:
+    # 12-word keeps the last 7 bits of old word 1, pattern xxxx0000000.
+    # 24-word keeps the last 3 bits of old word 1, pattern xxxxxxxx000.
+    new_entropy_bits = rotated_full_bits[:ent_len - (11 - chk_len)] + old_w1_kept_bits
+    entropy = int(new_entropy_bits, 2).to_bytes(ent_len // 8, "big")
+    new_checksum_bits = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+    new_full_bits = new_entropy_bits + new_checksum_bits
+
+    new_words = []
+    for i in range(0, len(new_full_bits), 11):
+        idx = int(new_full_bits[i:i+11], 2)
+        new_words.append(words[idx])
+
+    return {
+        "new_words": new_words,
+        "old_w1": old_w1,
+        "old_w1_bits": old_w1_bits,
+        "old_w1_kept_bits": old_w1_kept_bits,
+        "old_w1_discarded_bits": old_w1_discarded_bits,
+        "new_checksum_bits": new_checksum_bits,
+    }
+
+items = extract_base_mnemonics(report)
+if not items:
+    print("ERROR: No base 12 or 24 full mnemonic lines were found in the current report.")
+    sys.exit(1)
+
+rolled_records = []
+
+print("=" * 96)
+print("== Rolled Source Summary ==========================================================================")
+print("Mode: deterministic word-1 tail-bit rotate")
+print()
+print("Important:")
+print("  only 12 and 24 full are rolled directly")
+print("  12-extended and 24-patched are regenerated from the rolled 12 / rolled 24 full relationship")
+print()
+print("Roll rule:")
+print("  move word 1's 11 bits to the end")
+print("  use the tail bits from old word 1 as final entropy material")
+print("  discard the checksum-length head bits from old word 1")
+print("  calculate a fresh BIP39 checksum")
+print()
+
+for label, phrase_words in items:
+    r = rotate_word1_tail_bits_to_last(phrase_words)
+    rolled_phrase = " ".join(r["new_words"])
+    rolled_records.append((label, rolled_phrase))
+
+    print("=" * 96)
+    print(f"{label}")
+    print(f"*Original*                  {' '.join(phrase_words)}")
+    print(f"*Dropped/Rotated Word 1*    {r['old_w1']}")
+    print(f"*Old Word 1 Bits*           {r['old_w1_bits']}")
+    print(f"*Old Word 1 Tail Bits Kept* {r['old_w1_kept_bits']}")
+    print(f"*Old Word 1 Head Discarded* {r['old_w1_discarded_bits']}")
+    print(f"*New Checksum Bits*         {r['new_checksum_bits']}")
+    print(f"*Rolled Mnemonic*           {rolled_phrase}")
+    print()
+
+with out_path.open("w", encoding="utf-8") as f:
+    for i, (label, phrase) in enumerate(rolled_records, start=1):
+        f.write(f"{i}\t{label}\t{phrase}\n")
+
+print("=" * 96)
+print()
+print("Rolled base phrases ready:")
+for i, (label, phrase) in enumerate(rolled_records, start=1):
+    print(f"  {i}. {label}")
+print()
+PYEOF
+}
+
+
+
+
+
+hd_mnemonic_full_bits() {
+  local Mnemonic="$1"
+  python3 - "$bitwords" "$Mnemonic" <<'PYEOF'
+import sys
+from pathlib import Path
+words = [w.strip() for w in Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+idx = {w:i for i,w in enumerate(words)}
+mn = sys.argv[2].strip().split()
+print("".join(format(idx[w], "011b") for w in mn))
+PYEOF
+}
+
+hd_entropy_bits_to_mnemonic() {
+  local EntBits="$1"
+  python3 - "$bitwords" "$EntBits" <<'PYEOF'
+import hashlib
+import sys
+from pathlib import Path
+words = [w.strip() for w in Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+ent_bits = "".join(ch for ch in sys.argv[2] if ch in "01")
+if len(ent_bits) not in (128, 256):
+    raise SystemExit("entropy bits must be 128 or 256")
+chk_len = len(ent_bits) // 32
+entropy = int(ent_bits, 2).to_bytes(len(ent_bits)//8, "big")
+chk = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+full = ent_bits + chk
+print(" ".join(words[int(full[i:i+11], 2)] for i in range(0, len(full), 11)))
+PYEOF
+}
+
+hd_anchor_rebuilt_entropy_from_12() {
+  local AnchorFullBits="$1"
+  local Full24EntropyBits="$2"
+  python3 - "$AnchorFullBits" "$Full24EntropyBits" <<'PYEOF'
+import sys
+anchor = "".join(ch for ch in sys.argv[1] if ch in "01")
+full24 = "".join(ch for ch in sys.argv[2] if ch in "01")
+if len(anchor) != 132:
+    raise SystemExit("anchor must be 132 bits")
+if len(full24) != 256:
+    raise SystemExit("full24 must be 256 bits")
+# 12-Extended rule:
+# full 12-word BIP39 bitstream + full-source entropy bits 128-251.
+print(anchor + full24[128:252])
+PYEOF
+}
+
+hd_anchor_patched_entropy_from_12_24() {
+  local AnchorFullBits="$1"
+  local Full24EntropyBits="$2"
+  python3 - "$AnchorFullBits" "$Full24EntropyBits" <<'PYEOF'
+import sys
+anchor = "".join(ch for ch in sys.argv[1] if ch in "01")
+full24 = "".join(ch for ch in sys.argv[2] if ch in "01")
+if len(anchor) != 132:
+    raise SystemExit("anchor must be 132 bits")
+if len(full24) != 256:
+    raise SystemExit("full24 must be 256 bits")
+print(full24[:128] + anchor[128:132] + full24[132:])
+PYEOF
+}
+
+hd_write_mnemonic_metadata_env() {
+  local Mnemonic="$1"
+  local OutEnv="$2"
+
+  python3 - "$bitwords" "$Mnemonic" "$OutEnv" <<'PYEOF'
+import hashlib
+import os
+import shlex
+import sys
+from pathlib import Path
+
+wordfile = Path(sys.argv[1])
+mnemonic = sys.argv[2].strip()
+outenv = Path(sys.argv[3])
+
+words = [w.strip() for w in wordfile.read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+idx = {w: i for i, w in enumerate(words)}
+parts = mnemonic.split()
+
+if len(words) != 2048:
+    raise SystemExit("wordlist must contain exactly 2048 words")
+if len(parts) not in (12, 24):
+    raise SystemExit("mnemonic must be 12 or 24 words")
+if any(w not in idx for w in parts):
+    raise SystemExit("mnemonic contains non-BIP39 words")
+
+ent_len = 128 if len(parts) == 12 else 256
+chk_len = ent_len // 32
+
+full_bits = "".join(format(idx[w], "011b") for w in parts)
+ent_bits = full_bits[:ent_len]
+chk_bits = full_bits[ent_len:ent_len + chk_len]
+entropy = int(ent_bits, 2).to_bytes(ent_len // 8, "big")
+checksum_hash = hashlib.sha256(entropy).hexdigest()
+real_chk = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+entropy_hex = entropy.hex()
+
+prev256 = os.environ.get("HD_OLD_256_BITS", "")
+prev256 = "".join(ch for ch in prev256 if ch in "01")
+
+lines = [
+    "HD_ORIGIN_DATA=" + shlex.quote("rolled summary mnemonic"),
+    "HD_BINARY_USED=" + shlex.quote(ent_bits),
+    "HD_HASH_FOR_LAST_WORD=" + shlex.quote(checksum_hash + " | checksum bits used: " + chk_bits),
+    "HD_ENTROPY_HEX_USED=" + shlex.quote(entropy_hex),
+    "HD_SOURCE_TYPE=" + shlex.quote("ROLLED_MNEMONIC"),
+    "HD_SOURCE_BIT_MODE=" + shlex.quote("mnemonic-decoded-bip39-entropy"),
+    "HD_SOURCE_BITS_AVAILABLE=" + shlex.quote(str(len(ent_bits))),
+    "HD_ENTROPY_FIT=" + shlex.quote("exact-from-rolled-mnemonic"),
+    "HD_SOURCE_TRANSFORM=" + shlex.quote("rolled summary mnemonic | word-1 tail-bit rotate | decoded BIP39 entropy | fresh checksum"),
+    "HD_SOURCE_STRING=" + shlex.quote(mnemonic),
+    "HD_SOURCE_SHA256_HEX=" + shlex.quote(""),
+]
+
+if len(prev256) == 256:
+    lines.append("HD_OLD_256_BITS=" + shlex.quote(prev256))
+
+if chk_bits != real_chk:
+    lines.append("HD_HASH_FOR_LAST_WORD=" + shlex.quote(checksum_hash + " | checksum bits used: " + chk_bits + " | WARNING expected: " + real_chk))
+
+outenv.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PYEOF
+}
+
+hd_rerun_full_report_from_rolled_file() {
+  local RolledFile="$1"
+  [ ! -s "$RolledFile" ] && return 1
+
+  local Rolled12 Rolled24Full
+  Rolled12=$(awk -F'\t' '
+    $2 == "12-BASE" {print $3; exit}
+    $2 == "12-WORD BIP39 REPORT" {print $3; exit}
+  ' "$RolledFile")
+  Rolled24Full=$(awk -F'\t' '
+    $2 == "24-FULL-BASE" {print $3; exit}
+    $2 == "24-WORD FULL SOURCE REPORT" {print $3; exit}
+  ' "$RolledFile")
+
+  if [ -z "$Rolled12" ] || [ -z "$Rolled24Full" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Rolled base phrases missing. Need rolled 12 and rolled 24 full."
+    echo -e "${TDim}Accepted labels: 12-BASE, 12-WORD BIP39 REPORT, 24-FULL-BASE, 24-WORD FULL SOURCE REPORT${TOff}"
+    return 1
+  fi
+
+  clear
+  echo "Regenerating rolled full combined report from rolled base source relationship..."
+  echo
+
+  local RollWorkFile
+  RollWorkFile=$(mktemp)
+  {
+    printf '1\t12-WORD BIP39 REPORT\t%s\n' "$Rolled12"
+    printf '2\t24-WORD FULL SOURCE REPORT\t%s\n' "$Rolled24Full"
+  } > "$RollWorkFile"
+
+  HD_BOTH_COLLECT="yes"
+  HD_BOTH_REPORT=""
+  HD_BOTH_QR_LINES=""
+  HD_BOTH_TOTAL_START_NS=$(date +%s%N)
+
+  local TotalLines LineNo RollNum ReportLabel RollMnemonic
+  TotalLines=$(wc -l < "$RollWorkFile" | tr -d ' ')
+  LineNo=0
+
+  # Use a dynamically allocated fd so nested functions cannot close or reuse
+  # the same hardcoded descriptor during auto-reroll pause/stop handling.
+  local RollFd
+  exec {RollFd}< "$RollWorkFile"
+  while IFS=$'\t' read -r RollNum ReportLabel RollMnemonic <&"$RollFd"; do
+    [ -z "$RollMnemonic" ] && continue
+    LineNo=$((LineNo + 1))
+
+    HD_BOTH_LABEL="$ReportLabel"
+    if [ "$LineNo" -ge "$TotalLines" ]; then
+      HD_BOTH_FINAL="yes"
+      if [ "${HD_ROLL_LOOP_MODE:-}" = "yes" ]; then
+        HD_SKIP_AFTER_MENU="yes"
+      else
+        HD_SKIP_AFTER_MENU=""
+      fi
+      HD_AFTER_MENU_SOURCE_TYPE="ROLLED_MNEMONIC"
+    else
+      HD_BOTH_FINAL=""
+      HD_SKIP_AFTER_MENU="yes"
+    fi
+
+    HD_SKIP_DIRECT_SINGLEKEY=""
+
+    unset HD_ORIGIN_DATA
+    unset HD_BINARY_USED
+    unset HD_HASH_FOR_LAST_WORD
+    unset HD_ENTROPY_HEX_USED
+    unset HD_SOURCE_TYPE
+    unset HD_SOURCE_BIT_MODE
+    unset HD_SOURCE_BITS_AVAILABLE
+    unset HD_ENTROPY_FIT
+    unset HD_SOURCE_TRANSFORM
+    unset HD_SOURCE_STRING
+    unset HD_SOURCE_SHA256_HEX
+    unset HD_DIRECT_PRIV_HEX_SOURCE
+
+    local HdRollMetaTmp
+    HdRollMetaTmp=$(mktemp)
+    hd_write_mnemonic_metadata_env "$RollMnemonic" "$HdRollMetaTmp" || { rm -f "$HdRollMetaTmp" "$RollWorkFile"; exec {RollFd}<&-; return 1; }
+    # shellcheck disable=SC1090
+    source "$HdRollMetaTmp"
+    rm -f "$HdRollMetaTmp"
+
+    if [ -n "${HD_ROLL_ITERATION_DISPLAY:-}" ]; then
+      HD_ORIGIN_DATA="${HD_ORIGINAL_SOURCE_DISPLAY:-unknown} | ROLLED_256_SOURCE | roll ${HD_ROLL_ITERATION_DISPLAY}"
+      HD_SOURCE_STRING="Shared256 Roll ${HD_ROLL_ITERATION_DISPLAY}"
+      HD_SOURCE_TYPE="ROLLED_256_SOURCE"
+    fi
+
+    HD_SOURCE_TRANSFORM="rolled shared 256-bit source | rebuild 12 from first 128 and 24 from all 256 | fresh checksums"
+
+    hd_mnemonic_wallet "$RollMnemonic" "direct" "last" || { rm -f "$RollWorkFile"; exec {RollFd}<&-; return 1; }
+  done
+  exec {RollFd}<&-
+  rm -f "$RollWorkFile"
+
+  HD_BOTH_COLLECT=""
+  HD_BOTH_FINAL=""
+  HD_BOTH_LABEL=""
+  HD_BOTH_REPORT=""
+  HD_BOTH_QR_LINES=""
+  unset HD_BOTH_TOTAL_START_NS
+  unset HD_SKIP_AFTER_MENU
+  unset HD_SKIP_DIRECT_SINGLEKEY
+  unset HD_AFTER_MENU_SOURCE_TYPE
+}
+
+
+
+
+
+
+
+
+hd_summary_extract_original_source_display() {
+  local ReportFile="$1"
+  [ ! -s "$ReportFile" ] && { printf 'unknown'; return 0; }
+
+  python3 - "$ReportFile" <<'PYEOF'
+import re
+import sys
+from pathlib import Path
+
+txt = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+
+m = re.search(r'^\*01 \(\*\*\) Source\*\s+(.+?)\s*$', txt, flags=re.M)
+if not m:
+    print("unknown")
+    raise SystemExit(0)
+
+src = m.group(1).strip()
+
+# If already rolled, preserve only the original/user-facing part before the roll marker.
+src = re.sub(r'\s*\|\s*ROLLED_256_SOURCE\s*\|\s*roll\s+[0-9]+\s*$', '', src, flags=re.I)
+src = re.sub(r'\s*\|\s*roll\s+[0-9]+\s*$', '', src, flags=re.I)
+src = src.strip() or "unknown"
+print(src)
+PYEOF
+}
+
+hd_summary_extract_roll_number() {
+  local ReportFile="$1"
+  [ ! -s "$ReportFile" ] && { printf '0'; return 0; }
+
+  python3 - "$ReportFile" <<'PYEOF'
+import re
+import sys
+from pathlib import Path
+
+txt = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+patterns = [
+    r'^\*01 \(\*\*\) Roll\*\s+([0-9]+)\s*$',
+    r'^\*01 \(\*\*\) Source\*\s+.*?\|\s*roll\s+([0-9]+)\s*$',
+    r'roll\s+([0-9]+)',
+]
+for pat in patterns:
+    m = re.search(pat, txt, flags=re.I | re.M)
+    if m:
+        print(m.group(1))
+        raise SystemExit(0)
+print("0")
+PYEOF
+}
+
+hd_summary_extract_shared256_bits() {
+  local ReportFile="$1"
+
+  python3 - "$ReportFile" <<'PYEOF'
+import re
+import sys
+from pathlib import Path
+
+txt = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+
+def get(label):
+    # Match Summary Combined rows like:
+    # *03 (24 full) Binary*  0101...
+    # *03 (12) Binary*       0101...
+    m = re.search(r'^\*03 \(' + re.escape(label) + r'\) Binary\*\s+([01]+)\s*$', txt, re.M)
+    return m.group(1) if m else ""
+
+b24 = get("24 full")
+b12 = get("12")
+
+if len(b24) == 256:
+    print(b24)
+elif len(b12) == 128:
+    # Fallback only. This cannot reconstruct the original 256 bits, but it lets
+    # the caller fail less harshly on old/minimal reports.
+    print(b12 + ("0" * 128))
+else:
+    raise SystemExit("could not find shared 256-bit source in summary")
+PYEOF
+}
+
+hd_bits256_to_summary_report() {
+  local Bits256="$1"
+  local OutReportFile="$2"
+  local RollNum="$3"
+  local OldBits256="${4:-}"
+  local OriginalSource="${5:-}"
+
+  python3 - "$bitwords" "$Bits256" "$OutReportFile" "$RollNum" "$OldBits256" "$OriginalSource" <<'PYEOF'
+import hashlib
+import sys
+from pathlib import Path
+
+wordfile = Path(sys.argv[1])
+bits256 = "".join(ch for ch in sys.argv[2] if ch in "01")
+out = Path(sys.argv[3])
+roll = sys.argv[4]
+old_bits256 = "".join(ch for ch in (sys.argv[5] if len(sys.argv) > 5 else "") if ch in "01")
+original_source = (sys.argv[6] if len(sys.argv) > 6 else "").strip()
+if not original_source:
+    original_source = "ROLLED_256_SOURCE"
+
+words = [w.strip() for w in wordfile.read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+if len(words) != 2048:
+    raise SystemExit("wordlist must contain 2048 words")
+if len(bits256) != 256:
+    raise SystemExit("shared source must be exactly 256 bits")
+
+def mnemonic_from_entropy_bits(ent_bits):
+    ent_len = len(ent_bits)
+    chk_len = ent_len // 32
+    entropy = int(ent_bits, 2).to_bytes(ent_len // 8, "big")
+    chk = bin(hashlib.sha256(entropy).digest()[0])[2:].zfill(8)[:chk_len]
+    full = ent_bits + chk
+    mn = " ".join(words[int(full[i:i+11], 2)] for i in range(0, len(full), 11))
+    return mn, hashlib.sha256(entropy).hexdigest(), chk, entropy.hex(), full
+
+b12 = bits256[:128]
+b24 = bits256
+
+mn12, sha12, chk12, hex12, full12 = mnemonic_from_entropy_bits(b12)
+mn24, sha24, chk24, hex24, full24 = mnemonic_from_entropy_bits(b24)
+
+lines = [
+"===================================================================================================",
+"== Summary Combined ===============================================================================",
+f"*01 (**) Source*                          {original_source} | ROLLED_256_SOURCE | roll {roll}",
+f"*01 (**) Roll*                            {roll}",
+"*02 (**) SHA256 (Source)*                 ",
+]
+if len(old_bits256) == 256:
+    lines.append(f"*02 (**) Old 256 Bits*         {old_bits256}")
+lines += [
+f"*03 (24 full) Binary*                     {b24}",
+f"*03 (12) Binary*                          {b12}",
+f"*04 (24 full) SHA256*                     {sha24} | checksum bits used: {chk24}",
+f"*04 (12) SHA256*                          {sha12} | checksum bits used: {chk12}",
+f"*05 (24 full) Checksum Bits*              bin={chk24} hex={int(chk24,2):02x}",
+f"*05 (12) Checksum Bits*                   bin={chk12} hex={int(chk12,2):x}",
+f"*06 (24 full) Binary + Checksum*          {full24}",
+f"*06 (12) Binary + Checksum*               {full12}",
+f"*07 (24 full) Entropy Hex Used*           {hex24}",
+f"*07 (12) Entropy Hex Used*                {hex12}",
+f"*08 (24 full) Mnemonic*                   {mn24}",
+f"*08 (12) Mnemonic*                        {mn12}",
+]
+out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PYEOF
+}
+
+hd_roll_shared256_bits_once() {
+  local Bits256="$1"
+
+  python3 - "$Bits256" <<'PYEOF'
+import sys
+bits = "".join(ch for ch in sys.argv[1] if ch in "01")
+if len(bits) != 256:
+    raise SystemExit("shared source must be exactly 256 bits")
+
+# Shared-source tail-bit roll:
+# Treat the 256-bit source as the actual source, not as BIP39 word/checksum bits.
+# Move the first 11-bit chunk to the end.
+# This preserves the 256-bit source length and keeps 12/24 as siblings.
+print(bits[11:] + bits[:11])
+PYEOF
+}
+
+hd_roll_summary_shared256_once_to_file() {
+  local StartReportFile="$1"
+  local OutReportFile="$2"
+  local RollNum="$3"
+
+  local Bits256 RolledBits256 OriginalSourceDisplay
+  Bits256=$(hd_summary_extract_shared256_bits "$StartReportFile") || return 1
+  OriginalSourceDisplay=$(hd_summary_extract_original_source_display "$StartReportFile")
+  RolledBits256=$(hd_roll_shared256_bits_once "$Bits256") || return 1
+  hd_bits256_to_summary_report "$RolledBits256" "$OutReportFile" "$RollNum" "$Bits256" "$OriginalSourceDisplay" || return 1
+}
+
+hd_roll_summary_shared256_to_count_once() {
+  local StartReportFile="$1"
+  local TargetRoll="${2:-1}"
+
+  [ ! -s "$StartReportFile" ] && return 1
+  TargetRoll=$(echo -n "$TargetRoll" | sed 's/[^0-9]//g')
+  [ -z "$TargetRoll" ] && TargetRoll=1
+  [ "$TargetRoll" -lt 1 ] 2>/dev/null && TargetRoll=1
+
+  local CurReportTmp NextReportTmp Iter CurrentRoll Bits256 RolledBits256
+  CurReportTmp=$(mktemp)
+  cp "$StartReportFile" "$CurReportTmp"
+
+  CurrentRoll=$(hd_summary_extract_roll_number "$CurReportTmp")
+  [ -z "$CurrentRoll" ] && CurrentRoll=0
+  [ "$TargetRoll" -le "$CurrentRoll" ] 2>/dev/null && TargetRoll=$((CurrentRoll + 1))
+
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}REROLL SHARED 256 SOURCE MODE${TOff}"
+  echo -e "${TFYel}${TBold}Current roll: ${CurrentRoll}${TOff}"
+  echo -e "${TFYel}${TBold}Rolling shared 256-bit source to roll ${TargetRoll}.${TOff}"
+  echo
+
+  Iter="$CurrentRoll"
+  while [ "$Iter" -lt "$TargetRoll" ]; do
+    Iter=$((Iter + 1))
+    NextReportTmp=$(mktemp)
+
+    if [ "$Iter" -lt "$TargetRoll" ]; then
+      if [ "$Iter" -eq $((CurrentRoll + 1)) ] || [ $((Iter % 100)) -eq 0 ] || [ "$Iter" -eq $((TargetRoll - 1)) ]; then
+        echo -e "${TDim}Fast-forwarding shared 256 source roll ${Iter} of $((TargetRoll - 1))...${TOff}"
+      fi
+      hd_roll_summary_shared256_once_to_file "$CurReportTmp" "$NextReportTmp" "$Iter" || {
+        rm -f "$CurReportTmp" "$NextReportTmp"
+        echo -e "${TBold}${TFRed}Shared 256 reroll fast-forward failed.${TOff}"
+        crap
+        return 1
+      }
+      mv "$NextReportTmp" "$CurReportTmp"
+      continue
+    fi
+
+    echo -e "${TBold}${TFCya}GENERATING FULL REPORT FOR SHARED 256 ROLL ${Iter}${TOff}"
+    echo
+    hd_roll_summary_shared256_once_to_file "$CurReportTmp" "$NextReportTmp" "$Iter" || {
+      rm -f "$CurReportTmp" "$NextReportTmp"
+      echo -e "${TBold}${TFRed}Shared 256 reroll failed.${TOff}"
+      crap
+      return 1
+    }
+
+    # Use the lightweight rolled summary as the current state, then build a full rolled report from its two mnemonics.
+    hd_rerun_full_report_from_rolled_summary_file "$NextReportTmp" "$Iter"
+    local Status=$?
+    rm -f "$CurReportTmp" "$NextReportTmp"
+    return "$Status"
+  done
+
+  rm -f "$CurReportTmp"
+  return 0
+}
+
+hd_rerun_full_report_from_rolled_summary_file() {
+  local SummaryFile="$1"
+  local RollNum="${2:-0}"
+  [ ! -s "$SummaryFile" ] && return 1
+
+  local Rolled12 Rolled24Full OldBits256 OriginalSourceDisplay
+  Rolled12=$(grep -E '^\*08 \(12\) Mnemonic\*' "$SummaryFile" | sed 's/^.*Mnemonic\*[[:space:]]*//')
+  Rolled24Full=$(grep -E '^\*08 \(24 full\) Mnemonic\*' "$SummaryFile" | sed 's/^.*Mnemonic\*[[:space:]]*//')
+  OldBits256=$(grep -E '^\*02 \(\*\*\) Old 256 Bits\*' "$SummaryFile" | sed 's/^.*Bits\*[[:space:]]*//')
+  OriginalSourceDisplay=$(hd_summary_extract_original_source_display "$SummaryFile")
+
+  if [ -z "$Rolled12" ] || [ -z "$Rolled24Full" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Rolled shared source summary missing 12 or 24 mnemonic."
+    return 1
+  fi
+
+  local RollWorkFile
+  RollWorkFile=$(mktemp)
+  {
+    printf '1\t12-WORD BIP39 REPORT\t%s\n' "$Rolled12"
+    printf '2\t24-WORD FULL SOURCE REPORT\t%s\n' "$Rolled24Full"
+  } > "$RollWorkFile"
+
+  HD_ROLL_ITERATION_DISPLAY="$RollNum"
+  if [ "${#OldBits256}" -eq 256 ]; then
+    HD_OLD_256_BITS="$OldBits256"
+    export HD_OLD_256_BITS
+  fi
+  HD_ORIGINAL_SOURCE_DISPLAY="$OriginalSourceDisplay"
+  export HD_ORIGINAL_SOURCE_DISPLAY
+  hd_rerun_full_report_from_rolled_file "$RollWorkFile"
+  local Status=$?
+  unset HD_ROLL_ITERATION_DISPLAY
+  unset HD_OLD_256_BITS
+  unset HD_ORIGINAL_SOURCE_DISPLAY
+  rm -f "$RollWorkFile"
+  return "$Status"
+}
+
+hd_key_is_backslash() {
+  [ "$1" = '\' ]
+}
+
+hd_key_is_dot() {
+  [ "$1" = "." ]
+}
+
+
+hd_write_fastforward_summary_from_rolled_file() {
+  local RolledFile="$1"
+  local OutReportFile="$2"
+  local RollNum="$3"
+
+  [ ! -s "$RolledFile" ] && return 1
+
+  local Rolled12 Rolled24Full
+  Rolled12=$(awk -F'\t' '
+    $2 == "12-BASE" {print $3; exit}
+    $2 == "12-WORD BIP39 REPORT" {print $3; exit}
+  ' "$RolledFile")
+  Rolled24Full=$(awk -F'\t' '
+    $2 == "24-FULL-BASE" {print $3; exit}
+    $2 == "24-WORD FULL SOURCE REPORT" {print $3; exit}
+  ' "$RolledFile")
+
+  if [ -z "$Rolled12" ] || [ -z "$Rolled24Full" ]; then
+    return 1
+  fi
+
+  {
+    echo "==================================================================================================="
+    echo "== Summary Combined ==============================================================================="
+    echo "*01 (**) Source*                          ROLLED_MNEMONIC | roll ${RollNum}"
+    echo "*01 (**) Roll*                            ${RollNum}"
+    echo "*08 (12) Mnemonic*                        ${Rolled12}"
+    echo "*08 (24 full) Mnemonic*                   ${Rolled24Full}"
+  } > "$OutReportFile"
+}
+
+
+hd_roll_report_to_count_once() {
+  local StartReportFile="$1"
+  local TargetRoll="${2:-1}"
+
+  [ ! -s "$StartReportFile" ] && return 1
+  TargetRoll=$(echo -n "$TargetRoll" | sed 's/[^0-9]//g')
+  [ -z "$TargetRoll" ] && TargetRoll=1
+  [ "$TargetRoll" -lt 1 ] 2>/dev/null && TargetRoll=1
+
+  local CurReportTmp CurQrTmp NextRollTmp Iter
+  CurReportTmp=$(mktemp)
+  CurQrTmp=$(mktemp)
+  cp "$StartReportFile" "$CurReportTmp"
+  : > "$CurQrTmp"
+
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}REROLL JUMP MODE${TOff}"
+  echo -e "${TFYel}${TBold}Rolling current Summary Combined to roll ${TargetRoll}.${TOff}"
+  echo
+
+  Iter=0
+  while [ "$Iter" -lt "$TargetRoll" ]; do
+    Iter=$((Iter + 1))
+
+    if [ "$Iter" -lt "$TargetRoll" ]; then
+      if [ "$Iter" -eq 1 ] || [ $((Iter % 100)) -eq 0 ] || [ "$Iter" -eq $((TargetRoll - 1)) ]; then
+        echo -e "${TDim}Fast-forwarding roll ${Iter} of $((TargetRoll - 1)) using lightweight source-only roll...${TOff}"
+      fi
+    else
+      echo -e "${TBold}${TFCya}GENERATING FULL REPORT FOR ROLL ${Iter}${TOff}"
+      echo
+    fi
+
+    NextRollTmp=$(mktemp)
+    hd_roll_summary_mnemonics "$CurReportTmp" "$NextRollTmp"
+    RollStatus=$?
+
+    if [ "$RollStatus" -ne 0 ] || [ ! -s "$NextRollTmp" ]; then
+      rm -f "$CurReportTmp" "$CurQrTmp" "$NextRollTmp"
+      echo -e "${TBold}${TFRed}Reroll jump failed while building rolled source set.${TOff}"
+      crap
+      return 1
+    fi
+
+    if [ "$Iter" -lt "$TargetRoll" ]; then
+      if ! hd_write_fastforward_summary_from_rolled_file "$NextRollTmp" "$CurReportTmp" "$Iter"; then
+        rm -f "$CurReportTmp" "$CurQrTmp" "$NextRollTmp"
+        echo -e "${TBold}${TFRed}Reroll jump fast-forward failed while updating roll state.${TOff}"
+        crap
+        return 1
+      fi
+      rm -f "$NextRollTmp"
+      continue
+    fi
+
+    HD_ROLL_LAST_ITERATION="$TargetRoll"
+    HD_ROLL_ITERATION_DISPLAY="$TargetRoll"
+    hd_rerun_full_report_from_rolled_file "$NextRollTmp"
+    RollFullStatus=$?
+    unset HD_ROLL_ITERATION_DISPLAY
+
+    rm -f "$CurReportTmp" "$CurQrTmp" "$NextRollTmp"
+    return "$RollFullStatus"
+  done
+
+  rm -f "$CurReportTmp" "$CurQrTmp"
+  return 0
+}
+
+hd_auto_reroll_until_hit() {
+  local StartReportFile="$1"
+  local StartAt="${2:-1}"
+  [ ! -s "$StartReportFile" ] && return 1
+  [ -z "$StartAt" ] && StartAt=1
+  [ "$StartAt" -lt 1 ] 2>/dev/null && StartAt=1
+
+  local CurReportTmp NextRollTmp CurQrTmp Iter CurrentRoll StopKey
+  CurReportTmp=$(mktemp)
+  CurQrTmp=$(mktemp)
+  cp "$StartReportFile" "$CurReportTmp"
+
+  CurrentRoll=$(hd_summary_extract_roll_number "$CurReportTmp")
+  [ -z "$CurrentRoll" ] && CurrentRoll=0
+  [ "$StartAt" -le "$CurrentRoll" ] 2>/dev/null && StartAt=$((CurrentRoll + 1))
+  Iter="$CurrentRoll"
+
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}AUTO-REROLL MODE${TOff}"
+  echo -e "${TFYel}${TBold}Rolling the shared 256-bit source repeatedly until balance or volume is found.${TOff}"
+  echo -e "${TBold}${TFCya}Current roll: ${CurrentRoll}.${TOff}"
+  echo -e "${TBold}${TFCya}Starting check at roll ${StartAt}.${TOff}"
+  printf '%s
+' 'After each checked roll there is a 2-second control window: press \ to stop, . to pause/show menu.'
+  echo
+
+  while true; do
+    Iter=$((Iter + 1))
+    if [ "$Iter" -lt "$StartAt" ]; then
+      if [ "$Iter" -eq 1 ] || [ $((Iter % 100)) -eq 0 ] || [ "$Iter" -eq $((StartAt - 1)) ]; then
+        echo -e "${TDim}Fast-forwarding shared 256 source roll ${Iter} of $((StartAt - 1))...${TOff}"
+      fi
+    else
+      echo -e "${TBold}${TFCya}AUTO-REROLL ITERATION ${Iter}${TOff}"
+      echo
+    fi
+
+    NextRollTmp=$(mktemp)
+    hd_roll_summary_shared256_once_to_file "$CurReportTmp" "$NextRollTmp" "$Iter"
+    RollStatus=$?
+
+    if [ "$RollStatus" -ne 0 ] || [ ! -s "$NextRollTmp" ]; then
+      rm -f "$CurReportTmp" "$CurQrTmp" "$NextRollTmp"
+      echo -e "${TBold}${TFRed}Auto-reroll failed while rolling shared 256-bit source.${TOff}"
+      crap
+      return 1
+    fi
+
+    if [ "$Iter" -lt "$StartAt" ]; then
+      mv "$NextRollTmp" "$CurReportTmp"
+      : > "$CurQrTmp"
+      continue
+    fi
+
+    HD_ROLL_LOOP_MODE="yes"
+    HD_ROLL_ITERATION_DISPLAY="$Iter"
+    unset HD_SUPPRESS_REPORT_DISPLAY
+    hd_rerun_full_report_from_rolled_summary_file "$NextRollTmp" "$Iter"
+    RollFullStatus=$?
+    HD_ROLL_LOOP_MODE=""
+    unset HD_ROLL_ITERATION_DISPLAY
+    unset HD_SUPPRESS_REPORT_DISPLAY
+
+    if [ "$RollFullStatus" -ne 0 ]; then
+      rm -f "$CurReportTmp" "$CurQrTmp" "$NextRollTmp"
+      echo -e "${TBold}${TFRed}Auto-reroll failed while regenerating the full rolled report.${TOff}"
+      crap
+      return 1
+    fi
+
+    # hd_mnemonic_wallet sets these to the latest generated report.
+    if [ -n "${HD_LAST_HD_REPORT_TEXT:-}" ]; then
+      printf '%s\n' "$HD_LAST_HD_REPORT_TEXT" > "$CurReportTmp"
+    fi
+    if [ -n "${HD_LAST_HD_QR_LINES:-}" ]; then
+      printf '%s\n' "$HD_LAST_HD_QR_LINES" > "$CurQrTmp"
+    else
+      : > "$CurQrTmp"
+    fi
+
+    if [ "${HD_LAST_REPORT_HAS_HIT:-no}" = "yes" ]; then
+      echo
+      echo -e "${TInvert}${TBold}${TFGre}FOUND BALANCE OR VOLUME ON ROLL ${Iter}. AUTO-REROLL STOPPED.${TOff}"
+      echo
+
+      # Show the hit report with the after-generation menu enabled.
+      HD_ROLL_LOOP_MODE=""
+      HD_ROLL_ITERATION_DISPLAY="$Iter"
+      hd_rerun_full_report_from_rolled_summary_file "$NextRollTmp" "$Iter"
+      HitStatus=$?
+      unset HD_ROLL_ITERATION_DISPLAY
+
+      rm -f "$CurReportTmp" "$CurQrTmp" "$NextRollTmp"
+      return "$HitStatus"
+    fi
+
+    echo
+    echo -e "${TDim}No balance or volume found on roll ${Iter}.${TOff}"
+    echo "2-second control window: press \\ to stop, . to pause/show full menu, or wait to continue."
+
+    StopKey=""
+    if [ -r /dev/tty ]; then
+      read -rsn1 -t 2 StopKey < /dev/tty
+    else
+      read -rsn1 -t 2 StopKey
+    fi
+    echo
+
+    if hd_key_is_backslash "$StopKey"; then
+      echo -e "${TDim}Auto-reroll stopped by user at roll ${Iter}.${TOff}"
+      HD_AUTO_REROLL_STOPPED="yes"
+      rm -f "$CurReportTmp" "$CurQrTmp" "$NextRollTmp"
+      return 0
+    elif hd_key_is_dot "$StopKey"; then
+      echo -e "${TDim}Auto-reroll paused by user at roll ${Iter}. Showing current roll menu...${TOff}"
+      echo
+
+      HD_PAUSE_MENU_MODE="auto"
+      HD_PAUSE_ACTION=""
+      hd_show_existing_hd_report_with_menu "$CurReportTmp" "$CurQrTmp"
+      PauseStatus=$?
+      HD_PAUSE_MENU_MODE=""
+
+      case "${HD_PAUSE_ACTION:-leave}" in
+        continue)
+          HD_PAUSE_ACTION=""
+          rm -f "$NextRollTmp"
+          continue
+          ;;
+        leave|*)
+          HD_PAUSE_ACTION=""
+          rm -f "$CurReportTmp" "$CurQrTmp" "$NextRollTmp"
+          return "$PauseStatus"
+          ;;
+      esac
+    else
+      rm -f "$NextRollTmp"
+    fi
+  done
+}
+
+
+hd_show_existing_hd_report_with_menu() {
+  local ExistingReportFile="$1"
+  local ExistingQrFile="$2"
+
+  [ ! -s "$ExistingReportFile" ] && return 1
+
+  local hd_report hd_qr_lines hd_tmp
+  hd_report=$(cat "$ExistingReportFile")
+  if [ -n "$ExistingQrFile" ] && [ -s "$ExistingQrFile" ]; then
+    hd_qr_lines=$(cat "$ExistingQrFile")
+  else
+    hd_qr_lines=""
+  fi
+  hd_tmp=$(mktemp)
+  printf '%s\n' "$hd_report" > "$hd_tmp"
+
+  HD_LAST_HD_REPORT_TEXT="$hd_report"
+  HD_LAST_HD_QR_LINES="$hd_qr_lines"
+
+  clear
+  echo
+  echo '=============== QR CODES =================='
+  echo
+  if [ -n "$hd_qr_lines" ]; then
+    while IFS='|' read -r tag label value; do
+      [ -z "$label" ] && continue
+      TxtToQr "$value"
+      echo -e "\n${TInvert}${TBold}${TFYel}⬆️ ${label}⬆️${TOff}\n"
+    done <<< "$hd_qr_lines"
+  fi
+  echo
+  echo '=============== REPORT ===================='
+  echo
+  # Colorized HD report for terminal only. Logs stay plain text.
+  # Yellow is reserved for positive balance/volume hits so important lines stand out.
+  printf '%s\n' "$hd_report" | while IFS= read -r line; do
+    case "$line" in
+      *"⭐️⭐️⭐️"*)
+        echo -e "${TBlink}${TInvert}${TBold}${TFGre}${line}${TOff}"
+        ;;
+      *"⚠️"*)
+        echo -e "${TBlink}${TBold}${TFRed}${line}${TOff}"
+        ;;
+      *"*Balance*"*)
+        bal_val=$(echo "$line" | awk '{print $(NF-1)}')
+        if awk "BEGIN {exit !($bal_val + 0 > 0)}" 2>/dev/null; then
+          echo -e "${TBlink}${TInvert}${TBold}${TFYel}${line}${TOff}"
+        elif [[ "$line" == *"LOOKUP_FAILED"* ]]; then
+          echo -e "${TBold}${TFRed}${line}${TOff}"
+        else
+          echo -e "${TDim}${line}${TOff}"
+        fi
+        ;;
+      *"*Volume*"*)
+        vol_val=$(echo "$line" | awk '{print $(NF-1)}')
+        if awk "BEGIN {exit !($vol_val + 0 > 0)}" 2>/dev/null; then
+          echo -e "${TBlink}${TInvert}${TBold}${TFYel}${line}${TOff}"
+        elif [[ "$line" == *"LOOKUP_FAILED"* ]]; then
+          echo -e "${TBold}${TFRed}${line}${TOff}"
+        else
+          echo -e "${TDim}${line}${TOff}"
+        fi
+        ;;
+      *"*Account Type*"*)
+        echo -e "${TInvert}${TBold}${TBCya}${line}${TOff}"
+        ;;
+      *"*Address*"*)
+        echo -e "${TBold}${TFGre}${line}${TOff}"
+        ;;
+      *"*Account Path*"*)
+        echo -e "${TDim}${line}${TOff}"
+        ;;
+      *"*Mnemonic*"*)
+        echo -e "${TBold}${TFGre}${line}${TOff}"
+        ;;
+      *"*WIF*"*|*"*PrvHex*"*|*"*Account xprv*"*|*"*Account xpub*"*|*"*BIP32 Master PrvHex*"*|*"*BIP39 Seed 512 bit"*)
+        echo -e "${TFBlu}${line}${TOff}"
+        ;;
+      *"*URL*"*)
+        echo -e "${TFMag}${line}${TOff}"
+        ;;
+      *"Summary Combined"*|*"SUMMARY"*)
+        echo -e "${TInvert}${TBold}${TBCya}${line}${TOff}"
+        ;;
+      \=*)
+        echo -e "${TBCya}${line}${TOff}"
+        ;;
+      \[*\]*)
+        echo -e "${TDim}${line}${TOff}"
+        ;;
+      *)
+        echo "$line"
+        ;;
+    esac
+  done
+
+  hd_make_interactive_report "$hd_report" "$hd_qr_lines" >/dev/null 2>&1 || true
+
+  while true; do
+    echo
+    echo "======= HD Wallet After Gen. Menu ================================================================================="
+    echo -e " 1 ${TPipe} Just Save To $logF & $logF1"
+    echo -e " 2 ${TPipe} Delete $logF & $logF1"
+    echo -e " 3 ${TPipe} Open URL(s)"
+    echo -e " 4 ${TPipe} Open Interactive HTML Report"
+    if [ "${HD_PAUSE_MENU_MODE:-}" = "auto" ]; then
+      echo -e " . ${TPipe} Continue auto-reroll"
+      echo -e " \\ ${TPipe} Leave auto and stay on this summary menu"
+    else
+      echo -e " r ${TPipe} Roll shared 256 source to chosen roll number and regenerate full report"
+      echo -e " l ${TPipe} Loop reroll until balance or volume is found  ${TDim}[ask start roll]${TOff}"
+      local HdCurCountExisting
+      HdCurCountExisting=$(hd_get_saved_address_count)
+      echo -e " n ${TPipe} Set receive address count  ${TDim}[now: ${HdCurCountExisting}]${TOff}"
+      echo -e " ↵ ${TPipe} Normal rerun, ask new static source"
+      if hd_source_supports_auto_rerun; then
+        echo -e " . ${TPipe} Keep rerunning until balance or volume is found"
+      fi
+      echo -e " \\ ${TPipe} Back"
+    fi
+    read -rsn1 HdExistingKey
+    echo
+    HdExistingKey=${HdExistingKey,,}
+
+    if [ "${HD_PAUSE_MENU_MODE:-}" = "auto" ] && hd_key_is_dot "$HdExistingKey"; then
+      HD_PAUSE_ACTION="continue"
+      rm -f "$hd_tmp"
+      return 0
+    fi
+
+    if hd_key_is_backslash "$HdExistingKey"; then
+      if [ "${HD_PAUSE_MENU_MODE:-}" = "auto" ]; then
+        # Leave auto, but keep this same summary/menu active.
+        # Do NOT return to the outer source submenu.
+        HD_PAUSE_MENU_MODE=""
+        HD_PAUSE_ACTION="leave"
+        continue
+      fi
+      rm -f "$hd_tmp"
+      return 0
+    fi
+
+    case "$HdExistingKey" in
+      'r')
+        echo
+        echo "Roll summary mnemonics:"
+        echo "  deterministic shared 256-bit source roll"
+        echo "  roll the source first, then rebuild 12 and 24 from it"
+        echo "  checksums are recalculated fresh"
+        echo
+        HdRollCurrent=$(mktemp)
+        printf '%s\n' "$hd_report" > "$HdRollCurrent"
+        HdCurrentRoll=$(hd_summary_extract_roll_number "$HdRollCurrent")
+        rm -f "$HdRollCurrent"
+        [ -z "$HdCurrentRoll" ] && HdCurrentRoll=0
+        HdNextRoll=$((HdCurrentRoll + 1))
+        read -r -p "Roll to which roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollTarget
+        HdRollTarget=$(echo -n "$HdRollTarget" | sed 's/[^0-9]//g')
+        [ -z "$HdRollTarget" ] && HdRollTarget="$HdNextRoll"
+        [ "$HdRollTarget" -le "$HdCurrentRoll" ] 2>/dev/null && HdRollTarget="$HdNextRoll"
+
+        HdRollReportTmp=$(mktemp)
+        printf '%s\n' "$hd_report" > "$HdRollReportTmp"
+        hd_roll_summary_shared256_to_count_once "$HdRollReportTmp" "$HdRollTarget"
+        RollFullStatus=$?
+        rm -f "$HdRollReportTmp"
+        return "$RollFullStatus"
+        ;;
+
+      'l')
+        echo
+        echo "Auto-reroll:"
+        echo "  repeatedly roll the current Summary Combined"
+        echo "  regenerate the full combined report each time"
+        echo "  stop when balance or volume is found"
+        echo
+        HdRollCurrent=$(mktemp)
+        printf '%s\n' "$hd_report" > "$HdRollCurrent"
+        HdCurrentRoll=$(hd_summary_extract_roll_number "$HdRollCurrent")
+        rm -f "$HdRollCurrent"
+        [ -z "$HdCurrentRoll" ] && HdCurrentRoll=0
+        HdNextRoll=$((HdCurrentRoll + 1))
+        if [ -r /dev/tty ]; then
+          while read -rsn1 -t 0.05 _FlushKey < /dev/tty; do :; done
+          read -r -p "Start checking at roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollStartAt < /dev/tty
+        else
+          read -r -p "Start checking at roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollStartAt
+        fi
+        HdRollStartAt=$(echo -n "$HdRollStartAt" | sed 's/[^0-9]//g')
+        [ -z "$HdRollStartAt" ] && HdRollStartAt="$HdNextRoll"
+        [ "$HdRollStartAt" -le "$HdCurrentRoll" ] 2>/dev/null && HdRollStartAt="$HdNextRoll"
+
+        HdRollLoopStartTmp=$(mktemp)
+        printf '%s\n' "$hd_report" > "$HdRollLoopStartTmp"
+        hd_auto_reroll_until_hit "$HdRollLoopStartTmp" "$HdRollStartAt"
+        LoopStatus=$?
+        rm -f "$HdRollLoopStartTmp"
+        return "$LoopStatus"
+        ;;
+
+      'n')
+        echo
+        read -r -p "Generate how many receive addresses? " HdNewCount
+        HdNewCount=$(echo -n "$HdNewCount" | sed 's/[^0-9]//g')
+        [ -z "$HdNewCount" ] && HdNewCount="$(hd_get_saved_address_count)"
+        [ "$HdNewCount" -lt 1 ] 2>/dev/null && HdNewCount=1
+        hd_update_saved_address_count "$HdNewCount"
+        echo -e "${TFGre}${TBold}Receive address count set to ${HdNewCount}.${TOff}"
+        ;;
+
+      '')
+        HD_AFTER_ACTION="rerun_once"
+        rm -f "$hd_tmp"
+        return 0
+        ;;
+
+      '.')
+        if hd_source_supports_auto_rerun; then
+          HD_AFTER_ACTION="auto_rerun"
+          rm -f "$hd_tmp"
+          return 0
+        fi
+        ;;
+
+      '1')
+        touch "$logF" "$logF1"
+        {
+          echo
+          echo "**********$(date -u '+%Y-%m-%d %H:%M:%S') UTC **************** $(date '+%Y-%m-%d %H:%M:%S') LocalTime ************"
+          echo "*HD WALLET QR OUTPUT*"
+          while IFS='|' read -r tag label value; do
+            [ -z "$label" ] && continue
+            TxtToQr "$value"
+            echo -e "\n⬆️ ${label}⬆️\n"
+          done <<< "$hd_qr_lines"
+          echo "$hd_report"
+          echo "*************************************************************************************************************************************************************************"
+        } >> "$logF"
+        printf '%s\n' "$hd_report" >> "$logF1"
+        echo -e "${TFGre}${TBold}Saved.${TOff}"
+        ;;
+      '2')
+        rm -f "$logF" "$logF1"
+        echo -e "${TFYel}${TBold}Deleted.${TOff}"
+        ;;
+      '3')
+        printf '%s\n' "$hd_report" | grep -Eo 'https://mempool.space/address/[A-Za-z0-9]+' | sort -u | while read -r u; do
+          [ -n "$u" ] && xdg-open "$u" >/dev/null 2>&1 &
+        done
+        ;;
+      '4')
+        if [ -f "$HOME/Desktop/e-btc_hd_interactive_report.html" ]; then
+          xdg-open "$HOME/Desktop/e-btc_hd_interactive_report.html" >/dev/null 2>&1 &
+        else
+          echo -e "${TBold}${TFRed}Interactive report file not found.${TOff}"
+        fi
+        ;;
+      *)
+        ;;
+    esac
+  done
+}
 
 hd_report_has_bal_or_vol_hit() {
   awk '
@@ -1860,6 +3151,7 @@ DIRECT_PRIV_HEX_SOURCE = sys.argv[22] if len(sys.argv) > 22 else ""
 SKIP_DIRECT_SINGLEKEY = (sys.argv[23].strip().lower() == "yes") if len(sys.argv) > 23 else False
 RABBIT_ORIGINAL = sys.argv[24] if len(sys.argv) > 24 else ""
 RABBIT_ITERATION = sys.argv[25] if len(sys.argv) > 25 else ""
+OLD_256_BITS = sys.argv[26] if len(sys.argv) > 26 else ""
 
 CURVE_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 P = 2**256 - 2**32 - 977
@@ -2201,6 +3493,8 @@ else:
         add_summary_field(1, "Source Type", SOURCE_TYPE)
     if SOURCE_TRANSFORM:
         add_summary_field(2, "Source Transform", SOURCE_TRANSFORM)
+    if OLD_256_BITS:
+        add_summary_field(2, "Old 256 Bits", OLD_256_BITS)
     if MASK_A and SOURCE_TYPE.startswith("URANDOM_11BIT_PATTERN"):
         add_summary_field(3, "Mask Mode", MASK_MODE or 'single')
         add_summary_field(4, "Mask A", MASK_A)
@@ -2322,9 +3616,9 @@ if (not SKIP_DIRECT_SINGLEKEY) and direct_priv_source_hex:
 
             add("=" * 96)
             if SOURCE_TYPE == "ANCHOR12_FULLBITS":
-                direct_label = "Direct P2PKH From same-first-12 rebuilt source"
+                direct_label = "Direct P2PKH From 12-extended source"
             elif SOURCE_TYPE == "ANCHOR12_PATCHED_FULLBITS":
-                direct_label = "Direct P2PKH From same-first-12 patched source"
+                direct_label = "Direct P2PKH From 24-patched source"
             elif len(ENTROPY_HEX_USED) == 32:
                 direct_label = "Direct P2PKH From 12-word source"
             else:
@@ -2333,10 +3627,10 @@ if (not SKIP_DIRECT_SINGLEKEY) and direct_priv_source_hex:
             add("*Account Path*             source material -> 256-bit direct private key -> P2PKH address")
             if direct_label == "Direct P2PKH From 12-word source":
                 add("*Direct PrvHex Source*     12-word entropy hex used, padded to 256-bit private key")
-            elif direct_label == "Direct P2PKH From same-first-12 rebuilt source":
-                add("*Direct PrvHex Source*     same-first-12 rebuilt 256-bit entropy")
-            elif direct_label == "Direct P2PKH From same-first-12 patched source":
-                add("*Direct PrvHex Source*     same-first-12 patched 256-bit entropy")
+            elif direct_label == "Direct P2PKH From 12-extended source":
+                add("*Direct PrvHex Source*     12-extended 256-bit entropy")
+            elif direct_label == "Direct P2PKH From 24-patched source":
+                add("*Direct PrvHex Source*     24-patched 256-bit entropy")
             elif DIRECT_PRIV_HEX_SOURCE:
                 add("*Direct PrvHex Source*     full 256-bit source hash, not BIP39-truncated entropy")
             else:
@@ -2395,7 +3689,7 @@ PYEOF
 
   local hd_tmp hd_report hd_qr_lines
   hd_tmp=$(mktemp)
-  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" "${HD_SKIP_DIRECT_SINGLEKEY:-}" "${HD_RABBIT_ORIGINAL:-}" "${HD_RABBIT_ITERATION:-}" > "$hd_tmp"
+  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" "${HD_SKIP_DIRECT_SINGLEKEY:-}" "${HD_RABBIT_ORIGINAL:-}" "${HD_RABBIT_ITERATION:-}" "${HD_OLD_256_BITS:-}" > "$hd_tmp"
   if [ $? -ne 0 ]; then
     cat "$hd_tmp"
     rm -f "$hd_tmp"
@@ -2462,6 +3756,16 @@ ${HD_REPORT_TIME_LINE}"
         HD_SOURCE_TYPE="$HD_AFTER_MENU_SOURCE_TYPE"
       fi
     fi
+  fi
+
+  HD_LAST_HD_REPORT_TEXT="$hd_report"
+  HD_LAST_HD_QR_LINES="$hd_qr_lines"
+
+  # Used by auto-reroll fast-forward. Build/update the report state,
+  # but do not clear/print/menu for rolls before the requested start roll.
+  if [ "${HD_SUPPRESS_REPORT_DISPLAY:-}" = "yes" ]; then
+    rm -f "$hd_tmp"
+    return 0
   fi
 
   clear
@@ -2544,8 +3848,6 @@ ${HD_REPORT_TIME_LINE}"
     /^12-WORD BIP39 REPORT$/ { section="12-WORD"; next }
     /^24-WORD BIP39 REPORT$/ { section="24-WORD"; next }
     /^24-WORD FULL SOURCE REPORT$/ { section="24-FULL"; next }
-    /^24-WORD SAME-FIRST-12 REBUILT REPORT$/ { section="24-REBLD"; next }
-    /^24-WORD SAME-FIRST-12 PATCHED REPORT$/ { section="24-PATCH"; next }
     /\*Account Type\*/ {
       acct=$0
       sub(/^[[:space:]]*\*Account Type\*[[:space:]]*/, "", acct)
@@ -2633,23 +3935,19 @@ ${HD_REPORT_TIME_LINE}"
       read -rsn1 -t 2 StopKey
       echo
 
-      case "$StopKey" in
-        '\')
-          HD_AFTER_ACTION="back"
-          rm -f "$hd_tmp"
-          return 0
-          ;;
-        '.')
-          echo
-          echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN PAUSED. SHOWING MENU.${TOff}"
-          echo
-          HD_AFTER_ACTION=""
-          ;;
-        *)
-          rm -f "$hd_tmp"
-          return 0
-          ;;
-      esac
+      if hd_key_is_backslash "$StopKey"; then
+        HD_AFTER_ACTION="back"
+        rm -f "$hd_tmp"
+        return 0
+      elif hd_key_is_dot "$StopKey"; then
+        echo
+        echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN PAUSED. SHOWING MENU.${TOff}"
+        echo
+        HD_AFTER_ACTION=""
+      else
+        rm -f "$hd_tmp"
+        return 0
+      fi
     fi
   fi
 
@@ -2664,11 +3962,13 @@ ${HD_REPORT_TIME_LINE}"
     if [ -n "${HD_LAST_WORD_PARTIAL:-}" ]; then
       echo -e " w ${TPipe} Try a different valid final BIP39 word"
     fi
+    echo -e " r ${TPipe} Roll shared 256 source to chosen roll number and regenerate full report"
+    echo -e " l ${TPipe} Loop reroll until balance or volume is found  ${TDim}[ask start roll]${TOff}"
     if hd_source_supports_rerun; then
       local HdCurCount
       HdCurCount=$(hd_get_saved_address_count)
       echo -e " n ${TPipe} Set receive address count and choose rerun mode  ${TDim}[now: ${HdCurCount}]${TOff}"
-      echo -e " ↵ ${TPipe} Rerun once"
+      echo -e " ↵ ${TPipe} Normal rerun, ask new static source"
     fi
     if hd_source_supports_auto_rerun; then
       echo -e " . ${TPipe} Keep rerunning until balance or volume is found"
@@ -2677,6 +3977,13 @@ ${HD_REPORT_TIME_LINE}"
     read -rsn1 HdAfterKey
     echo
     HdAfterKey=${HdAfterKey,,}
+
+    # Robust literal backslash handling. The old case pattern could fail and
+    # let the report function fall through to the outer any-key bounce.
+    if hd_key_is_backslash "$HdAfterKey"; then
+      HD_AFTER_ACTION="back"
+      break
+    fi
 
     case "$HdAfterKey" in
       '1')
@@ -2791,13 +4098,13 @@ def split_reports(text):
     =====
     <report body>
     =====
-    24-WORD SAME-FIRST-12 REBUILT REPORT
+    24-WORD 12-EXTENDED REPORT
     =====
     <report body>
 
     Return [(label, body), ...]. If not combined, return one full report.
     """
-    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REBUILT REPORT|24-WORD SAME-FIRST-12 PATCHED REPORT|24-WORD BIP39 REPORT)\n={20,}\n', text))
+    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD 12-EXTENDED REPORT|24-WORD 24-PATCHED REPORT|24-WORD BIP39 REPORT)\n={20,}\n', text))
     if not labels:
         return [("HD REPORT", text.strip())]
 
@@ -2904,7 +4211,7 @@ def render_report_body(body):
 
 def clean_combined_qr_label(label):
     # Strip combined report prefixes from QR labels shown in report/direct sections.
-    cleaned = re.sub(r'^(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REBUILT REPORT|24-WORD SAME-FIRST-12 PATCHED REPORT|24-WORD BIP39 REPORT)\s+', '', label, flags=re.I).strip()
+    cleaned = re.sub(r'^(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD 12-EXTENDED REPORT|24-WORD 24-PATCHED REPORT|24-WORD BIP39 REPORT)\s+', '', label, flags=re.I).strip()
     cleaned = re.sub(r'^Direct Single-Key\s+', 'Direct ', cleaned, flags=re.I).strip()
     return cleaned
 
@@ -3158,7 +4465,7 @@ details[open] summary {{ border-bottom:1px solid var(--line); }}
 <header>
   <main style="padding:0">
     <h1>e-btc Interactive HD Report</h1>
-    <p>Generated reports are split into columns: 12-word, 24-word full source, same-first-12 rebuilt, and same-first-12 patched when present. Each Direct P2PKH section stays inside its matching column. Summary Combined spans the full width at the bottom. All sections start collapsed. Flashing 💰 means balance found, flashing 📈 means volume/history found.</p>
+    <p>Generated reports are split into columns: 12-word, 24-word full source, 12-extended, and 24-patched when present. Each Direct P2PKH section stays inside its matching column. Summary Combined spans the full width at the bottom. All sections start collapsed. Flashing 💰 means balance found, flashing 📈 means volume/history found.</p>
     <div class="toolbar">
       <button onclick="document.querySelectorAll('details.card').forEach(d=>d.open=true)">Expand all</button>
       <button onclick="document.querySelectorAll('details.card').forEach(d=>d.open=false)">Collapse all</button>
@@ -3213,6 +4520,68 @@ PYEOF
         fi
         ;;
 
+      'r')
+        echo
+        echo "Roll summary mnemonics:"
+        echo "  deterministic shared 256-bit source roll"
+        echo "  roll the source first, then rebuild 12 and 24 from it"
+        echo "  checksums are recalculated fresh"
+        echo
+        HdRollCurrent=$(mktemp)
+        printf '%s\n' "$hd_report" > "$HdRollCurrent"
+        HdCurrentRoll=$(hd_summary_extract_roll_number "$HdRollCurrent")
+        rm -f "$HdRollCurrent"
+        [ -z "$HdCurrentRoll" ] && HdCurrentRoll=0
+        HdNextRoll=$((HdCurrentRoll + 1))
+        read -r -p "Roll to which roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollTarget
+        HdRollTarget=$(echo -n "$HdRollTarget" | sed 's/[^0-9]//g')
+        [ -z "$HdRollTarget" ] && HdRollTarget="$HdNextRoll"
+        [ "$HdRollTarget" -le "$HdCurrentRoll" ] 2>/dev/null && HdRollTarget="$HdNextRoll"
+
+        HdRollReportTmp=$(mktemp)
+        printf '%s\n' "$hd_report" > "$HdRollReportTmp"
+        hd_roll_summary_shared256_to_count_once "$HdRollReportTmp" "$HdRollTarget"
+        RollFullStatus=$?
+        rm -f "$HdRollReportTmp"
+        if [ "$RollFullStatus" -ne 0 ]; then
+          echo -e "${TBold}${TFRed}Rolled full report regeneration failed.${TOff}"
+          crap
+        fi
+        return 0
+        ;;
+
+      'l')
+        echo
+        echo "Auto-reroll:"
+        echo "  repeatedly roll the current Summary Combined"
+        echo "  regenerate the full combined report each time"
+        echo "  stop when balance or volume is found"
+        echo
+        # If the user pressed l then Enter, the menu read consumed only l.
+        # Flush the leftover newline before asking for the roll number.
+        HdRollCurrent=$(mktemp)
+        printf '%s\n' "$hd_report" > "$HdRollCurrent"
+        HdCurrentRoll=$(hd_summary_extract_roll_number "$HdRollCurrent")
+        rm -f "$HdRollCurrent"
+        [ -z "$HdCurrentRoll" ] && HdCurrentRoll=0
+        HdNextRoll=$((HdCurrentRoll + 1))
+        if [ -r /dev/tty ]; then
+          while read -rsn1 -t 0.05 _FlushKey < /dev/tty; do :; done
+          read -r -p "Start checking at roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollStartAt < /dev/tty
+        else
+          read -r -p "Start checking at roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollStartAt
+        fi
+        HdRollStartAt=$(echo -n "$HdRollStartAt" | sed 's/[^0-9]//g')
+        [ -z "$HdRollStartAt" ] && HdRollStartAt="$HdNextRoll"
+        [ "$HdRollStartAt" -le "$HdCurrentRoll" ] 2>/dev/null && HdRollStartAt="$HdNextRoll"
+
+        HdRollLoopStartTmp=$(mktemp)
+        printf '%s\n' "$hd_report" > "$HdRollLoopStartTmp"
+        hd_auto_reroll_until_hit "$HdRollLoopStartTmp" "$HdRollStartAt"
+        rm -f "$HdRollLoopStartTmp"
+        return 0
+        ;;
+
       'n')
         if hd_source_supports_rerun; then
           echo
@@ -3245,9 +4614,20 @@ PYEOF
         fi
         ;;
 
-      ''|'/')
+      '')
         if hd_source_supports_rerun; then
+          # Enter means normal rerun:
+          # dynamic modes reuse/advance their saved source settings,
+          # static modes ask for a new source string/hex/binary/etc.
           HD_AFTER_ACTION="rerun_once"
+          break
+        fi
+        ;;
+
+      '/')
+        if hd_source_supports_rerun; then
+          # Slash is hidden from the menu, but kept as a same-source quick rerun.
+          HD_AFTER_ACTION="rerun_same_source"
           break
         fi
         ;;
@@ -3257,11 +4637,6 @@ PYEOF
           HD_AFTER_ACTION="auto_rerun"
           break
         fi
-        ;;
-
-      '\')
-        HD_AFTER_ACTION="back"
-        break
         ;;
 
       *)
@@ -4289,54 +5664,70 @@ about_html_page() {
     <p>In the interactive HTML report, each Direct P2PKH section stays inside the column that generated it: 12-word direct in the 12-word column, full-source direct in the 24-word full-source column, and same-first-12 direct in the same-first-12 column. Summary Combined remains full-width below the columns.</p>
 
     <h3>Interactive report splitter</h3>
-    <p>The interactive HTML report recognizes the four generated report headings directly: <code>12-WORD BIP39 REPORT</code>, <code>24-WORD FULL SOURCE REPORT</code>, and <code>24-WORD SAME-FIRST-12 REBUILT REPORT</code>. These become the three report columns. Direct sections stay inside their matching columns, and Summary Combined remains full-width below them.</p>
+    <p>The interactive HTML report recognizes the four generated report headings directly: <code>12-WORD BIP39 REPORT</code>, <code>24-WORD FULL SOURCE REPORT</code>, and <code>24-WORD 12-EXTENDED REPORT</code>. These become the three report columns. Direct sections stay inside their matching columns, and Summary Combined remains full-width below them.</p>
 
     <h3>Interactive report three-column layout</h3>
-    <p>The interactive HTML report uses three columns when all four generated report variants are present: 12-word, 24-word full source, same-first-12 rebuilt, and same-first-12 patched. Direct sections and Summary Combined still span the full width below the columns.</p>
+    <p>The interactive HTML report uses three columns when all four generated report variants are present: 12-word, 24-word full source, 12-extended, and 24-patched. Direct sections and Summary Combined still span the full width below the columns.</p>
 
     <h3>Three Direct outputs</h3>
     <p>When combined HD source reports are generated, the tool can show four Direct P2PKH sections: one from the normal 12-word entropy, one from the original full 24-word source, and one from the same-first-12 24-word entropy.</p>
     <pre><code>Direct P2PKH From 12-word source
 Direct P2PKH From full source
-Direct P2PKH From same-first-12 rebuilt source
-Direct P2PKH From same-first-12 patched source</code></pre>
+Direct P2PKH From 12-extended source
+Direct P2PKH From 24-patched source</code></pre>
 
     <h3>Two Direct outputs</h3>
-    <p>When the extra same-first-12 report is present, the terminal and interactive reports can show two Direct P2PKH sections. <code>Direct P2PKH From full source</code> preserves the old direct output from the original source. <code>Direct P2PKH From same-first-12 rebuilt source
-Direct P2PKH From same-first-12 patched source</code> is based on the 256-bit entropy used by the same-first-12 24-word report.</p>
+    <p>When the extra same-first-12 report is present, the terminal and interactive reports can show two Direct P2PKH sections. <code>Direct P2PKH From full source</code> preserves the old direct output from the original source. <code>Direct P2PKH From 12-extended source
+Direct P2PKH From 24-patched source</code> is based on the 256-bit entropy used by the same-first-12 24-word report.</p>
 
-    <h3>Direct output with same-first-12 reports</h3>
+    <h3>Direct output with 12-extended and 24-patched reports</h3>
     <p>The Direct P2PKH section is generated from the original full source, not from the internal same-first-12 anchor source. This keeps older Direct address results stable when the extra same-first-12 report is added.</p>
 
 
 
 
 
+
+
+    <h3>Reroll loop start position</h3>
+    <p>The auto-reroll loop shows the roll number it is currently checking. It can also start checking at a selected roll number. Earlier rolls are fast-forwarded deterministically so a long reroll search can be resumed from a known roll count.</p>
+
+    <h3>Rolling summary mnemonics</h3>
+    <p>The after-generation menu includes <code>r</code>, which rolls every mnemonic found in Summary Combined. It moves word 1's full 11-bit chunk to the end, keeps the tail bits from old word 1 as the final entropy material, discards the checksum-length head bits, recalculates a fresh BIP39 checksum, then regenerates the full combined report from all rolled phrases so the new Summary Combined is based on the rolled bits.</p>
+    <pre><code>w1 w2 w3 ... w12
+becomes:
+w2 w3 w4 ... w12 new12</code></pre>
+
+
+    <h3>Naming of 12-extended and 24-patched reports</h3>
+    <p><code>24-WORD 12-EXTENDED REPORT</code> means the tool starts with the full 12-word BIP39 bitstream and extends it into a 24-word phrase. The goal is that words 1-12 match the 12-word phrase exactly.</p>
+    <p><code>24-WORD 24-PATCHED REPORT</code> means the tool starts with the normal 24-word full-source entropy and patches only the small word-12 area needed to make word 12 match the 12-word phrase. The goal is to preserve as much of the normal 24-word phrase as possible.</p>
+
     <h3>Current four-report HD source layout</h3>
     <p>HD From Input Bits now generates four report variants when combined output is used:</p>
     <pre><code>12-WORD BIP39 REPORT
 24-WORD FULL SOURCE REPORT
-24-WORD SAME-FIRST-12 REBUILT REPORT
-24-WORD SAME-FIRST-12 PATCHED REPORT</code></pre>
-    <p>The normal 12-word and 24-word full-source reports preserve the original derivation behavior. The rebuilt and patched reports are experimental comparison variants.</p>
+24-WORD 12-EXTENDED REPORT
+24-WORD 24-PATCHED REPORT</code></pre>
+    <p>The normal 12-word and 24-word full-source reports preserve the original derivation behavior. The 12-extended and 24-patched reports are experimental comparison variants.</p>
 
-    <h3>Same-first-12 rebuilt vs patched</h3>
-    <p><strong>Rebuilt</strong> uses the complete 12-word BIP39 bitstream as the start of the 24-word entropy, then appends new/expanded bits to finish the 256-bit entropy.</p>
-    <pre><code>24 rebuilt entropy:
+    <h3>Same-first-12 12-extended vs 24-patched</h3>
+    <p><strong>12-Extended</strong> uses the complete 12-word BIP39 bitstream as the start of the 24-word entropy, then appends new/expanded bits to finish the 256-bit entropy.</p>
+    <pre><code>24 12-extend entropy:
 [12-word entropy bits 000-127][12-word checksum bits 128-131][new/expanded bits 132-255]</code></pre>
-    <p><strong>Patched</strong> starts from the normal 24-word full-source entropy and changes only bits 128-131 so word 12 matches the normal 12-word phrase. Bits 132-255 remain from the normal 24-word full-source entropy.</p>
+    <p><strong>24-Patched</strong> starts from the normal 24-word full-source entropy and changes only bits 128-131 so word 12 matches the normal 12-word phrase. Bits 132-255 remain from the normal 24-word full-source entropy.</p>
     <pre><code>24 full entropy:
 [bits 000-127][bits 128-131][bits 132-255]
 
-24 patched entropy:
+24 24-patch entropy:
 [bits 000-127][12-word checksum bits][bits 132-255]</code></pre>
 
     <h3>Current Direct output layout</h3>
     <p>Each generated report variant has its own Direct P2PKH section:</p>
     <pre><code>Direct P2PKH From 12-word source
 Direct P2PKH From full source
-Direct P2PKH From same-first-12 rebuilt source
-Direct P2PKH From same-first-12 patched source</code></pre>
+Direct P2PKH From 12-extended source
+Direct P2PKH From 24-patched source</code></pre>
 
     <h3>Current interactive HTML layout</h3>
     <p>The interactive HTML report uses four columns when all four report variants are present. Direct sections stay inside their matching columns. Summary Combined remains full width below the columns. Direct Address, Direct URL, and Direct WIF QR codes are routed by matching the QR value to the specific Direct section body.</p>
@@ -4348,7 +5739,7 @@ Direct P2PKH From same-first-12 patched source</code></pre>
     <p>The combined summary uses a wider label column so long rows such as <code>(24 same12) BIP39 Seed 512 bit</code> line up cleanly with the values.</p>
 
     <h3>Same-first-12 extra 24-word report</h3>
-    <p>HD source generation now keeps the normal 12-word and 24-word full-source reports, then adds a second 24-word variant called <code>24-WORD SAME-FIRST-12 REBUILT REPORT</code>. This extra 24-word phrase uses the full 12-word BIP39 bitstream as the start of its 256-bit entropy, so words 1-12 match the 12-word phrase exactly.</p>
+    <p>HD source generation now keeps the normal 12-word and 24-word full-source reports, then adds a second 24-word variant called <code>24-WORD 12-EXTENDED REPORT</code>. This extra 24-word phrase uses the full 12-word BIP39 bitstream as the start of its 256-bit entropy, so words 1-12 match the 12-word phrase exactly.</p>
 
     <h2 id="hd-tools">HD Wallet Tools submenu</h2>
     <table>
@@ -4392,6 +5783,43 @@ Direct P2PKH From same-first-12 patched source</code></pre>
     <h2 id="menu-reference">Menu reference tables</h2>
     <p>These tables mirror the terminal menus, so the HTML guide can be used as a quick reference without jumping back into the script. The descriptions are written in plain language, but the option keys match the menu selections.</p>
 
+
+    <section class="card" id="current-shared-256-flow">
+      <h2>Current HD shared 256-bit flow</h2>
+      <p>The normal HD source-input flow now starts from one shared 256-bit source. The 24-word report uses all 256 bits. The 12-word report uses the first 128 bits of that same source. Each report recalculates its own proper BIP39 checksum.</p>
+      <pre><code>shared Source256
+├── 24 full = Source256[0:256] + fresh 8-bit checksum
+└── 12      = Source256[0:128] + fresh 4-bit checksum</code></pre>
+      <p>The old experimental 12-extend and 24-patch comparison reports are no longer part of normal output. The normal combined report is intentionally cleaner: 24 full first, then 12.</p>
+
+      <h3>Summary order</h3>
+      <p>Summary Combined now prints matching pairs with the 24 full row first, followed by the 12 row.</p>
+      <pre><code>*03 (24 full) Binary*
+*03 (12) Binary*
+*08 (24 full) Mnemonic*
+*08 (12) Mnemonic*</code></pre>
+
+      <h3>Shared-source reroll</h3>
+      <p>Reroll no longer rolls the 12-word and 24-word mnemonics separately. Reroll rotates the shared 256-bit source by one 11-bit chunk, then rebuilds both reports from the rolled source.</p>
+      <pre><code>old Source256 = [first 11 bits][remaining 245 bits]
+new Source256 = [remaining 245 bits][first 11 bits]</code></pre>
+      <p>After a reroll, Summary Combined shows the original user source, the roll number, and an aligned old-versus-current bit comparison.</p>
+      <pre><code>*01 (**) Source*      bitcoin | ROLLED_256_SOURCE | roll 1
+*01 (**) Roll*        1
+*02 (**) Old 256 Bits* old source bits, shifted visually 11 columns left
+*03 (24 full) Binary* current rolled Source256</code></pre>
+      <p>The <code>Old 256 Bits</code> row is intentionally offset so the current row lines up under <code>old[11:]</code>. This makes the moved 11-bit chunk easier to see.</p>
+
+      <h3>Reroll controls</h3>
+      <table>
+        <tr><th>Key</th><th>Action</th></tr>
+        <tr><td><code>r</code></td><td>Roll shared Source256 to a chosen roll number, then generate one full report.</td></tr>
+        <tr><td><code>l</code></td><td>Loop reroll shared Source256 until balance or volume is found. The loop tracks the current roll and defaults to the next roll.</td></tr>
+        <tr><td><code>.</code></td><td>During auto-reroll, pause and show the current summary menu. From the paused menu, dot continues auto-reroll.</td></tr>
+        <tr><td><code>\</code></td><td>During auto-reroll, leave auto and keep the current summary menu active. In normal menus, back.</td></tr>
+      </table>
+    </section>
+
     <h3>Main menu reference</h3>
     <table>
       <tr><th>Key</th><th>Menu item</th><th>Purpose</th></tr>
@@ -4408,7 +5836,7 @@ Direct P2PKH From same-first-12 patched source</code></pre>
     <table>
       <tr><th>Key</th><th>Tool</th><th>What it does</th></tr>
       <tr><td><code>1</code></td><td>Enter/Edit BIP39 Phrase</td><td>Enter 12 or 24 words, or enter 11/23 words to complete the final checksum word, then inspect the HD wallet.</td></tr>
-      <tr><td><code>2</code></td><td>HD From Input Bits</td><td>Creates a BIP39 phrase from another source, then sends it into the HD wallet report.</td></tr>
+      <tr><td><code>2</code></td><td>HD From Input Bits</td><td>Creates one shared 256-bit source, derives 24 full from all 256 bits and 12 from the first 128 bits, then sends both into the HD wallet report.</td></tr>
       <tr><td><code>3</code></td><td>Random Bible Verse HD Wallet</td><td>Uses a random Bible verse line, hashes it with SHA256, then uses the normal HD after-generation repeat menu.</td></tr>
       <tr><td><code>4</code></td><td>Last Word Finder</td><td>Shows valid BIP39 final words for 11 or 23 supplied words.</td></tr>
       <tr><td><code>\</code></td><td>Back</td><td>Returns to the main menu.</td></tr>
@@ -4417,7 +5845,7 @@ Direct P2PKH From same-first-12 patched source</code></pre>
     <h3>HD From Input Bits reference</h3>
     <table>
       <tr><th>Key</th><th>Source mode</th><th>How the source becomes BIP39 entropy</th></tr>
-      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses one 256-bit random source from the system. The 12-word report uses the first 128 bits and the 24-word report uses all 256 bits. After output, <code>/</code> reruns once and <code>.</code> auto-reruns until hit/pause.</td></tr>
+      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses one shared 256-bit random source from the system. The 24 full report uses all 256 bits and the 12-word report uses the first 128 bits. After output, <code>r</code> rolls the shared source to a chosen roll number and <code>l</code> loops shared-source rerolls until a balance or volume hit.</td></tr>
       <tr><td><code>2</code></td><td>Hex Input</td><td>Converts hex characters to binary bits, then fits them to BIP39 entropy length. <code>/</code> asks for a new hex source while keeping wallet settings.</td></tr>
       <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly. <code>/</code> asks for new binary input while keeping wallet settings.</td></tr>
       <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits. <code>/</code> asks for a new decimal source while keeping wallet settings.</td></tr>
@@ -4820,7 +6248,7 @@ source -> 256-bit direct private key -> WIF/address</code></pre>
 4 = Open Interactive HTML Report
 w = Try a different valid final BIP39 word, only after 11/23 word entry
 n = Set receive address count, then choose same saved source or normal rerun
-↵ = Rerun once, dynamic sources reuse source settings, static sources ask for new source and keep wallet settings
+↵ = Normal rerun once, ask for new static source, dynamic sources reuse source settings, static sources ask for new source and keep wallet settings
 . = Keep rerunning until balance or volume is found, dynamic sources only
 \ = Back</code></pre>
     <p>HD reports may contain multiple receive addresses, so Open URL(s) opens every unique address URL shown in the report.</p>
@@ -5322,7 +6750,7 @@ case "${HD_AFTER_ACTION:-}" in
     clear
     echo -e "${TInvert}${TBold}${TFYel}AUTO-RERUN MODE${TOff}"
     echo -e "${TFYel}${TBold}Running same saved source/settings until balance or volume is found.${TOff}"
-    printf '%s\n' 'Press \ between runs to stop and return. Press . after a run to pause/show menu.'
+    printf '%s\n' 'After each checked roll there is a 2-second control window: press \ to stop, . to pause/show menu.'
     echo
 
     while true; do
@@ -5369,7 +6797,9 @@ case "${HD_AFTER_ACTION:-}" in
     ;;
 esac
 
-crap
+if [ "${HD_AFTER_ACTION:-}" != "back" ]; then
+  crap
+fi
 jumpto mmhdsrc
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
