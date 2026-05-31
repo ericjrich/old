@@ -2,7 +2,9 @@
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
-# 202605260725: Refreshed logs/About/README docs for current three-report output, three Direct sections, 3-column HTML, Direct QR routing, rerun behavior, and terminal color policy.
+# 202605260735: Refreshed logs/About/README for four-report output, rebuilt/patched same-first-12 variants, four Direct sections, 4-column HTML, QR routing, and rerun behavior.
+# 202605260730: Added 24-WORD SAME-FIRST-12 PATCHED REPORT, patching only bits 128-131, plus patched Direct, summary rows, hit detection, and HTML column support.
+# 202605260725: Refreshed logs/About/README docs for current three-report output, four Direct sections, 3-column HTML, Direct QR routing, rerun behavior, and terminal color policy.
 # 202605260720: Fixed interactive Direct QR routing for 24 full and 24 same12 columns by stripping all report prefixes and matching QR values to each Direct section body.
 # 202605260715: Interactive HTML now keeps each Direct P2PKH section inside its matching report column; only Summary Combined stays full-width.
 # 202605260710: Fixed interactive HTML split_reports to recognize 24-WORD FULL SOURCE and 24-WORD SAME-FIRST-12 headings; three-column layout now stays until narrow screens.
@@ -874,6 +876,20 @@ def source_to_bits(label, data, need_bits):
             counter += 1
         return anchor_bits + extra[:124], "anchor12-fullbits-plus-124"
 
+    if label == "ANCHOR12_PATCHED_FULLBITS":
+        # data = 132-bit full 12-word BIP39 bitstream + "|" + normal 256-bit 24-word entropy bits + "|" + seed material
+        anchor_bits, sep, rest = data.partition("|")
+        full24_bits, sep2, seed = rest.partition("|")
+        anchor_bits = "".join(ch for ch in anchor_bits if ch in "01")
+        full24_bits = "".join(ch for ch in full24_bits if ch in "01")
+        if len(anchor_bits) != 132:
+            raise ValueError("ANCHOR12_PATCHED_FULLBITS requires exactly 132 anchor bits")
+        if len(full24_bits) != 256:
+            raise ValueError("ANCHOR12_PATCHED_FULLBITS requires exactly 256 full-source entropy bits")
+        # Patch only bits 128-131 so word 12 matches the 12-word phrase.
+        patched = full24_bits[:128] + anchor_bits[128:132] + full24_bits[132:256]
+        return patched, "anchor12-patched-4-bits"
+
     if label == "RANDOM":
         clean = "".join(ch for ch in data if ch in "01")
         if clean:
@@ -988,6 +1004,9 @@ try:
     if src_label == "ANCHOR12_FULLBITS" and word_count == 24:
         ent_bits = src_bits[:256]
         fit_mode = "ANCHOR12_FULLBITS_PLUS_124"
+    elif src_label == "ANCHOR12_PATCHED_FULLBITS" and word_count == 24:
+        ent_bits = src_bits[:256]
+        fit_mode = "ANCHOR12_PATCHED_4_BITS"
     elif src_label == "ANCHOR12_STRING_SHA256" and word_count == 24:
         # Experimental linked 12/24 mode:
         # Use the complete 12-word BIP39 bitstream as the first 132 entropy bits
@@ -1098,10 +1117,18 @@ PYEOF
     fi
 
     if [ "$HdSrcLabel" = "ANCHOR12_FULLBITS" ]; then
-      HD_SOURCE_TRANSFORM="12same | 12-word full BIP39 bits + 124 extra bits | valid 24-word checksum"
+      HD_SOURCE_TRANSFORM="12same rebuilt | 12-word full BIP39 bits + 124 extra bits | valid 24-word checksum"
       HD_SOURCE_STRING="$HdSrcDisplay"
       HD_SOURCE_SHA256_HEX=""
       # For the same-first-12 Direct output, use the 256-bit same-first-12 entropy.
+      HD_DIRECT_PRIV_HEX_SOURCE="$HdEntropyHex"
+    fi
+
+    if [ "$HdSrcLabel" = "ANCHOR12_PATCHED_FULLBITS" ]; then
+      HD_SOURCE_TRANSFORM="12same patched | normal 24 entropy with bits 128-131 replaced by 12-word checksum bits"
+      HD_SOURCE_STRING="$HdSrcDisplay"
+      HD_SOURCE_SHA256_HEX=""
+      # For the patched Direct output, use the patched 256-bit entropy.
       HD_DIRECT_PRIV_HEX_SOURCE="$HdEntropyHex"
     fi
 
@@ -1197,18 +1224,33 @@ PYEOF
     HD_SKIP_DIRECT_SINGLEKEY=""
     generate_one_hd_word_report "24" "$BothFirstWalletMode" || return 1
 
-    HD_BOTH_LABEL="24-WORD SAME-FIRST-12 REPORT"
+    local _full24_entropy_bits
+    _full24_entropy_bits="$HD_BINARY_USED"
+
+    HD_BOTH_LABEL="24-WORD SAME-FIRST-12 REBUILT REPORT"
+    HD_BOTH_FINAL=""
+    HD_SKIP_AFTER_MENU="yes"
+    # Show a Direct section for the same-first-12 rebuilt source.
+    HD_SKIP_DIRECT_SINGLEKEY=""
+
+    HdSrcLabel="ANCHOR12_FULLBITS"
+    HdSrcData="${_anchor12_full_bits}|${_saved_HdSrcLabel}|${_saved_HdSrcData}"
+    HdSrcDisplay="12same rebuilt from ${_saved_HdSrcLabel}: ${_saved_HdSrcDisplay}"
+
+    generate_one_hd_word_report "24" "$BothFirstWalletMode" || return 1
+
+    HD_BOTH_LABEL="24-WORD SAME-FIRST-12 PATCHED REPORT"
     HD_BOTH_FINAL="yes"
     HD_SKIP_AFTER_MENU=""
-    # Show a second Direct section for the same-first-12 source.
+    # Show a Direct section for the same-first-12 patched source.
     HD_SKIP_DIRECT_SINGLEKEY=""
     # hd_mnemonic_wallet displays the after-generation menu inside this final call.
     # Tell it to use the original source type for rerun/auto-rerun menu decisions.
     HD_AFTER_MENU_SOURCE_TYPE="$_saved_HdSrcLabel"
 
-    HdSrcLabel="ANCHOR12_FULLBITS"
-    HdSrcData="${_anchor12_full_bits}|${_saved_HdSrcLabel}|${_saved_HdSrcData}"
-    HdSrcDisplay="12same anchored from ${_saved_HdSrcLabel}: ${_saved_HdSrcDisplay}"
+    HdSrcLabel="ANCHOR12_PATCHED_FULLBITS"
+    HdSrcData="${_anchor12_full_bits}|${_full24_entropy_bits}|${_saved_HdSrcLabel}|${_saved_HdSrcData}"
+    HdSrcDisplay="12same patched from ${_saved_HdSrcLabel}: ${_saved_HdSrcDisplay}"
 
     generate_one_hd_word_report "24" "$BothFirstWalletMode" || return 1
 
@@ -1474,7 +1516,7 @@ from pathlib import Path
 text = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
 
 def split_combined(txt):
-    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REPORT|24-WORD BIP39 REPORT)\n={20,}\n', txt))
+    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REBUILT REPORT|24-WORD SAME-FIRST-12 PATCHED REPORT|24-WORD BIP39 REPORT)\n={20,}\n', txt))
     if len(labels) < 2:
         return None
     reports = []
@@ -1552,7 +1594,8 @@ for label, body in reports:
 
 s12 = parsed.get("12-WORD BIP39 REPORT", [])
 s24full = parsed.get("24-WORD FULL SOURCE REPORT", []) or parsed.get("24-WORD BIP39 REPORT", [])
-s24same = parsed.get("24-WORD SAME-FIRST-12 REPORT", [])
+s24same = parsed.get("24-WORD SAME-FIRST-12 REBUILT REPORT", [])
+s24patch = parsed.get("24-WORD SAME-FIRST-12 PATCHED REPORT", [])
 
 def either(patterns, prefer=s24full, other=s12):
     return find_val(prefer, *patterns) or find_val(other, *patterns)
@@ -1571,6 +1614,9 @@ def val24full(*patterns):
 
 def val24same(*patterns):
     return find_val(s24same, *patterns)
+
+def val24patch(*patterns):
+    return find_val(s24patch, *patterns)
 
 combined = []
 combined.append("===================================================================================================")
@@ -1595,6 +1641,7 @@ for num, out_label, patterns in field_map:
     v12 = val12(*patterns)
     v24f = val24full(*patterns)
     v24s = val24same(*patterns)
+    v24p = val24patch(*patterns)
 
     # General mode stores checksum inside "Hash For Last Word" like:
     # hash | checksum bits used: xxxx
@@ -1610,6 +1657,7 @@ for num, out_label, patterns in field_map:
         v12 = only_checksum(v12)
         v24f = only_checksum(v24f)
         v24s = only_checksum(v24s)
+        v24p = only_checksum(v24p)
 
     # If a general mode lacks Binary + Checksum in its old summary, build it.
     if out_label == "Binary + Checksum":
@@ -1625,11 +1673,14 @@ for num, out_label, patterns in field_map:
         v12 = build_full(s12, v12)
         v24f = build_full(s24full, v24f)
         v24s = build_full(s24same, v24s)
+        v24p = build_full(s24patch, v24p)
 
     combined.append(fmt(f"*{num} (12) {out_label}*", v12))
     combined.append(fmt(f"*{num} (24 full) {out_label}*", v24f))
     if s24same:
-        combined.append(fmt(f"*{num} (24 same12) {out_label}*", v24s))
+        combined.append(fmt(f"*{num} (24 rebuilt) {out_label}*", v24s))
+    if s24patch:
+        combined.append(fmt(f"*{num} (24 patched) {out_label}*", v24p))
 
 combined.append(fmt("*09 (**) Passphrase Used*", passphrase))
 
@@ -1641,7 +1692,9 @@ for num, out_label, patterns in [
     combined.append(fmt(f"*{num} (12) {out_label}*", val12(*patterns)))
     combined.append(fmt(f"*{num} (24 full) {out_label}*", val24full(*patterns)))
     if s24same:
-        combined.append(fmt(f"*{num} (24 same12) {out_label}*", val24same(*patterns)))
+        combined.append(fmt(f"*{num} (24 rebuilt) {out_label}*", val24same(*patterns)))
+    if s24patch:
+        combined.append(fmt(f"*{num} (24 patched) {out_label}*", val24patch(*patterns)))
 
 out = []
 for label, clean in clean_reports:
@@ -2269,7 +2322,9 @@ if (not SKIP_DIRECT_SINGLEKEY) and direct_priv_source_hex:
 
             add("=" * 96)
             if SOURCE_TYPE == "ANCHOR12_FULLBITS":
-                direct_label = "Direct P2PKH From same-first-12 source"
+                direct_label = "Direct P2PKH From same-first-12 rebuilt source"
+            elif SOURCE_TYPE == "ANCHOR12_PATCHED_FULLBITS":
+                direct_label = "Direct P2PKH From same-first-12 patched source"
             elif len(ENTROPY_HEX_USED) == 32:
                 direct_label = "Direct P2PKH From 12-word source"
             else:
@@ -2278,8 +2333,10 @@ if (not SKIP_DIRECT_SINGLEKEY) and direct_priv_source_hex:
             add("*Account Path*             source material -> 256-bit direct private key -> P2PKH address")
             if direct_label == "Direct P2PKH From 12-word source":
                 add("*Direct PrvHex Source*     12-word entropy hex used, padded to 256-bit private key")
-            elif direct_label == "Direct P2PKH From same-first-12 source":
-                add("*Direct PrvHex Source*     same-first-12 256-bit entropy")
+            elif direct_label == "Direct P2PKH From same-first-12 rebuilt source":
+                add("*Direct PrvHex Source*     same-first-12 rebuilt 256-bit entropy")
+            elif direct_label == "Direct P2PKH From same-first-12 patched source":
+                add("*Direct PrvHex Source*     same-first-12 patched 256-bit entropy")
             elif DIRECT_PRIV_HEX_SOURCE:
                 add("*Direct PrvHex Source*     full 256-bit source hash, not BIP39-truncated entropy")
             else:
@@ -2487,7 +2544,8 @@ ${HD_REPORT_TIME_LINE}"
     /^12-WORD BIP39 REPORT$/ { section="12-WORD"; next }
     /^24-WORD BIP39 REPORT$/ { section="24-WORD"; next }
     /^24-WORD FULL SOURCE REPORT$/ { section="24-FULL"; next }
-    /^24-WORD SAME-FIRST-12 REPORT$/ { section="24-SAME"; next }
+    /^24-WORD SAME-FIRST-12 REBUILT REPORT$/ { section="24-REBLD"; next }
+    /^24-WORD SAME-FIRST-12 PATCHED REPORT$/ { section="24-PATCH"; next }
     /\*Account Type\*/ {
       acct=$0
       sub(/^[[:space:]]*\*Account Type\*[[:space:]]*/, "", acct)
@@ -2733,13 +2791,13 @@ def split_reports(text):
     =====
     <report body>
     =====
-    24-WORD SAME-FIRST-12 REPORT
+    24-WORD SAME-FIRST-12 REBUILT REPORT
     =====
     <report body>
 
     Return [(label, body), ...]. If not combined, return one full report.
     """
-    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REPORT|24-WORD BIP39 REPORT)\n={20,}\n', text))
+    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REBUILT REPORT|24-WORD SAME-FIRST-12 PATCHED REPORT|24-WORD BIP39 REPORT)\n={20,}\n', text))
     if not labels:
         return [("HD REPORT", text.strip())]
 
@@ -2846,7 +2904,7 @@ def render_report_body(body):
 
 def clean_combined_qr_label(label):
     # Strip combined report prefixes from QR labels shown in report/direct sections.
-    cleaned = re.sub(r'^(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REPORT|24-WORD BIP39 REPORT)\s+', '', label, flags=re.I).strip()
+    cleaned = re.sub(r'^(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD SAME-FIRST-12 REBUILT REPORT|24-WORD SAME-FIRST-12 PATCHED REPORT|24-WORD BIP39 REPORT)\s+', '', label, flags=re.I).strip()
     cleaned = re.sub(r'^Direct Single-Key\s+', 'Direct ', cleaned, flags=re.I).strip()
     return cleaned
 
@@ -2957,7 +3015,9 @@ for report_label, report_body in reports:
         "\n".join(section_html),
     ))
 
-if len(columns) >= 3:
+if len(columns) >= 4:
+    layout_class = "report-grid four-col"
+elif len(columns) == 3:
     layout_class = "report-grid three-col"
 elif len(columns) == 2:
     layout_class = "report-grid two-col"
@@ -3014,10 +3074,12 @@ button:hover {{ border-color:var(--cyan); color:var(--cyan); }}
   gap:1rem;
   align-items:start;
 }}
+.report-grid.four-col {{ grid-template-columns:repeat(4,minmax(0,1fr)); }}
 .report-grid.three-col {{ grid-template-columns:repeat(3,minmax(0,1fr)); }}
 .report-grid.two-col {{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }}
 .report-grid.single-col {{ grid-template-columns:minmax(0,1fr); }}
-@media (max-width:950px) {{ .report-grid.three-col {{ grid-template-columns:minmax(0,1fr); }} }}
+@media (max-width:1250px) {{ .report-grid.four-col {{ grid-template-columns:repeat(2,minmax(0,1fr)); }} }}
+@media (max-width:950px) {{ .report-grid.four-col,.report-grid.three-col {{ grid-template-columns:minmax(0,1fr); }} }}
 .report-column {{ min-width:0; }}
 .wide-report-section {{
   margin-top:1rem;
@@ -3096,7 +3158,7 @@ details[open] summary {{ border-bottom:1px solid var(--line); }}
 <header>
   <main style="padding:0">
     <h1>e-btc Interactive HD Report</h1>
-    <p>Generated reports are split into columns: 12-word, 24-word full source, and 24-word same-first-12 when present. Each Direct P2PKH section stays inside its matching column. Summary Combined spans the full width at the bottom. All sections start collapsed. Flashing 💰 means balance found, flashing 📈 means volume/history found.</p>
+    <p>Generated reports are split into columns: 12-word, 24-word full source, same-first-12 rebuilt, and same-first-12 patched when present. Each Direct P2PKH section stays inside its matching column. Summary Combined spans the full width at the bottom. All sections start collapsed. Flashing 💰 means balance found, flashing 📈 means volume/history found.</p>
     <div class="toolbar">
       <button onclick="document.querySelectorAll('details.card').forEach(d=>d.open=true)">Expand all</button>
       <button onclick="document.querySelectorAll('details.card').forEach(d=>d.open=false)">Collapse all</button>
@@ -4227,19 +4289,21 @@ about_html_page() {
     <p>In the interactive HTML report, each Direct P2PKH section stays inside the column that generated it: 12-word direct in the 12-word column, full-source direct in the 24-word full-source column, and same-first-12 direct in the same-first-12 column. Summary Combined remains full-width below the columns.</p>
 
     <h3>Interactive report splitter</h3>
-    <p>The interactive HTML report recognizes the three generated report headings directly: <code>12-WORD BIP39 REPORT</code>, <code>24-WORD FULL SOURCE REPORT</code>, and <code>24-WORD SAME-FIRST-12 REPORT</code>. These become the three report columns. Direct sections stay inside their matching columns, and Summary Combined remains full-width below them.</p>
+    <p>The interactive HTML report recognizes the four generated report headings directly: <code>12-WORD BIP39 REPORT</code>, <code>24-WORD FULL SOURCE REPORT</code>, and <code>24-WORD SAME-FIRST-12 REBUILT REPORT</code>. These become the three report columns. Direct sections stay inside their matching columns, and Summary Combined remains full-width below them.</p>
 
     <h3>Interactive report three-column layout</h3>
-    <p>The interactive HTML report uses three columns when all three generated report variants are present: 12-word, 24-word full source, and 24-word same-first-12. Direct sections and Summary Combined still span the full width below the columns.</p>
+    <p>The interactive HTML report uses three columns when all four generated report variants are present: 12-word, 24-word full source, same-first-12 rebuilt, and same-first-12 patched. Direct sections and Summary Combined still span the full width below the columns.</p>
 
     <h3>Three Direct outputs</h3>
-    <p>When combined HD source reports are generated, the tool can show three Direct P2PKH sections: one from the normal 12-word entropy, one from the original full 24-word source, and one from the same-first-12 24-word entropy.</p>
+    <p>When combined HD source reports are generated, the tool can show four Direct P2PKH sections: one from the normal 12-word entropy, one from the original full 24-word source, and one from the same-first-12 24-word entropy.</p>
     <pre><code>Direct P2PKH From 12-word source
 Direct P2PKH From full source
-Direct P2PKH From same-first-12 source</code></pre>
+Direct P2PKH From same-first-12 rebuilt source
+Direct P2PKH From same-first-12 patched source</code></pre>
 
     <h3>Two Direct outputs</h3>
-    <p>When the extra same-first-12 report is present, the terminal and interactive reports can show two Direct P2PKH sections. <code>Direct P2PKH From full source</code> preserves the old direct output from the original source. <code>Direct P2PKH From same-first-12 source</code> is based on the 256-bit entropy used by the same-first-12 24-word report.</p>
+    <p>When the extra same-first-12 report is present, the terminal and interactive reports can show two Direct P2PKH sections. <code>Direct P2PKH From full source</code> preserves the old direct output from the original source. <code>Direct P2PKH From same-first-12 rebuilt source
+Direct P2PKH From same-first-12 patched source</code> is based on the 256-bit entropy used by the same-first-12 24-word report.</p>
 
     <h3>Direct output with same-first-12 reports</h3>
     <p>The Direct P2PKH section is generated from the original full source, not from the internal same-first-12 anchor source. This keeps older Direct address results stable when the extra same-first-12 report is added.</p>
@@ -4247,25 +4311,35 @@ Direct P2PKH From same-first-12 source</code></pre>
 
 
 
-    <h3>Current generated HD source report layout</h3>
-    <p>HD From Input Bits generates three report variants from the same source when combined output is used:</p>
+
+    <h3>Current four-report HD source layout</h3>
+    <p>HD From Input Bits now generates four report variants when combined output is used:</p>
     <pre><code>12-WORD BIP39 REPORT
 24-WORD FULL SOURCE REPORT
-24-WORD SAME-FIRST-12 REPORT</code></pre>
-    <p>The normal 12-word and 24-word full-source reports preserve the original derivation behavior. The same-first-12 report is the only variant using the experimental anchored method.</p>
+24-WORD SAME-FIRST-12 REBUILT REPORT
+24-WORD SAME-FIRST-12 PATCHED REPORT</code></pre>
+    <p>The normal 12-word and 24-word full-source reports preserve the original derivation behavior. The rebuilt and patched reports are experimental comparison variants.</p>
+
+    <h3>Same-first-12 rebuilt vs patched</h3>
+    <p><strong>Rebuilt</strong> uses the complete 12-word BIP39 bitstream as the start of the 24-word entropy, then appends new/expanded bits to finish the 256-bit entropy.</p>
+    <pre><code>24 rebuilt entropy:
+[12-word entropy bits 000-127][12-word checksum bits 128-131][new/expanded bits 132-255]</code></pre>
+    <p><strong>Patched</strong> starts from the normal 24-word full-source entropy and changes only bits 128-131 so word 12 matches the normal 12-word phrase. Bits 132-255 remain from the normal 24-word full-source entropy.</p>
+    <pre><code>24 full entropy:
+[bits 000-127][bits 128-131][bits 132-255]
+
+24 patched entropy:
+[bits 000-127][12-word checksum bits][bits 132-255]</code></pre>
 
     <h3>Current Direct output layout</h3>
     <p>Each generated report variant has its own Direct P2PKH section:</p>
     <pre><code>Direct P2PKH From 12-word source
 Direct P2PKH From full source
-Direct P2PKH From same-first-12 source</code></pre>
-    <p>The full-source Direct output is the old/stable direct path. The 12-word Direct uses 12-word entropy padded to a 256-bit private key. The same-first-12 Direct uses the 256-bit entropy from the same-first-12 report.</p>
+Direct P2PKH From same-first-12 rebuilt source
+Direct P2PKH From same-first-12 patched source</code></pre>
 
     <h3>Current interactive HTML layout</h3>
-    <p>The interactive HTML report uses three columns when all three report variants are present. Direct sections stay inside their matching columns. Summary Combined remains full width below the columns. Direct Address, Direct URL, and Direct WIF QR codes are routed by matching the QR value to the specific Direct section body.</p>
-
-    <h3>Current rerun behavior</h3>
-    <p>The after-generation menu uses the original source type for rerun decisions, even though the final generated report may temporarily use the internal same-first-12 anchor source. This keeps Enter rerun, address-count rerun, and auto-rerun options visible where they belong.</p>
+    <p>The interactive HTML report uses four columns when all four report variants are present. Direct sections stay inside their matching columns. Summary Combined remains full width below the columns. Direct Address, Direct URL, and Direct WIF QR codes are routed by matching the QR value to the specific Direct section body.</p>
 
     <h3>Terminal color policy</h3>
     <p>Yellow in the HD report is reserved for positive balance or positive volume lines. Normal addresses, account headers, mnemonics, URLs, keys, and summary headings use calmer colors so hits are easier to notice in the terminal.</p>
@@ -4274,7 +4348,7 @@ Direct P2PKH From same-first-12 source</code></pre>
     <p>The combined summary uses a wider label column so long rows such as <code>(24 same12) BIP39 Seed 512 bit</code> line up cleanly with the values.</p>
 
     <h3>Same-first-12 extra 24-word report</h3>
-    <p>HD source generation now keeps the normal 12-word and 24-word full-source reports, then adds a second 24-word variant called <code>24-WORD SAME-FIRST-12 REPORT</code>. This extra 24-word phrase uses the full 12-word BIP39 bitstream as the start of its 256-bit entropy, so words 1-12 match the 12-word phrase exactly.</p>
+    <p>HD source generation now keeps the normal 12-word and 24-word full-source reports, then adds a second 24-word variant called <code>24-WORD SAME-FIRST-12 REBUILT REPORT</code>. This extra 24-word phrase uses the full 12-word BIP39 bitstream as the start of its 256-bit entropy, so words 1-12 match the 12-word phrase exactly.</p>
 
     <h2 id="hd-tools">HD Wallet Tools submenu</h2>
     <table>
