@@ -2,10 +2,52 @@
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
+# 202605261455: Updated About/Visual Guide and generated GitHub README for HashFun, HashChain BIP39 Words, BIP39 word browser, shared-source reroll, and loop stop-on-volume toggle.
+# 202605261450: Fixed HashFun input capture bug where a visual blank echo became a leading newline in the hashed string.
+# 202605261446: Moved HashFun option 9 handler into the HashFun menu case block only.
+# 202605261445: Added HashFun option 9 HashChain trace using same method as HD source h, and made HashFun option 4 show SHA256 hex for comparison.
+# 202605261440: Fixed HashChain source parser so generated 256 bits are used directly as binary entropy instead of being reinterpreted as UTF-8 text.
+# 202605261435: HashChain seed/raw words/raw bits/checksum/valid words and each step trace now appear as proper fields in final Summary Combined.
+# 202605261430: Hash-Chain source now records a step trace showing input, SHA256, first 11 bits, value, and raw word for each of 24 chained steps.
+# 202605261425: Added main menu HashFun / SHA256 / 11-bit Toys using the program's own BIP39 wordlist lookup.
+# 202605261420: Fixed Hash-Chain rerun routing so Enter asks for a new seed string instead of trying last mode with no saved seed.
+# 202605261415: Added HD source mode h Hash-Chain BIP39 Words, string -> SHA256 first 11 bits -> word, repeat from last word, then use first 256 bits with fresh checksum.
+# 202605261410: BIP39 word browser now labels words by actual zero-based BIP39 value/index 0000-2047 instead of human 0001-2048 numbering.
+# 202605261405: Enlarged dialog windows for BIP39 wordlist column view and search results.
+# 202605261400: BIP39 word browser column view now asks for column count and defaults to 6 on Enter, allowed range 1-12.
+# 202605261355: Added BIP39 word browser option b to HD main menu, HD From Input Bits menu, and Wordlist/BIP39 tools menu.
+# 202605261350: Changed BIP39 word browser from whiptail to dialog and added a selectable-column full wordlist view.
+# 202605261345: Added after-generation menu option b to browse/search the BIP39 English wordlist using dialog when available, with terminal fallback.
+# 202605261340: Recalibrated Old 256 Bits indentation for the current 8-bit roll; old bit 8 now aligns with current bit 0 using 12 spaces after the Old label.\n# 202605261335: Changed shared-source reroll to build old Source256 plus 8-bit checksum, then remove the leftmost 8 bits to form the next 256-bit source.
+# 202605261333: Patched the alternate after-generation menu path so v toggle is visible beside l there too.
+# 202605261332: Added v toggle to paused auto-reroll menu too and made v stay on the summary menu after toggling.
+# 202605261331: Added missing after-generation menu v case handler for toggling stop-on-volume.
+# 202605261330: Added summary menu v toggle for loop stop on volume/history; when OFF, auto-reroll stops only on balance hits.
+# 202605261325: Changed 12 RH derivation to word-grid aligned Source256[121:249] instead of true second half Source256[128:256].
+# 202605261320: Exported HD_FORCE_ENTROPY_BITS/HD_FORCE_BIT_MODE/HD_FORCE_FIT_MODE before Python generation so 12 LH and 12 RH use different halves correctly.
+# 202605261315: Fixed shared reroll summary handoff bug where RollWorkFile used undefined Rolled12 instead of Rolled12Left/Rolled12Right.
+# 202605261310: Fixed reroll handoff to accept 12-WORD LEFT HALF REPORT and 12-WORD RIGHT HALF REPORT labels instead of the old single 12-word label.
+# 202605261305: Fixed interactive report column grouping so 24-WORD FULL SOURCE REPORT always creates a 24 column; normal per-report SUMMARY stays inside its column while Summary Combined stays full width.
+# 202605261300: Reverted standalone DIRECT REPORT blocks; Direct P2PKH stays inside each parent report section, and hit table marks direct hits as 12 LH D, 12 RH D, or 24 D.
+# 202605261255: Hex input guide now shows only the max valid Direct private key directly above the cursor.
+# 202605261250: Hex input now shows Direct raw private key min/max range so users know when Direct P2PKH can work.
+# 202605261245: Direct sections now always print; invalid raw direct keys such as all-f hex show a SKIPPED reason instead of disappearing.
+# 202605261240: Fixed interactive split_reports to recognize 12-left/right and DIRECT REPORT blocks so HTML keeps columns and Direct appears inside each parent report before Summary Combined.
+# 202605261235: Kept Direct sections inside each parent report before that report summary, normalized 24 direct label to Direct P2PKH From full source, and restored interactive report columns with Summary Combined full width.
+# 202605261230: Hit reminder table now reports source as 12 LH, 12 RH, 24, or Direct; combined report parser recognizes 12-left/right sections so Direct sections are retained.
+# 202605261225: Added two 12-word shared-source variants, 12 left from Source256[0:128] and 12 right from Source256[121:249], while keeping 24 full first.
+# 202605261220: Changed shared-source 12-word derivation to use the right/last 128 bits of Source256 so reroll checksum changes affect 12-word output immediately.
+# 202605261215: Changed shared-source reroll to append the old 8-bit checksum, then remove the leftmost 8 bits, the 11-bit version of the old checksum hash.
+# 202605261210: Changed shared-source reroll to append the old 8-bit checksum, then remove the leftmost 8 bits; Old 256 Bits now shifts 8 columns left for comparison.
+# 202605261205: Changed shared-source reroll to replace the last 8 source bits with the old 24-word checksum bits, keeping first 248 bits unchanged; Old 256 Bits now aligns directly above current Binary.
+# 202605261200: Changed shared-source reroll rule to old[11:] plus first 11 bits of SHA256(old Source256), avoiding all-zero/uniform lock states while preserving 256-bit length.
+# 202605261155: Hex input prompt now follows pasted layout: Enter hex input, 64-f guide line, then cursor below the guide.
+# 202605261150: Hex input now prints the 64-f guide first, then Enter hex input with the cursor on the line below the guide.
+# 202605261145: Removed duplicate main-menu m About/Readme entry and added 64-character fffff hex guide above hex input for 256-bit length reference.
 # 202605261140: Removed standalone embedded README block from script; GitHub README is kept as separate markdown and in-script docs remain in About/Visual Guide only.
-# 202605261135: Refreshed logs/About/README for current shared-256 HD flow, 24-first summaries, shared-source reroll, roll tracking, and Old 256 Bits visual alignment.
-# 202605261130: Adjusted Old 256 Bits visual offset by one space, old row is now 11 columns left of current Binary instead of 12.
-# 202605261125: Corrected Old 256 Bits visual alignment; old source now starts 11 columns left of current Binary so old[11:] aligns with current[0:].
+# 202605261135: Refreshed logs/About/README for current shared-256 HD flow, 24-first summaries, shared-source reroll, roll tracking, and Old 256 Bits 8-column visual alignment.
+# 202605261130: Adjusted Old 256 Bits visual offset by one space, old row is now 8 columns left of current Binary, with current tail coming from SHA256(old)[0:8] instead of 12.
+# 202605261125: Corrected Old 256 Bits 8-column visual alignment; old source now starts 8 columns left of current Binary so old[8:] aligns with current[0:248].
 # 202605261120: Indented Old 256 Bits display by 11 spaces so old bits after the moved chunk align visually with the current rolled 256-bit Binary row.
 # 202605261115: Adjusted Old 256 Bits spacing so the value column aligns with normal Summary Combined rows like 24 full Binary.
 # 202605261110: Renamed reroll comparison row from Previous 256 Bits to Old 256 Bits for easier visual comparison above current 24 full Binary.
@@ -14,9 +56,9 @@
 # 202605261055: Reordered Summary Combined rows to show 24 full before 12 and added Old 256 Bits comparison row for shared-256 rerolls.
 # 202605261050: Added persistent roll tracking; r/l read current roll from Summary Combined and default to the next roll instead of resetting to 1.
 # 202605261045: Fixed shared-256 reroll handoff by allowing rolled report builder to accept 12-WORD BIP39 REPORT and 24-WORD FULL SOURCE REPORT labels as base phrases.
-# 202605261040: Changed r/l reroll model to roll the shared 256-bit source, then regenerate 12 from first 128 bits and 24 from all 256 bits.
+# 202605261040: Changed r/l reroll model to roll the shared 256-bit source, then regenerate 12 from right 128 bits and 24 from all 256 bits.
 # 202605261035: Removed experimental 24 12-extend and 24 24-patch variants from normal and rolled output; reports now show only 12-word and 24 full.
-# 202605261030: Changed normal both flow to generate one shared 256-bit source, derive 12 from first 128 bits and 24 full from all 256 bits; kept 12-extended and 24-patched debug variants.
+# 202605261030: Changed normal both flow to generate one shared 256-bit source, derive 12 from right 128 bits and 24 full from all 256 bits; kept 12-extended and 24-patched debug variants.
 # 202605261025: Changed r to ask for target roll number and use lightweight fast-forward before generating one full rolled report.
 # 202605261020: Optimized auto-reroll start-at-roll fast-forward to use lightweight source-only mnemonic rolling instead of full wallet/report generation for skipped rolls.
 # 202605261015: Expanded paused existing-report menu after leaving auto to show normal-style r/l/n/enter/dot/back options and run r/l locally from current summary.
@@ -414,7 +456,7 @@ hd_source_supports_rerun() {
   # Dynamic sources reuse settings and generate a new source.
   # Static sources ask for a new source while keeping wallet settings.
   case "${HD_SOURCE_TYPE:-}" in
-    RANDOM|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|ANCHOR12_STRING_SHA256|RABBIT_HOLE_SHA256|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+    RANDOM|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|ANCHOR12_STRING_SHA256|RABBIT_HOLE_SHA256|HASHCHAIN_BIP39_WORDS|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
       return 0
       ;;
     *)
@@ -459,6 +501,7 @@ load_last_hd_input_bits_settings() {
   RabbitHoleOriginalInput="${LAST_HD_RABBIT_ORIGINAL:-}"
   RabbitHoleIteration="${LAST_HD_RABBIT_ITERATION:-0}"
   RabbitHoleNextIteration="${LAST_HD_RABBIT_ITERATION:-0}"
+  HashChainSeedString="${LAST_HD_HASHCHAIN_SEED:-}"
   HD_LAST_PASSPHRASE="${LAST_HD_PASSPHRASE:-}"
   HD_LAST_CHOICE=$(normalize_hd_address_choice "${LAST_HD_CHOICE:-a}")
   HD_LAST_COUNT="${LAST_HD_COUNT:-1}"
@@ -545,6 +588,67 @@ print(value)
 PYEOF
 }
 
+
+
+hd_hashchain_words_to_source256() {
+  local SeedString="$1"
+
+  python3 - "$bitwords" "$SeedString" <<'PYEOF'
+import sys
+import hashlib
+from pathlib import Path
+
+wordfile = Path(sys.argv[1])
+seed = sys.argv[2]
+
+words = [w.strip() for w in wordfile.read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+if len(words) < 2048:
+    raise SystemExit("BIP39 wordlist must contain 2048 words")
+
+def sha_hex_str(s: str) -> str:
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+def sha_bits_str(s: str) -> str:
+    return "".join(f"{b:08b}" for b in hashlib.sha256(s.encode("utf-8")).digest())
+
+def sha_bits_bytes(b: bytes) -> str:
+    return "".join(f"{x:08b}" for x in hashlib.sha256(b).digest())
+
+chain_words = []
+chain_bits = []
+trace_lines = []
+current = seed
+
+for step in range(1, 25):
+    full_hex = sha_hex_str(current)
+    bits11 = sha_bits_str(current)[:11]
+    idx = int(bits11, 2)
+    word = words[idx]
+    trace_lines.append(f"{step:02d} | input={current} | sha256={full_hex} | bits11={bits11} | value={idx} | word={word}")
+    chain_bits.append(bits11)
+    chain_words.append(word)
+    current = word
+
+raw264 = "".join(chain_bits)
+entropy256 = raw264[:256]
+entropy_bytes = int(entropy256, 2).to_bytes(32, "big")
+checksum8 = sha_bits_bytes(entropy_bytes)[:8]
+valid264 = entropy256 + checksum8
+valid_words = [words[int(valid264[i:i+11], 2)] for i in range(0, 264, 11)]
+
+print(entropy256)
+print(" ".join(chain_words))
+print(raw264)
+print(checksum8)
+print(" ".join(valid_words))
+print(" || ".join(trace_lines))
+PYEOF
+}
+hd_print_hex_256_guide() {
+  # 64 hex chars, max valid raw Direct P2PKH private key.
+  # Keep this directly above the cursor as the practical direct-input guide.
+  echo "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140"
+}
 source_input_hd_wallet() {
   local HdSrcChoice="$1"
   local HdRunMode="${2:-ask}"
@@ -587,7 +691,7 @@ source_input_hd_wallet() {
     '1')
       HdSrcLabel="RANDOM"
       # Generate one 256-bit source up front so both-mode is consistent:
-      # 12-word uses the first 128 bits, 24-word uses all 256 bits.
+      # 12-word uses the right/last 128 bits, 24-word uses all 256 bits.
       HdSrcData="$(python3 - <<'PYEOF'
 import os
 print(''.join(f'{b:08b}' for b in os.urandom(32)))
@@ -599,6 +703,7 @@ PYEOF
       HdSrcLabel="HEX"
       if [ "${HdRunMode,,}" != "last" ]; then
         echo -e "${TFYel}${TBold}Enter hex input:${TOff}"
+        hd_print_hex_256_guide
         read -r HdSrcData
         HdSrcData=${HdSrcData,,}
         HdSrcData=$(echo -n "$HdSrcData" | sed 's/[^0-9a-fA-F]//g')
@@ -673,6 +778,57 @@ RabbitHole Iteration: ${RabbitHoleIteration:-0}
 RabbitHole Source: $RabbitHoleInput"
       RabbitHoleNextInput=$(printf '%s' "$RabbitHoleInput" | sha256sum | awk '{print $1}')
       RabbitHoleNextIteration=$(( ${RabbitHoleIteration:-0} + 1 ))
+      ;;
+
+
+    'h')
+      HdSrcLabel="HASHCHAIN_BIP39_WORDS"
+      if [ "${HdRunMode,,}" = "last" ]; then
+        HashChainSeedString="${HashChainSeedString:-${LAST_HD_HASHCHAIN_SEED:-}}"
+        if [ -z "$HashChainSeedString" ]; then
+          echo -e "${TFYel}${TBold}Enter hash-chain seed string [correct horse battery staple]:${TOff}"
+          read -r HashChainSeedString
+          [ -z "$HashChainSeedString" ] && HashChainSeedString="correct horse battery staple"
+        fi
+      else
+        echo -e "${TFYel}${TBold}Enter hash-chain seed string [correct horse battery staple]:${TOff}"
+        read -r HashChainSeedString
+        [ -z "$HashChainSeedString" ] && HashChainSeedString="correct horse battery staple"
+      fi
+
+      if ! ensure_bitwords; then
+        echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find BIP39 wordlist."
+        crap
+        return 1
+      fi
+
+      local HashChainTmp HashChainStatus
+      HashChainTmp=$(mktemp)
+      hd_hashchain_words_to_source256 "$HashChainSeedString" > "$HashChainTmp"
+      HashChainStatus=$?
+      if [ "$HashChainStatus" -ne 0 ] || [ ! -s "$HashChainTmp" ]; then
+        echo -e "${TBold}${TFRed}ERROR:${TOff} Hash-chain BIP39 source generation failed."
+        rm -f "$HashChainTmp"
+        crap
+        return 1
+      fi
+
+      HdSrcData=$(sed -n '1p' "$HashChainTmp")
+      HashChainRawWords=$(sed -n '2p' "$HashChainTmp")
+      HashChainRaw264=$(sed -n '3p' "$HashChainTmp")
+      HashChainChecksum8=$(sed -n '4p' "$HashChainTmp")
+      HashChainValidWords=$(sed -n '5p' "$HashChainTmp")
+      HashChainTrace=$(sed -n '6p' "$HashChainTmp")
+      rm -f "$HashChainTmp"
+
+      HdSrcDisplay="HashChain Seed: ${HashChainSeedString}
+HashChain Method: HashFun #4 repeated, using previous raw word as next input
+HashChain Raw 24 Words: ${HashChainRawWords}
+HashChain Raw 264 Bits: ${HashChainRaw264}
+HashChain Entropy 256 Bits: ${HdSrcData}
+HashChain Final Checksum 8 Bits: ${HashChainChecksum8}
+HashChain Valid 24 Words: ${HashChainValidWords}
+HashChain Step Trace: ${HashChainTrace}"
       ;;
 
 
@@ -812,7 +968,7 @@ RabbitHole Source: $RabbitHoleInput"
         HdSrcData="$(shitty_random_source 128 "$ShittyBias1" "$ShittyBias2" "$WeightedPattern" "$WeightedPattern2")"
       else
         # For 24-word and both-word modes, generate 256 source bits.
-        # The 12-word report uses the first 128 bits; the 24-word report uses all 256 bits.
+        # The 12-left uses the first/left 128 bits and 12-right uses the word-grid aligned bits 121-248; the 24-word report uses all 256 bits.
         HdSrcData="$(shitty_random_source 256 "$ShittyBias1" "$ShittyBias2" "$WeightedPattern" "$WeightedPattern2")"
       fi
       HdSrcDisplay="$HdSrcData"
@@ -994,6 +1150,12 @@ def source_to_bits(label, data, need_bits):
             raise ValueError("WIF payload did not look like a Bitcoin private key")
         return bytes_to_bits(prv), "wif-private-key-bytes"
 
+    if label == "HASHCHAIN_BIP39_WORDS":
+        clean = "".join(ch for ch in data if ch in "01")
+        if not clean:
+            raise ValueError("empty HashChain binary entropy")
+        return clean, "hashchain-binary-entropy"
+
     if label == "STRING_SHA256" or label == "ANCHOR12_STRING_SHA256":
         norm = unicodedata.normalize("NFKD", data)
         digest = hashlib.sha256(norm.encode("utf-8")).digest()
@@ -1133,6 +1295,9 @@ PYEOF
     local HdTmpErr HdMnemonic
 
     HdTmpErr=$(mktemp)
+    # Pycode_SRC reads these with os.environ.get(), so they must be exported.
+    # Without this, 12-left and 12-right forced halves fall back to the same original source.
+    export HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE
     HdMnemonic=$(python3 -c "$Pycode_SRC" "$bitwords" "$HdSrcLabel" "$HdSrcData" "$ThisWordCount" 2>"$HdTmpErr")
 
     if [ $? -ne 0 ] || [ -z "$HdMnemonic" ]; then
@@ -1179,8 +1344,12 @@ PYEOF
     HD_SOURCE_SHA256_HEX=""
     HD_DIRECT_PRIV_HEX_SOURCE=""
 
-    if [ "${HdFitMode:-}" = "FIRST_128_BITS_OF_SHARED_256_SOURCE" ]; then
-      HD_SOURCE_TRANSFORM="shared 256-bit source | first 128 bits | 12-word checksum | mnemonic"
+    if [ "${HdFitMode:-}" = "LEFT_128_BITS_OF_SHARED_256_SOURCE" ]; then
+      HD_SOURCE_TRANSFORM="shared 256-bit source | left/first 128 bits | 12-word checksum | mnemonic"
+    elif [ "${HdFitMode:-}" = "RH_WORDGRID_121_249_OF_SHARED_256_SOURCE" ]; then
+      HD_SOURCE_TRANSFORM="shared 256-bit source | RH word-grid bits 121-248 | 12-word checksum | mnemonic"
+    elif [ "${HdFitMode:-}" = "RIGHT_128_BITS_OF_SHARED_256_SOURCE" ]; then
+      HD_SOURCE_TRANSFORM="shared 256-bit source | right/last 128 bits | 12-word checksum | mnemonic"
     elif [ "${HdFitMode:-}" = "FULL_SHARED_256_SOURCE" ]; then
       HD_SOURCE_TRANSFORM="shared 256-bit source | all 256 bits | 24-word checksum | mnemonic"
     fi
@@ -1189,6 +1358,19 @@ PYEOF
       HD_SOURCE_STRING="$HdSrcDisplay"
       HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
       HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
+    fi
+
+    if [ "$HdSrcLabel" = "HASHCHAIN_BIP39_WORDS" ]; then
+      [ -z "$HD_SOURCE_TRANSFORM" ] && HD_SOURCE_TRANSFORM="seed string | HashFun #4 repeated -> raw 11-bit chunks | first 256 bits used directly as binary entropy | fresh checksum"
+      HD_SOURCE_STRING="${HashChainSeedString:-$HdSrcDisplay}"
+      HD_SOURCE_SHA256_HEX=$(printf '%s' "${HashChainSeedString:-$HdSrcDisplay}" | sha256sum | awk '{print $1}')
+      HD_DIRECT_PRIV_HEX_SOURCE="$HdEntropyHex"
+      HD_HASHCHAIN_SEED="${HashChainSeedString:-}"
+      HD_HASHCHAIN_RAW_WORDS="${HashChainRawWords:-}"
+      HD_HASHCHAIN_RAW264="${HashChainRaw264:-}"
+      HD_HASHCHAIN_CHECKSUM8="${HashChainChecksum8:-}"
+      HD_HASHCHAIN_VALID_WORDS="${HashChainValidWords:-}"
+      HD_HASHCHAIN_TRACE="${HashChainTrace:-}"
     fi
 
     if [ "$HdSrcLabel" = "ANCHOR12_FULLBITS" ]; then
@@ -1305,18 +1487,30 @@ PYEOF
     _saved_HdSrcData="$HdSrcData"
     _saved_HdSrcDisplay="$HdSrcDisplay"
 
-    HD_BOTH_LABEL="12-WORD BIP39 REPORT"
-    HD_BOTH_FINAL=""
-    HD_SKIP_AFTER_MENU="yes"
     # New normal flow:
     #   generate one 256-bit source
-    #   12-word uses first 128 entropy bits
     #   24-word uses all 256 entropy bits
+    #   12-left uses first/left 128 entropy bits
+    #   12-right uses word-grid aligned Source256[121:249] entropy bits
     # Experimental 12-extended and 24-patched variants were removed from normal output.
+
+    HD_BOTH_LABEL="12-WORD LEFT HALF REPORT"
+    HD_BOTH_FINAL=""
+    HD_SKIP_AFTER_MENU="yes"
     HD_SKIP_DIRECT_SINGLEKEY=""
     HD_FORCE_ENTROPY_BITS="${_full24_entropy_bits:0:128}"
-    HD_FORCE_BIT_MODE="shared-256-source-first-128"
-    HD_FORCE_FIT_MODE="FIRST_128_BITS_OF_SHARED_256_SOURCE"
+    HD_FORCE_BIT_MODE="shared-256-source-left-128"
+    HD_FORCE_FIT_MODE="LEFT_128_BITS_OF_SHARED_256_SOURCE"
+    generate_one_hd_word_report "12" "$BothFirstWalletMode" || { unset HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE; return 1; }
+    unset HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE
+
+    HD_BOTH_LABEL="12-WORD RIGHT HALF REPORT"
+    HD_BOTH_FINAL=""
+    HD_SKIP_AFTER_MENU="yes"
+    HD_SKIP_DIRECT_SINGLEKEY=""
+    HD_FORCE_ENTROPY_BITS="${_full24_entropy_bits:121:128}"
+    HD_FORCE_BIT_MODE="shared-256-source-rh-wordgrid-121-249"
+    HD_FORCE_FIT_MODE="RH_WORDGRID_121_249_OF_SHARED_256_SOURCE"
     generate_one_hd_word_report "12" "$BothFirstWalletMode" || { unset HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE; return 1; }
     unset HD_FORCE_ENTROPY_BITS HD_FORCE_BIT_MODE HD_FORCE_FIT_MODE
 
@@ -1599,7 +1793,7 @@ from pathlib import Path
 text = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
 
 def split_combined(txt):
-    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD 12-EXTENDED REPORT|24-WORD 24-PATCHED REPORT|24-WORD BIP39 REPORT)\n={20,}\n', txt))
+    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD LEFT HALF REPORT|12-WORD RIGHT HALF REPORT|12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD BIP39 REPORT)\n={20,}\n', txt))
     if len(labels) < 2:
         return None
     reports = []
@@ -1675,10 +1869,12 @@ for label, body in reports:
     clean_reports.append((label, clean))
     parsed[label] = parse_summary(summary_lines)
 
-s12 = parsed.get("12-WORD BIP39 REPORT", [])
+s12left = parsed.get("12-WORD LEFT HALF REPORT", [])
+s12right = parsed.get("12-WORD RIGHT HALF REPORT", []) or parsed.get("12-WORD BIP39 REPORT", [])
+s12 = s12right
 s24full = parsed.get("24-WORD FULL SOURCE REPORT", []) or parsed.get("24-WORD BIP39 REPORT", [])
-s24same = parsed.get("24-WORD 12-EXTENDED REPORT", [])
-s24patch = parsed.get("24-WORD 24-PATCHED REPORT", [])
+s24same = []
+s24patch = []
 
 def either(patterns, prefer=s24full, other=s12):
     return find_val(prefer, *patterns) or find_val(other, *patterns)
@@ -1703,6 +1899,12 @@ passphrase = either(["Passphrase Used"])
 def val12(*patterns):
     return find_val(s12, *patterns)
 
+def val12left(*patterns):
+    return find_val(s12left, *patterns)
+
+def val12right(*patterns):
+    return find_val(s12right, *patterns)
+
 def val24full(*patterns):
     return find_val(s24full, *patterns)
 
@@ -1722,13 +1924,36 @@ if rabbit_original:
     combined.append(fmt("*01 (**) RabbitHole Original*", rabbit_original))
 if rabbit_iteration:
     combined.append(fmt("*01 (**) RabbitHole Iteration*", rabbit_iteration))
+
+hashchain_seed = either(["HashChain Seed"])
+hashchain_raw_words = either(["HashChain Raw 24 Words"])
+hashchain_raw264 = either(["HashChain Raw 264 Bits"])
+hashchain_checksum8 = either(["HashChain Final Checksum 8 Bits"])
+hashchain_valid_words = either(["HashChain Valid 24 Words"])
+if hashchain_seed:
+    combined.append(fmt("*01 (**) HashChain Seed*", hashchain_seed))
+if hashchain_raw_words:
+    combined.append(fmt("*01 (**) HashChain Raw 24 Words*", hashchain_raw_words))
+if hashchain_raw264:
+    combined.append(fmt("*01 (**) HashChain Raw 264 Bits*", hashchain_raw264))
+if hashchain_checksum8:
+    combined.append(fmt("*01 (**) HashChain Final Checksum 8 Bits*", hashchain_checksum8))
+if hashchain_valid_words:
+    combined.append(fmt("*01 (**) HashChain Valid 24 Words*", hashchain_valid_words))
+
+# Copy step trace lines explicitly. They are intentionally kept visible in final Summary Combined.
+for item in s24full:
+    if item["label"].startswith("HashChain Step"):
+        combined.append(fmt(f"*01 (**) {item['label']}*", item["value"]))
+
 combined.append(fmt("*02 (**) SHA256 (Source)*", sha_source))
 old_256_bits = either(["Old 256 Bits"])
 if old_256_bits:
-    # For roll comparison, show old bits 11 columns LEFT of the current
-    # 24 full Binary value because current = old[11:] + old[:11].
+    # For roll comparison, show old bits 8 columns LEFT of the current
+    # 24 full Binary value because current begins with old[8:].
+    # The final 8 current bits come from SHA256(old Source256)[0:8].
     old_label = "*02 (**) Old 256 Bits*"
-    combined.append(old_label + "         " + old_256_bits)
+    combined.append(old_label + "            " + old_256_bits)
 
 field_map = [
     ("03", "Binary", ["Binary (SHA256)", "Binary Used", "Binary"]),
@@ -1740,7 +1965,9 @@ field_map = [
 ]
 
 for num, out_label, patterns in field_map:
-    v12 = val12(*patterns)
+    v12l = val12left(*patterns)
+    v12r = val12right(*patterns)
+    v12 = v12r
     v24f = val24full(*patterns)
     v24s = val24same(*patterns)
     v24p = val24patch(*patterns)
@@ -1756,7 +1983,9 @@ for num, out_label, patterns in field_map:
                 except Exception:
                     return f"bin={bits}"
             return v
-        v12 = only_checksum(v12)
+        v12l = only_checksum(v12l)
+        v12r = only_checksum(v12r)
+        v12 = v12r
         v24f = only_checksum(v24f)
         v24s = only_checksum(v24s)
         v24p = only_checksum(v24p)
@@ -1772,13 +2001,17 @@ for num, out_label, patterns in field_map:
             if "checksum bits used:" in h:
                 bits = h.split("checksum bits used:", 1)[1].strip()
             return b + bits if b and bits else existing
-        v12 = build_full(s12, v12)
+        v12l = build_full(s12left, v12l)
+        v12r = build_full(s12right, v12r)
+        v12 = v12r
         v24f = build_full(s24full, v24f)
         v24s = build_full(s24same, v24s)
         v24p = build_full(s24patch, v24p)
 
     combined.append(fmt(f"*{num} (24 full) {out_label}*", v24f))
-    combined.append(fmt(f"*{num} (12) {out_label}*", v12))
+    if s12left:
+        combined.append(fmt(f"*{num} (12 LH) {out_label}*", v12l))
+    combined.append(fmt(f"*{num} (12 RH) {out_label}*", v12r))
     if s24same:
         combined.append(fmt(f"*{num} (24 12-extend) {out_label}*", v24s))
     if s24patch:
@@ -1792,7 +2025,9 @@ for num, out_label, patterns in [
     ("12", "Master Fingerprint", ["Master Fingerprint"]),
 ]:
     combined.append(fmt(f"*{num} (24 full) {out_label}*", val24full(*patterns)))
-    combined.append(fmt(f"*{num} (12) {out_label}*", val12(*patterns)))
+    if s12left:
+        combined.append(fmt(f"*{num} (12 LH) {out_label}*", val12left(*patterns)))
+    combined.append(fmt(f"*{num} (12 RH) {out_label}*", val12right(*patterns)))
     if s24same:
         combined.append(fmt(f"*{num} (24 12-extend) {out_label}*", val24same(*patterns)))
     if s24patch:
@@ -1803,6 +2038,7 @@ for label, clean in clean_reports:
     out.append("=" * 96)
     out.append(label)
     out.append("=" * 96)
+    # Direct belongs inside each report section, just before that section summary.
     out.append(clean.rstrip())
 
 out.append("\n".join(combined))
@@ -2096,19 +2332,29 @@ hd_rerun_full_report_from_rolled_file() {
   local RolledFile="$1"
   [ ! -s "$RolledFile" ] && return 1
 
-  local Rolled12 Rolled24Full
-  Rolled12=$(awk -F'\t' '
+  local Rolled12Left Rolled12Right Rolled24Full
+  Rolled12Left=$(awk -F'\t' '
+    $2 == "12-WORD LEFT HALF REPORT" {print $3; exit}
+    $2 == "12-LH" {print $3; exit}
+    $2 == "12-LEFT" {print $3; exit}
+  ' "$RolledFile")
+  Rolled12Right=$(awk -F'\t' '
     $2 == "12-BASE" {print $3; exit}
     $2 == "12-WORD BIP39 REPORT" {print $3; exit}
+    $2 == "12-WORD RIGHT HALF REPORT" {print $3; exit}
+    $2 == "12-RH" {print $3; exit}
+    $2 == "12-RIGHT" {print $3; exit}
   ' "$RolledFile")
   Rolled24Full=$(awk -F'\t' '
     $2 == "24-FULL-BASE" {print $3; exit}
     $2 == "24-WORD FULL SOURCE REPORT" {print $3; exit}
   ' "$RolledFile")
 
-  if [ -z "$Rolled12" ] || [ -z "$Rolled24Full" ]; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Rolled base phrases missing. Need rolled 12 and rolled 24 full."
-    echo -e "${TDim}Accepted labels: 12-BASE, 12-WORD BIP39 REPORT, 24-FULL-BASE, 24-WORD FULL SOURCE REPORT${TOff}"
+  if [ -z "$Rolled12Right" ] || [ -z "$Rolled24Full" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Rolled base phrases missing. Need rolled 12-right and rolled 24 full."
+    echo -e "${TDim}Accepted labels: 12-WORD LEFT HALF REPORT, 12-WORD RIGHT HALF REPORT, 12-WORD BIP39 REPORT, 24-WORD FULL SOURCE REPORT${TOff}"
+    echo -e "${TDim}Labels found:${TOff}"
+    awk -F'\t' 'NF >= 2 {print "  " $2}' "$RolledFile"
     return 1
   fi
 
@@ -2119,8 +2365,9 @@ hd_rerun_full_report_from_rolled_file() {
   local RollWorkFile
   RollWorkFile=$(mktemp)
   {
-    printf '1\t12-WORD BIP39 REPORT\t%s\n' "$Rolled12"
-    printf '2\t24-WORD FULL SOURCE REPORT\t%s\n' "$Rolled24Full"
+    [ -n "$Rolled12Left" ] && printf '1\t12-WORD LEFT HALF REPORT\t%s\n' "$Rolled12Left"
+    printf '2\t12-WORD RIGHT HALF REPORT\t%s\n' "$Rolled12Right"
+    printf '3\t24-WORD FULL SOURCE REPORT\t%s\n' "$Rolled24Full"
   } > "$RollWorkFile"
 
   HD_BOTH_COLLECT="yes"
@@ -2139,6 +2386,18 @@ hd_rerun_full_report_from_rolled_file() {
   while IFS=$'\t' read -r RollNum ReportLabel RollMnemonic <&"$RollFd"; do
     [ -z "$RollMnemonic" ] && continue
     LineNo=$((LineNo + 1))
+
+    case "$ReportLabel" in
+      12-BASE|12-RH|12-RIGHT|12-WORD\ BIP39\ REPORT)
+        ReportLabel="12-WORD RIGHT HALF REPORT"
+        ;;
+      12-LH|12-LEFT)
+        ReportLabel="12-WORD LEFT HALF REPORT"
+        ;;
+      24-FULL-BASE|24-WORD\ BIP39\ REPORT)
+        ReportLabel="24-WORD FULL SOURCE REPORT"
+        ;;
+    esac
 
     HD_BOTH_LABEL="$ReportLabel"
     if [ "$LineNo" -ge "$TotalLines" ]; then
@@ -2182,7 +2441,7 @@ hd_rerun_full_report_from_rolled_file() {
       HD_SOURCE_TYPE="ROLLED_256_SOURCE"
     fi
 
-    HD_SOURCE_TRANSFORM="rolled shared 256-bit source | rebuild 12 from first 128 and 24 from all 256 | fresh checksums"
+    HD_SOURCE_TRANSFORM="rolled shared 256-bit source | rebuild 12 from right 128 and 24 from all 256 | fresh checksums"
 
     hd_mnemonic_wallet "$RollMnemonic" "direct" "last" || { rm -f "$RollWorkFile"; exec {RollFd}<&-; return 1; }
   done
@@ -2324,10 +2583,12 @@ def mnemonic_from_entropy_bits(ent_bits):
     mn = " ".join(words[int(full[i:i+11], 2)] for i in range(0, len(full), 11))
     return mn, hashlib.sha256(entropy).hexdigest(), chk, entropy.hex(), full
 
-b12 = bits256[:128]
+b12left = bits256[:128]
+b12right = bits256[121:249]
 b24 = bits256
 
-mn12, sha12, chk12, hex12, full12 = mnemonic_from_entropy_bits(b12)
+mn12left, sha12left, chk12left, hex12left, full12left = mnemonic_from_entropy_bits(b12left)
+mn12right, sha12right, chk12right, hex12right, full12right = mnemonic_from_entropy_bits(b12right)
 mn24, sha24, chk24, hex24, full24 = mnemonic_from_entropy_bits(b24)
 
 lines = [
@@ -2338,20 +2599,26 @@ f"*01 (**) Roll*                            {roll}",
 "*02 (**) SHA256 (Source)*                 ",
 ]
 if len(old_bits256) == 256:
-    lines.append(f"*02 (**) Old 256 Bits*         {old_bits256}")
+    lines.append(f"*02 (**) Old 256 Bits*            {old_bits256}")
 lines += [
 f"*03 (24 full) Binary*                     {b24}",
-f"*03 (12) Binary*                          {b12}",
+f"*03 (12 left) Binary*                     {b12left}",
+f"*03 (12 right) Binary*                    {b12right}",
 f"*04 (24 full) SHA256*                     {sha24} | checksum bits used: {chk24}",
-f"*04 (12) SHA256*                          {sha12} | checksum bits used: {chk12}",
+f"*04 (12 left) SHA256*                     {sha12left} | checksum bits used: {chk12left}",
+f"*04 (12 right) SHA256*                    {sha12right} | checksum bits used: {chk12right}",
 f"*05 (24 full) Checksum Bits*              bin={chk24} hex={int(chk24,2):02x}",
-f"*05 (12) Checksum Bits*                   bin={chk12} hex={int(chk12,2):x}",
+f"*05 (12 left) Checksum Bits*              bin={chk12left} hex={int(chk12left,2):x}",
+f"*05 (12 right) Checksum Bits*             bin={chk12right} hex={int(chk12right,2):x}",
 f"*06 (24 full) Binary + Checksum*          {full24}",
-f"*06 (12) Binary + Checksum*               {full12}",
+f"*06 (12 left) Binary + Checksum*          {full12left}",
+f"*06 (12 right) Binary + Checksum*         {full12right}",
 f"*07 (24 full) Entropy Hex Used*           {hex24}",
-f"*07 (12) Entropy Hex Used*                {hex12}",
+f"*07 (12 left) Entropy Hex Used*           {hex12left}",
+f"*07 (12 right) Entropy Hex Used*          {hex12right}",
 f"*08 (24 full) Mnemonic*                   {mn24}",
-f"*08 (12) Mnemonic*                        {mn12}",
+f"*08 (12 left) Mnemonic*                   {mn12left}",
+f"*08 (12 right) Mnemonic*                  {mn12right}",
 ]
 out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 PYEOF
@@ -2366,11 +2633,19 @@ bits = "".join(ch for ch in sys.argv[1] if ch in "01")
 if len(bits) != 256:
     raise SystemExit("shared source must be exactly 256 bits")
 
-# Shared-source tail-bit roll:
-# Treat the 256-bit source as the actual source, not as BIP39 word/checksum bits.
-# Move the first 11-bit chunk to the end.
-# This preserves the 256-bit source length and keeps 12/24 as siblings.
-print(bits[11:] + bits[:11])
+# Shared-source checksum roll:
+# Build the old 24-word BIP39 bitstream as:
+#   old_full_bip39_bits = old Source256 + old 8-bit checksum
+# Then remove the leftmost 8 bits to get the next 256-bit source:
+#   new Source256 = old_full_bip39_bits[8:264]
+# Equivalent:
+#   new Source256 = old Source256[8:256] + SHA256(old Source256)[0:8]
+import hashlib
+old_bytes = int(bits, 2).to_bytes(32, "big")
+digest_bits = "".join(f"{b:08b}" for b in hashlib.sha256(old_bytes).digest())
+old_checksum_8 = digest_bits[:8]
+old_full_bip39_bits = bits + old_checksum_8
+print(old_full_bip39_bits[8:264])
 PYEOF
 }
 
@@ -2453,22 +2728,25 @@ hd_rerun_full_report_from_rolled_summary_file() {
   local RollNum="${2:-0}"
   [ ! -s "$SummaryFile" ] && return 1
 
-  local Rolled12 Rolled24Full OldBits256 OriginalSourceDisplay
-  Rolled12=$(grep -E '^\*08 \(12\) Mnemonic\*' "$SummaryFile" | sed 's/^.*Mnemonic\*[[:space:]]*//')
+  local Rolled12Left Rolled12Right Rolled24Full OldBits256 OriginalSourceDisplay
+  Rolled12Left=$(grep -E '^\*08 \(12 (left|LH)\) Mnemonic\*' "$SummaryFile" | sed 's/^.*Mnemonic\*[[:space:]]*//')
+  Rolled12Right=$(grep -E '^\*08 \(12 (right|RH)\) Mnemonic\*' "$SummaryFile" | sed 's/^.*Mnemonic\*[[:space:]]*//')
+  [ -z "$Rolled12Right" ] && Rolled12Right=$(grep -E '^\*08 \(12\) Mnemonic\*' "$SummaryFile" | sed 's/^.*Mnemonic\*[[:space:]]*//')
   Rolled24Full=$(grep -E '^\*08 \(24 full\) Mnemonic\*' "$SummaryFile" | sed 's/^.*Mnemonic\*[[:space:]]*//')
   OldBits256=$(grep -E '^\*02 \(\*\*\) Old 256 Bits\*' "$SummaryFile" | sed 's/^.*Bits\*[[:space:]]*//')
   OriginalSourceDisplay=$(hd_summary_extract_original_source_display "$SummaryFile")
 
-  if [ -z "$Rolled12" ] || [ -z "$Rolled24Full" ]; then
-    echo -e "${TBold}${TFRed}ERROR:${TOff} Rolled shared source summary missing 12 or 24 mnemonic."
+  if [ -z "$Rolled12Right" ] || [ -z "$Rolled24Full" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Rolled shared source summary missing 12-right or 24 mnemonic."
     return 1
   fi
 
   local RollWorkFile
   RollWorkFile=$(mktemp)
   {
-    printf '1\t12-WORD BIP39 REPORT\t%s\n' "$Rolled12"
-    printf '2\t24-WORD FULL SOURCE REPORT\t%s\n' "$Rolled24Full"
+    [ -n "$Rolled12Left" ] && printf '1\t12-WORD LEFT HALF REPORT\t%s\n' "$Rolled12Left"
+    printf '2\t12-WORD RIGHT HALF REPORT\t%s\n' "$Rolled12Right"
+    printf '3\t24-WORD FULL SOURCE REPORT\t%s\n' "$Rolled24Full"
   } > "$RollWorkFile"
 
   HD_ROLL_ITERATION_DISPLAY="$RollNum"
@@ -2844,18 +3122,21 @@ hd_show_existing_hd_report_with_menu() {
     echo -e " 2 ${TPipe} Delete $logF & $logF1"
     echo -e " 3 ${TPipe} Open URL(s)"
     echo -e " 4 ${TPipe} Open Interactive HTML Report"
+    echo -e " b ${TPipe} Browse BIP39 wordlist"
     if [ "${HD_PAUSE_MENU_MODE:-}" = "auto" ]; then
       echo -e " . ${TPipe} Continue auto-reroll"
+      echo -e " v ${TPipe} Toggle loop stop on volume/history  ${TDim}[now: $(hd_get_stop_on_volume)]${TOff}"
       echo -e " \\ ${TPipe} Leave auto and stay on this summary menu"
     else
       echo -e " r ${TPipe} Roll shared 256 source to chosen roll number and regenerate full report"
-      echo -e " l ${TPipe} Loop reroll until balance or volume is found  ${TDim}[ask start roll]${TOff}"
+      echo -e " l ${TPipe} Loop reroll until selected hit is found  ${TDim}[ask start roll]${TOff}"
+      echo -e " v ${TPipe} Toggle loop stop on volume/history  ${TDim}[now: $(hd_get_stop_on_volume)]${TOff}"
       local HdCurCountExisting
       HdCurCountExisting=$(hd_get_saved_address_count)
       echo -e " n ${TPipe} Set receive address count  ${TDim}[now: ${HdCurCountExisting}]${TOff}"
       echo -e " ↵ ${TPipe} Normal rerun, ask new static source"
       if hd_source_supports_auto_rerun; then
-        echo -e " . ${TPipe} Keep rerunning until balance or volume is found"
+        echo -e " . ${TPipe} Keep rerunning until selected hit is found"
       fi
       echo -e " \\ ${TPipe} Back"
     fi
@@ -2882,10 +3163,14 @@ hd_show_existing_hd_report_with_menu() {
     fi
 
     case "$HdExistingKey" in
+      'b')
+        hd_bip39_word_browser
+        ;;
+
       'r')
         echo
         echo "Roll summary mnemonics:"
-        echo "  deterministic shared 256-bit source roll"
+        echo "  deterministic shared 256-bit plus checksum roll"
         echo "  roll the source first, then rebuild 12 and 24 from it"
         echo "  checksums are recalculated fresh"
         echo
@@ -2908,12 +3193,28 @@ hd_show_existing_hd_report_with_menu() {
         return "$RollFullStatus"
         ;;
 
+      'v')
+        hd_toggle_stop_on_volume
+        echo
+        if [ "$(hd_get_stop_on_volume)" = "yes" ]; then
+          echo -e "${TFGre}${TBold}Loop stop on volume/history: ON${TOff}"
+          echo "Auto-reroll will stop on balance OR volume/history."
+        else
+          echo -e "${TFYel}${TBold}Loop stop on volume/history: OFF${TOff}"
+          echo "Auto-reroll will stop on BALANCE only."
+        fi
+        echo
+        # Stay on the same summary menu so the updated now: yes/no is visible.
+        continue
+        ;;
+
       'l')
         echo
         echo "Auto-reroll:"
+        echo "  loop stop on volume/history: $(hd_get_stop_on_volume)"
         echo "  repeatedly roll the current Summary Combined"
         echo "  regenerate the full combined report each time"
-        echo "  stop when balance or volume is found"
+        echo "  stop when balance is found, and volume/history too when v toggle is ON"
         echo
         HdRollCurrent=$(mktemp)
         printf '%s\n' "$hd_report" > "$HdRollCurrent"
@@ -3002,6 +3303,34 @@ hd_show_existing_hd_report_with_menu() {
   done
 }
 
+
+hd_get_stop_on_volume() {
+  printf '%s' "${HD_STOP_ON_VOLUME:-yes}"
+}
+
+hd_toggle_stop_on_volume() {
+  case "${HD_STOP_ON_VOLUME:-yes}" in
+    yes|YES|y|Y|1|true|TRUE)
+      HD_STOP_ON_VOLUME="no"
+      ;;
+    *)
+      HD_STOP_ON_VOLUME="yes"
+      ;;
+  esac
+  export HD_STOP_ON_VOLUME
+}
+hd_report_has_balance_hit() {
+  awk '
+    /\*Balance\*/ && $0 !~ /LOOKUP_FAILED/ {
+      val=$(NF-1) + 0
+      if (val > 0) found=1
+    }
+    /FUNDED ADDRESS FOUND/ { found=1 }
+    /BALANCE ABOVE ZERO/ { found=1 }
+    END { exit(found ? 0 : 1) }
+  '
+}
+
 hd_report_has_bal_or_vol_hit() {
   awk '
     /\*Balance\*/ && $0 !~ /LOOKUP_FAILED/ {
@@ -3013,8 +3342,281 @@ hd_report_has_bal_or_vol_hit() {
       if (val > 0) found=1
     }
     /FUNDED ADDRESS FOUND/ { found=1 }
+    /BALANCE ABOVE ZERO/ { found=1 }
+    /USED ADDRESS HISTORY/ { found=1 }
+    /ADDRESS VOLUME ABOVE ZERO/ { found=1 }
     END { exit(found ? 0 : 1) }
   '
+}
+
+hd_report_has_loop_stop_hit() {
+  if [ "$(hd_get_stop_on_volume)" = "yes" ]; then
+    hd_report_has_bal_or_vol_hit
+  else
+    hd_report_has_balance_hit
+  fi
+}
+
+
+hd_bip39_word_browser_make_cols() {
+  local Cols="${1:-6}"
+  local OutFile="$2"
+
+  Cols=$(printf '%s' "$Cols" | sed 's/[^0-9]//g')
+  [ -z "$Cols" ] && Cols=6
+  [ "$Cols" -lt 1 ] 2>/dev/null && Cols=6
+  [ "$Cols" -gt 12 ] 2>/dev/null && Cols=12
+
+  python3 - "$bitwords" "$Cols" "$OutFile" <<'PYEOF'
+import sys
+import math
+from pathlib import Path
+
+wordfile = Path(sys.argv[1])
+cols = int(sys.argv[2])
+outfile = Path(sys.argv[3])
+
+words = [w.strip() for w in wordfile.read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+total = len(words)
+rows = math.ceil(total / cols)
+
+lines = []
+for r in range(rows):
+    parts = []
+    for c in range(cols):
+        idx = r + (rows * c)
+        if idx < total:
+            # Display the actual BIP39 zero-based 11-bit value.
+            parts.append(f"{idx:04d}  {words[idx]:<14}")
+    lines.append("   ".join(parts).rstrip())
+
+outfile.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PYEOF
+}
+
+hd_bip39_word_browser_ask_cols() {
+  local Cols
+
+  if command -v dialog >/dev/null 2>&1; then
+    Cols=$(dialog \
+      --clear \
+      --title "BIP39 Column Count" \
+      --inputbox "How many columns? Press Enter for 6." \
+      10 60 \
+      "6" \
+      3>&1 1>&2 2>&3)
+    [ $? -ne 0 ] && return 1
+  else
+    echo
+    read -r -p "How many columns? [6]: " Cols
+  fi
+
+  Cols=$(printf '%s' "$Cols" | sed 's/[^0-9]//g')
+  [ -z "$Cols" ] && Cols=6
+  [ "$Cols" -lt 1 ] 2>/dev/null && Cols=6
+  [ "$Cols" -gt 12 ] 2>/dev/null && Cols=12
+  printf '%s' "$Cols"
+}
+
+hd_bip39_word_browser_bits11() {
+  local Val="$1"
+  python3 - "$Val" <<'PYEOF'
+import sys
+v = int(sys.argv[1])
+print(format(v, "011b"))
+PYEOF
+}
+
+hd_bip39_word_browser() {
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find BIP39 wordlist."
+    crap
+    return 1
+  fi
+
+  local TmpWords TmpCols
+  TmpWords=$(mktemp)
+  TmpCols=$(mktemp)
+
+  # Display the actual BIP39 zero-based value, 0000 through 2047.
+  awk '{ printf "%04d  %s\n", NR-1, $0 }' "$bitwords" > "$TmpWords"
+
+  # Default column view starts at 6 columns, but option 1 asks each time.
+  hd_bip39_word_browser_make_cols 6 "$TmpCols"
+
+  if command -v dialog >/dev/null 2>&1; then
+    while true; do
+      local Choice SearchTerm Val Word Results Cols Bits11
+      Choice=$(dialog \
+        --clear \
+        --title "BIP39 Wordlist Browser" \
+        --menu "Reference the 2048 BIP39 English words by actual BIP39 value." \
+        18 82 8 \
+        "1" "Show all words in columns, asks column count" \
+        "2" "Search word or 0-2047 value" \
+        "3" "Show word count / range" \
+        "\\" "Back" \
+        3>&1 1>&2 2>&3)
+      [ $? -ne 0 ] && break
+
+      case "$Choice" in
+        1)
+          Cols=$(hd_bip39_word_browser_ask_cols) || continue
+          hd_bip39_word_browser_make_cols "$Cols" "$TmpCols"
+          dialog \
+            --clear \
+            --title "BIP39 Wordlist, ${Cols} columns, zero-based values" \
+            --textbox "$TmpCols" \
+            40 160
+          ;;
+        2)
+          SearchTerm=$(dialog \
+            --clear \
+            --title "BIP39 Search" \
+            --inputbox "Enter word text or 0-2047 value:" \
+            10 70 \
+            3>&1 1>&2 2>&3)
+          [ $? -ne 0 ] && continue
+          SearchTerm=$(printf '%s' "$SearchTerm" | tr -d '\r')
+
+          if [[ "$SearchTerm" =~ ^[0-9]+$ ]]; then
+            Val="$SearchTerm"
+            if [ "$Val" -ge 0 ] 2>/dev/null && [ "$Val" -le 2047 ] 2>/dev/null; then
+              Word=$(sed -n "$((Val + 1))p" "$bitwords")
+              Bits11=$(hd_bip39_word_browser_bits11 "$Val")
+              dialog \
+                --clear \
+                --title "BIP39 Value ${Val}" \
+                --msgbox "$(printf 'value/index: %04d\nword:        %s\n11-bit bits: %s\nhuman count: %d' "$Val" "$Word" "$Bits11" "$((Val + 1))")" \
+                12 72
+            else
+              dialog --clear --title "BIP39 Search" --msgbox "Value must be 0 through 2047." 10 60
+            fi
+          else
+            Results=$(awk -v q="$(printf '%s' "$SearchTerm" | tr '[:upper:]' '[:lower:]')" '
+              function bits11(v,    i,bits,pow) {
+                bits=""
+                for (i=10; i>=0; i--) {
+                  pow=2^i
+                  bits = bits sprintf("%d", int(v / pow) % 2)
+                }
+                return bits
+              }
+              BEGIN { found=0 }
+              {
+                w=tolower($0)
+                if (index(w, q) > 0) {
+                  v=NR-1
+                  printf "%04d  %-14s   bits=%s   human=%04d\n", v, $0, bits11(v), NR
+                  found++
+                }
+              }
+              END {
+                if (found == 0) print "No matches."
+              }
+            ' "$bitwords" | head -n 200)
+            local TmpResults
+            TmpResults=$(mktemp)
+            printf '%s\n' "$Results" > "$TmpResults"
+            dialog \
+              --clear \
+              --title "BIP39 Search Results, zero-based values" \
+              --textbox "$TmpResults" \
+              30 120
+            rm -f "$TmpResults"
+          fi
+          ;;
+        3)
+          dialog \
+            --clear \
+            --title "BIP39 Wordlist Info" \
+            --msgbox "BIP39 English wordlist\n\nWords: 2048\nDisplayed values: 0000 through 2047\nHuman count: 1 through 2048\nEach displayed number is the actual zero-based 11-bit BIP39 value.\n\nExample:\n0000 abandon = bits 00000000000\n2047 zoo = bits 11111111111\n\nColumn view asks how many columns to use. Press Enter for 6. Allowed range: 1 through 12." \
+            19 78
+          ;;
+        \\)
+          break
+          ;;
+      esac
+    done
+    clear
+  else
+    while true; do
+      echo
+      echo "======= BIP39 Wordlist Browser ================================================================"
+      echo " 1 | Show all words in columns, asks column count [default 6]"
+      echo " 2 | Search word or 0-2047 value"
+      echo " 3 | Show word count / range"
+      echo " \\ | Back"
+      read -rsn1 BIP39BrowseKey
+      echo
+      BIP39BrowseKey=${BIP39BrowseKey,,}
+
+      case "$BIP39BrowseKey" in
+        1)
+          Cols=$(hd_bip39_word_browser_ask_cols) || continue
+          hd_bip39_word_browser_make_cols "$Cols" "$TmpCols"
+          if command -v less >/dev/null 2>&1; then
+            less -S "$TmpCols"
+          else
+            cat "$TmpCols"
+            crap
+          fi
+          ;;
+        2)
+          echo
+          read -r -p "Enter word text or 0-2047 value: " SearchTerm
+          if [[ "$SearchTerm" =~ ^[0-9]+$ ]]; then
+            Val="$SearchTerm"
+            if [ "$Val" -ge 0 ] 2>/dev/null && [ "$Val" -le 2047 ] 2>/dev/null; then
+              Word=$(sed -n "$((Val + 1))p" "$bitwords")
+              Bits11=$(hd_bip39_word_browser_bits11 "$Val")
+              printf "value/index: %04d\nword:        %s\n11-bit bits: %s\nhuman count: %d\n" "$Val" "$Word" "$Bits11" "$((Val + 1))"
+            else
+              echo "Value must be 0 through 2047."
+            fi
+          else
+            awk -v q="$(printf '%s' "$SearchTerm" | tr '[:upper:]' '[:lower:]')" '
+              function bits11(v,    i,bits,pow) {
+                bits=""
+                for (i=10; i>=0; i--) {
+                  pow=2^i
+                  bits = bits sprintf("%d", int(v / pow) % 2)
+                }
+                return bits
+              }
+              {
+                w=tolower($0)
+                if (index(w, q) > 0) {
+                  v=NR-1
+                  printf "%04d  %-14s   bits=%s   human=%04d\n", v, $0, bits11(v), NR
+                  found=1
+                }
+              }
+              END { if (!found) print "No matches." }
+            ' "$bitwords" | head -n 200
+          fi
+          crap
+          ;;
+        3)
+          echo
+          echo "BIP39 English wordlist"
+          echo "Words: 2048"
+          echo "Displayed values: 0000 through 2047"
+          echo "Human count: 1 through 2048"
+          echo "Each displayed number is the actual zero-based 11-bit BIP39 value."
+          echo "Example: 0000 abandon = bits 00000000000"
+          echo "Example: 2047 zoo = bits 11111111111"
+          echo "Column view asks how many columns to use. Press Enter for 6. Allowed range: 1 through 12."
+          crap
+          ;;
+        \\)
+          break
+          ;;
+      esac
+    done
+  fi
+
+  rm -f "$TmpWords" "$TmpCols"
 }
 
 hd_mnemonic_wallet() {
@@ -3152,6 +3754,12 @@ SKIP_DIRECT_SINGLEKEY = (sys.argv[23].strip().lower() == "yes") if len(sys.argv)
 RABBIT_ORIGINAL = sys.argv[24] if len(sys.argv) > 24 else ""
 RABBIT_ITERATION = sys.argv[25] if len(sys.argv) > 25 else ""
 OLD_256_BITS = sys.argv[26] if len(sys.argv) > 26 else ""
+HASHCHAIN_SEED = sys.argv[27] if len(sys.argv) > 27 else ""
+HASHCHAIN_RAW_WORDS = sys.argv[28] if len(sys.argv) > 28 else ""
+HASHCHAIN_RAW264 = sys.argv[29] if len(sys.argv) > 29 else ""
+HASHCHAIN_CHECKSUM8 = sys.argv[30] if len(sys.argv) > 30 else ""
+HASHCHAIN_VALID_WORDS = sys.argv[31] if len(sys.argv) > 31 else ""
+HASHCHAIN_TRACE = sys.argv[32] if len(sys.argv) > 32 else ""
 
 CURVE_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 P = 2**256 - 2**32 - 977
@@ -3493,6 +4101,24 @@ else:
         add_summary_field(1, "Source Type", SOURCE_TYPE)
     if SOURCE_TRANSFORM:
         add_summary_field(2, "Source Transform", SOURCE_TRANSFORM)
+    if SOURCE_TYPE == "HASHCHAIN_BIP39_WORDS":
+        if HASHCHAIN_SEED:
+            add_summary_field(2, "HashChain Seed", HASHCHAIN_SEED)
+        if HASHCHAIN_RAW_WORDS:
+            add_summary_field(2, "HashChain Raw 24 Words", HASHCHAIN_RAW_WORDS)
+        if HASHCHAIN_RAW264:
+            add_summary_field(2, "HashChain Raw 264 Bits", HASHCHAIN_RAW264)
+        if HASHCHAIN_CHECKSUM8:
+            add_summary_field(2, "HashChain Final Checksum 8 Bits", HASHCHAIN_CHECKSUM8)
+        if HASHCHAIN_VALID_WORDS:
+            add_summary_field(2, "HashChain Valid 24 Words", HASHCHAIN_VALID_WORDS)
+        if HASHCHAIN_TRACE:
+            for step_line in HASHCHAIN_TRACE.split(" || "):
+                step_line = step_line.strip()
+                if not step_line:
+                    continue
+                step_id = step_line.split(" | ", 1)[0].strip()
+                add_summary_field(2, f"HashChain Step {step_id}", step_line)
     if OLD_256_BITS:
         add_summary_field(2, "Old 256 Bits", OLD_256_BITS)
     if MASK_A and SOURCE_TYPE.startswith("URANDOM_11BIT_PATTERN"):
@@ -3584,7 +4210,7 @@ for purp in selected:
 
 # Direct single-key output from the same entropy.
 # This replaces the old separate Non-HD workflow inside the universal HD report.
-# In combined 12/24 mode, this is printed only once because the direct key is the same.
+# In combined shared-source mode, Direct is printed per source variant so hits can be traced to 12 LH, 12 RH, 24/full, or Direct.
 direct_priv_source_hex = DIRECT_PRIV_HEX_SOURCE or ENTROPY_HEX_USED
 if (not SKIP_DIRECT_SINGLEKEY) and direct_priv_source_hex:
     try:
@@ -3595,7 +4221,36 @@ if (not SKIP_DIRECT_SINGLEKEY) and direct_priv_source_hex:
             direct_priv_source_hex = direct_priv_source_hex[:64]
 
         direct_priv = int(direct_priv_source_hex, 16)
-        if 1 <= direct_priv < CURVE_N:
+
+        if SOURCE_TYPE == "ANCHOR12_FULLBITS":
+            direct_label = "Direct P2PKH From 12-extended source"
+        elif SOURCE_TYPE == "ANCHOR12_PATCHED_FULLBITS":
+            direct_label = "Direct P2PKH From 24-patched source"
+        elif SOURCE_BIT_MODE == "shared-256-source-left-128":
+            direct_label = "Direct P2PKH From 12 LH source"
+        elif SOURCE_BIT_MODE == "shared-256-source-right-128":
+            direct_label = "Direct P2PKH From 12 RH source"
+        elif SOURCE_BIT_MODE == "shared-256-source-all-256":
+            direct_label = "Direct P2PKH From full source"
+        elif len(ENTROPY_HEX_USED) == 32:
+            direct_label = "Direct P2PKH From 12-word source"
+        else:
+            direct_label = "Direct P2PKH From full source"
+
+        add("=" * 96)
+        add(f"*Account Type*             {direct_label}")
+        add("*Account Path*             source material -> 256-bit direct private key -> P2PKH address")
+
+        if not (1 <= direct_priv < CURVE_N):
+            add("*Direct Status*           SKIPPED")
+            if direct_priv == 0:
+                add("*Direct Skip Reason*      source-derived private key is zero")
+            else:
+                add("*Direct Skip Reason*      source-derived private key is outside secp256k1 valid range")
+            add("*Direct Valid Range*      1 <= private key < secp256k1 curve order")
+            add(f"*Direct Source Hex*       {direct_priv_source_hex}")
+            add("")
+        else:
             direct_prv_hex = hex(direct_priv)[2:].zfill(64)
             direct_wif = wif(direct_priv)
             direct_address = p2pkh_addr(direct_priv)
@@ -3613,20 +4268,14 @@ if (not SKIP_DIRECT_SINGLEKEY) and direct_priv_source_hex:
                     FOUND_VOLUME = True
             except Exception:
                 pass
-
-            add("=" * 96)
-            if SOURCE_TYPE == "ANCHOR12_FULLBITS":
-                direct_label = "Direct P2PKH From 12-extended source"
-            elif SOURCE_TYPE == "ANCHOR12_PATCHED_FULLBITS":
-                direct_label = "Direct P2PKH From 24-patched source"
-            elif len(ENTROPY_HEX_USED) == 32:
-                direct_label = "Direct P2PKH From 12-word source"
-            else:
-                direct_label = "Direct P2PKH From full source"
-            add(f"*Account Type*             {direct_label}")
-            add("*Account Path*             source material -> 256-bit direct private key -> P2PKH address")
             if direct_label == "Direct P2PKH From 12-word source":
                 add("*Direct PrvHex Source*     12-word entropy hex used, padded to 256-bit private key")
+            elif direct_label == "Direct P2PKH From 12 LH source":
+                add("*Direct PrvHex Source*     12-left entropy hex used, padded to 256-bit private key")
+            elif direct_label == "Direct P2PKH From 12 RH source":
+                add("*Direct PrvHex Source*     12 RH word-grid aligned entropy hex used, padded to 256-bit private key")
+            elif direct_label == "Direct P2PKH From full source":
+                add("*Direct PrvHex Source*     full 256-bit source entropy")
             elif direct_label == "Direct P2PKH From 12-extended source":
                 add("*Direct PrvHex Source*     12-extended 256-bit entropy")
             elif direct_label == "Direct P2PKH From 24-patched source":
@@ -3689,7 +4338,7 @@ PYEOF
 
   local hd_tmp hd_report hd_qr_lines
   hd_tmp=$(mktemp)
-  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" "${HD_SKIP_DIRECT_SINGLEKEY:-}" "${HD_RABBIT_ORIGINAL:-}" "${HD_RABBIT_ITERATION:-}" "${HD_OLD_256_BITS:-}" > "$hd_tmp"
+  python3 -c "$Pycode_SRC" "$bitwords" "$hd_mnemonic" "$hd_passphrase" "$hd_choice" "$hd_count" "${HD_ORIGIN_DATA:-}" "${HD_BINARY_USED:-}" "${HD_HASH_FOR_LAST_WORD:-}" "${HD_ENTROPY_HEX_USED:-}" "${HD_SOURCE_TYPE:-}" "${HD_SOURCE_BIT_MODE:-}" "${HD_SOURCE_BITS_AVAILABLE:-}" "${HD_ENTROPY_FIT:-}" "${HD_MASK_WEIGHT_1:-}" "${HD_MASK_WEIGHT_2:-}" "${HD_MASK_A:-}" "${HD_MASK_B:-}" "${HD_MASK_MODE:-}" "${HD_SOURCE_TRANSFORM:-}" "${HD_SOURCE_STRING:-}" "${HD_SOURCE_SHA256_HEX:-}" "${HD_DIRECT_PRIV_HEX_SOURCE:-}" "${HD_SKIP_DIRECT_SINGLEKEY:-}" "${HD_RABBIT_ORIGINAL:-}" "${HD_RABBIT_ITERATION:-}" "${HD_OLD_256_BITS:-}" "${HD_HASHCHAIN_SEED:-}" "${HD_HASHCHAIN_RAW_WORDS:-}" "${HD_HASHCHAIN_RAW264:-}" "${HD_HASHCHAIN_CHECKSUM8:-}" "${HD_HASHCHAIN_VALID_WORDS:-}" "${HD_HASHCHAIN_TRACE:-}" > "$hd_tmp"
   if [ $? -ne 0 ]; then
     cat "$hd_tmp"
     rm -f "$hd_tmp"
@@ -3748,7 +4397,7 @@ ${HD_BOTH_PREFIXED_QR}"
 ${HD_REPORT_TIME_LINE}"
       hd_qr_lines=$(printf '%s\n' "$HD_BOTH_QR_LINES" | grep '^__EJR_QR__|')
       HD_LAST_REPORT_HAS_HIT="no"
-      if printf '%s\n' "$hd_report" | hd_report_has_bal_or_vol_hit; then
+      if printf '%s\n' "$hd_report" | hd_report_has_loop_stop_hit; then
         HD_LAST_REPORT_HAS_HIT="yes"
       fi
 
@@ -3840,19 +4489,24 @@ ${HD_REPORT_TIME_LINE}"
     esac
   done
 
-  # End-of-report hit reminder so hits in either 12-word, 24-word, or Direct sections are not missed.
+  # End-of-report hit reminder so hits in 12 LH, 12 RH, 24, and Direct sections are not missed.
   # Fields are tab-separated:
-  # TYPE<TAB>REPORT<TAB>ACCOUNT<TAB>AMOUNT<TAB>ADDRESS
+  # TYPE<TAB>SOURCE<TAB>ACCOUNT<TAB>AMOUNT<TAB>ADDRESS
   HD_HIT_REMINDER_LINES=$(printf '%s\n' "$hd_report" | awk '
-    BEGIN { section="HD REPORT" }
-    /^12-WORD BIP39 REPORT$/ { section="12-WORD"; next }
-    /^24-WORD BIP39 REPORT$/ { section="24-WORD"; next }
-    /^24-WORD FULL SOURCE REPORT$/ { section="24-FULL"; next }
+    BEGIN { section="HD"; hit_source="HD"; acct="" }
+    /^12-WORD LEFT HALF REPORT$/ { section="12 LH"; hit_source=section; next }
+    /^12-WORD RIGHT HALF REPORT$/ { section="12 RH"; hit_source=section; next }
+    /^12-WORD BIP39 REPORT$/ { section="12 RH"; hit_source=section; next }
+    /^24-WORD BIP39 REPORT$/ { section="24"; hit_source=section; next }
+    /^24-WORD FULL SOURCE REPORT$/ { section="24"; hit_source=section; next }
     /\*Account Type\*/ {
       acct=$0
       sub(/^[[:space:]]*\*Account Type\*[[:space:]]*/, "", acct)
+      if (acct ~ /Direct/) hit_source=section " D"
+      else hit_source=section
       next
     }
+    /^\[direct\]/ { hit_source=section " D"; next }
     /\*Address\*/ {
       addr=$0
       sub(/^[[:space:]]*\*Address\*[[:space:]]*/, "", addr)
@@ -3863,8 +4517,8 @@ ${HD_REPORT_TIME_LINE}"
       if (val > 0) {
         amount=$0
         sub(/^[[:space:]]*\*Balance\*[[:space:]]*/, "", amount)
-        key=acct "|BALANCE|" addr "|" amount
-        if (!seen[key]++) printf "BALANCE\t%s\t%s\t%s\t%s\n", section, acct, amount, addr
+        key=hit_source "|BALANCE|" addr "|" amount
+        if (!seen[key]++) printf "BALANCE\t%s\t%s\t%s\t%s\n", hit_source, acct, amount, addr
       }
       next
     }
@@ -3873,8 +4527,8 @@ ${HD_REPORT_TIME_LINE}"
       if (val > 0) {
         amount=$0
         sub(/^[[:space:]]*\*Volume\*[[:space:]]*/, "", amount)
-        key=acct "|VOLUME|" addr "|" amount
-        if (!seen[key]++) printf "VOLUME\t%s\t%s\t%s\t%s\n", section, acct, amount, addr
+        key=hit_source "|VOLUME|" addr "|" amount
+        if (!seen[key]++) printf "VOLUME\t%s\t%s\t%s\t%s\n", hit_source, acct, amount, addr
       }
       next
     }
@@ -3892,20 +4546,20 @@ ${HD_REPORT_TIME_LINE}"
     fi
 
     echo
-    printf "%-9s %-8s %-30s %-16s %s\n" "TYPE" "REPORT" "ACCOUNT" "AMOUNT" "ADDRESS"
-    printf "%-9s %-8s %-30s %-16s %s\n" "--------" "------" "------------------------------" "---------------" "-------"
+    printf "%-9s %-9s %-30s %-16s %s\n" "TYPE" "SOURCE" "ACCOUNT" "AMOUNT" "ADDRESS"
+    printf "%-9s %-9s %-30s %-16s %s\n" "--------" "--------" "------------------------------" "---------------" "-------"
 
     while IFS=$'\t' read -r HitType HitReport HitAccount HitAmount HitAddress; do
       [ -z "$HitType" ] && continue
       case "$HitType" in
         BALANCE)
-          printf "%b%-9s %-8s %-30.30s %-16s %s%b\n" "${TInvert}${TBold}${TFYel}" "$HitType" "$HitReport" "$HitAccount" "$HitAmount" "$HitAddress" "${TOff}"
+          printf "%b%-9s %-9s %-30.30s %-16s %s%b\n" "${TInvert}${TBold}${TFYel}" "$HitType" "$HitReport" "$HitAccount" "$HitAmount" "$HitAddress" "${TOff}"
           ;;
         VOLUME)
-          printf "%b%-9s %-8s %-30.30s %-16s %s%b\n" "${TInvert}${TBold}${TFYel}" "$HitType" "$HitReport" "$HitAccount" "$HitAmount" "$HitAddress" "${TOff}"
+          printf "%b%-9s %-9s %-30.30s %-16s %s%b\n" "${TInvert}${TBold}${TFYel}" "$HitType" "$HitReport" "$HitAccount" "$HitAmount" "$HitAddress" "${TOff}"
           ;;
         *)
-          printf "%-9s %-8s %-30.30s %-16s %s\n" "$HitType" "$HitReport" "$HitAccount" "$HitAmount" "$HitAddress"
+          printf "%-9s %-9s %-30.30s %-16s %s\n" "$HitType" "$HitReport" "$HitAccount" "$HitAmount" "$HitAddress"
           ;;
       esac
     done <<< "$HD_HIT_REMINDER_LINES"
@@ -3925,12 +4579,12 @@ ${HD_REPORT_TIME_LINE}"
     #   - user presses \, then go back to the HD source menu
     if [ "${HD_LAST_REPORT_HAS_HIT:-no}" = "yes" ]; then
       echo
-      echo -e "${TInvert}${TBold}${TFGre}FOUND BALANCE OR VOLUME. AUTO-RERUN STOPPED.${TOff}"
+      echo -e "${TInvert}${TBold}${TFGre}FOUND SELECTED HIT. AUTO-RERUN STOPPED.${TOff}"
       echo
       HD_AFTER_ACTION=""
     else
       echo
-      echo -e "${TDim}No balance or volume found this run.${TOff}"
+      echo -e "${TDim}No selected hit found this run.${TOff}"
       printf '%s\n' 'Press \ to stop, . to pause/show menu, or wait to continue...'
       read -rsn1 -t 2 StopKey
       echo
@@ -3959,11 +4613,13 @@ ${HD_REPORT_TIME_LINE}"
     echo -e " 2 ${TPipe} Delete $logF & $logF1"
     echo -e " 3 ${TPipe} Open URL(s)"
     echo -e " 4 ${TPipe} Open Interactive HTML Report"
+    echo -e " b ${TPipe} Browse BIP39 wordlist"
     if [ -n "${HD_LAST_WORD_PARTIAL:-}" ]; then
       echo -e " w ${TPipe} Try a different valid final BIP39 word"
     fi
     echo -e " r ${TPipe} Roll shared 256 source to chosen roll number and regenerate full report"
-    echo -e " l ${TPipe} Loop reroll until balance or volume is found  ${TDim}[ask start roll]${TOff}"
+    echo -e " l ${TPipe} Loop reroll until selected hit is found  ${TDim}[ask start roll]${TOff}"
+      echo -e " v ${TPipe} Toggle loop stop on volume/history  ${TDim}[now: $(hd_get_stop_on_volume)]${TOff}"
     if hd_source_supports_rerun; then
       local HdCurCount
       HdCurCount=$(hd_get_saved_address_count)
@@ -3986,6 +4642,10 @@ ${HD_REPORT_TIME_LINE}"
     fi
 
     case "$HdAfterKey" in
+      'b')
+        hd_bip39_word_browser
+        ;;
+
       '1')
         touch "$logF" "$logF1"
         {
@@ -4104,7 +4764,7 @@ def split_reports(text):
 
     Return [(label, body), ...]. If not combined, return one full report.
     """
-    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD 12-EXTENDED REPORT|24-WORD 24-PATCHED REPORT|24-WORD BIP39 REPORT)\n={20,}\n', text))
+    labels = list(re.finditer(r'(?m)^={20,}\n(12-WORD LEFT HALF REPORT|12-WORD RIGHT HALF REPORT|12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD BIP39 REPORT)\n={20,}\n', text))
     if not labels:
         return [("HD REPORT", text.strip())]
 
@@ -4211,7 +4871,7 @@ def render_report_body(body):
 
 def clean_combined_qr_label(label):
     # Strip combined report prefixes from QR labels shown in report/direct sections.
-    cleaned = re.sub(r'^(12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD 12-EXTENDED REPORT|24-WORD 24-PATCHED REPORT|24-WORD BIP39 REPORT)\s+', '', label, flags=re.I).strip()
+    cleaned = re.sub(r'^(12-WORD LEFT HALF REPORT|12-WORD RIGHT HALF REPORT|12-WORD BIP39 REPORT|24-WORD FULL SOURCE REPORT|24-WORD BIP39 REPORT|DIRECT REPORT [0-9]+ - [^\s]+\s*)\s+', '', label, flags=re.I).strip()
     cleaned = re.sub(r'^Direct Single-Key\s+', 'Direct ', cleaned, flags=re.I).strip()
     return cleaned
 
@@ -4240,10 +4900,10 @@ def qrs_for_section(report_label, title, body):
         else:
             lab_l = raw_lab_l
 
-        if "direct single-key" in title_l or "direct single-key" in body_l or "direct p2pkh" in title_l or "direct p2pkh" in body_l:
-            # Direct sections are now per-column. Only attach Direct QR items
+        if "direct single-key" in title_l or "direct single-key" in body_l or "direct p2pkh" in title_l or "direct p2pkh" in body_l or "direct report" in title_l:
+            # Direct sections are their own cards. Attach Direct QR items
             # whose value appears in this specific Direct section body.
-            if "direct" in lab_l and value and value.lower() in body_l:
+            if value and value.lower() in body_l:
                 out_items.append((clean_combined_qr_label(label), value))
             continue
 
@@ -4295,30 +4955,56 @@ def render_section(report_label, idx, title, body):
 
 reports = split_reports(report_text)
 
-columns = []
+def column_key(label, body=""):
+    # Trust the report label first. Body text can include Direct/full-source
+    # wording or Summary Combined text, which can confuse grouping.
+    label_l = label.lower()
+    body_l = body.lower()
+
+    if "12-word left half report" in label_l:
+        return ("12 LH", 1)
+    if "12-word right half report" in label_l or "12-word bip39 report" in label_l:
+        return ("12 RH", 2)
+    if "24-word full source report" in label_l or "24-word bip39 report" in label_l:
+        return ("24", 3)
+
+    # Fallbacks for older reports or direct/card titles.
+    l = label_l + "\n" + body_l
+    if "12 lh" in l or "12-word left" in l:
+        return ("12 LH", 1)
+    if "12 rh" in l or "12-word right" in l:
+        return ("12 RH", 2)
+    if "24" in label_l or "full source" in l:
+        return ("24", 3)
+    return (label, 9)
+
+columns_by_key = {}
 wide_sections = []
 for report_label, report_body in reports:
     sections = parse_sections(report_body)
-    normal_sections = []
+    col_title, col_order = column_key(report_label, report_body)
 
     for title, body in sections:
         title_l = title.lower()
         body_l = body.lower()
-        # Direct output now belongs in its matching report column:
-        # 12-word direct in 12-word column,
-        # full-source direct in 24 full-source column,
-        # same-first-12 direct in 24 same-first-12 column.
-        # Summary Combined stays full width below all columns.
-        if title_l == "summary" or "summary combined" in title_l or "summary combined" in body_l:
+        if title_l == "summary combined" or "== summary combined" in body_l:
             wide_sections.append((report_label, "Summary Combined", body))
-        else:
-            normal_sections.append((title, body))
+            continue
+        if title_l == "summary":
+            # Normal per-report SUMMARY stays inside its own column.
+            columns_by_key.setdefault((col_order, col_title), []).append((report_label, title, body))
+            continue
 
+        # Direct P2PKH is a normal card inside its parent report column.
+        columns_by_key.setdefault((col_order, col_title), []).append((report_label, title, body))
+
+columns = []
+for (col_order, col_title), cards in sorted(columns_by_key.items()):
     section_html = []
-    for idx, (title, body) in enumerate(normal_sections, start=1):
+    for idx, (report_label, title, body) in enumerate(cards, start=1):
         section_html.append(render_section(report_label, idx, title, body))
     columns.append('<section class="report-column">\n  <h2>{}</h2>\n  {}\n</section>'.format(
-        html.escape(report_label),
+        html.escape(col_title),
         "\n".join(section_html),
     ))
 
@@ -4523,7 +5209,7 @@ PYEOF
       'r')
         echo
         echo "Roll summary mnemonics:"
-        echo "  deterministic shared 256-bit source roll"
+        echo "  deterministic shared 256-bit plus checksum roll"
         echo "  roll the source first, then rebuild 12 and 24 from it"
         echo "  checksums are recalculated fresh"
         echo
@@ -4549,6 +5235,21 @@ PYEOF
         fi
         return 0
         ;;
+
+      'v')
+        hd_toggle_stop_on_volume
+        echo
+        if [ "$(hd_get_stop_on_volume)" = "yes" ]; then
+          echo -e "${TFGre}${TBold}Loop stop on volume/history: ON${TOff}"
+          echo "Auto-reroll will stop on balance OR volume/history."
+        else
+          echo -e "${TFYel}${TBold}Loop stop on volume/history: OFF${TOff}"
+          echo "Auto-reroll will stop on BALANCE only."
+        fi
+        echo
+        continue
+        ;;
+
 
       'l')
         echo
@@ -5617,7 +6318,7 @@ about_html_page() {
       <div class="step"><div class="num">1</div><b>Choose source</b><span>Random bits, text, hex, binary, WIF, date experiment, Bible verse, or weighted mask.</span></div>
       <div class="step"><div class="num">2</div><b>Make entropy</b><span>The source is converted into 128 or 256 entropy bits.</span></div>
       <div class="step"><div class="num">3</div><b>Add checksum</b><span>BIP39 hashes entropy and adds checksum bits.</span></div>
-      <div class="step"><div class="num">4</div><b>Make words</b><span>The full bitstream is split into 11-bit chunks that map to BIP39 words.</span></div>
+      <div class="step"><div class="num">4</div><b>Make words</b><span>The full bitstream is split into left-11 checksum rolls that map to BIP39 words.</span></div>
       <div class="step"><div class="num">5</div><b>Make wallet</b><span>The mnemonic becomes a BIP39 seed, then BIP32 keys, accounts, addresses, and WIFs.</span></div>
       <div class="step"><div class="num">6</div><b>Check activity</b><span>The script asks mempool.space for balance and total received volume.</span></div>
     </div>
@@ -5693,7 +6394,7 @@ Direct P2PKH From 24-patched source</code> is based on the 256-bit entropy used 
     <p>The auto-reroll loop shows the roll number it is currently checking. It can also start checking at a selected roll number. Earlier rolls are fast-forwarded deterministically so a long reroll search can be resumed from a known roll count.</p>
 
     <h3>Rolling summary mnemonics</h3>
-    <p>The after-generation menu includes <code>r</code>, which rolls every mnemonic found in Summary Combined. It moves word 1's full 11-bit chunk to the end, keeps the tail bits from old word 1 as the final entropy material, discards the checksum-length head bits, recalculates a fresh BIP39 checksum, then regenerates the full combined report from all rolled phrases so the new Summary Combined is based on the rolled bits.</p>
+    <p>The after-generation menu includes <code>r</code>, which rolls every mnemonic found in Summary Combined. It moves word 1's full left-11 checksum roll to the end, keeps the tail bits from old word 1 as the final entropy material, discards the checksum-length head bits, recalculates a fresh BIP39 checksum, then regenerates the full combined report from all rolled phrases so the new Summary Combined is based on the rolled bits.</p>
     <pre><code>w1 w2 w3 ... w12
 becomes:
 w2 w3 w4 ... w12 new12</code></pre>
@@ -5786,10 +6487,11 @@ Direct P2PKH From 24-patched source</code></pre>
 
     <section class="card" id="current-shared-256-flow">
       <h2>Current HD shared 256-bit flow</h2>
-      <p>The normal HD source-input flow now starts from one shared 256-bit source. The 24-word report uses all 256 bits. The 12-word report uses the first 128 bits of that same source. Each report recalculates its own proper BIP39 checksum.</p>
+      <p>The normal HD source-input flow now starts from one shared 256-bit source. The 24-word report uses all 256 bits. The 12-left uses the first/left 128 bits and 12-right uses the word-grid aligned bits 121-248 of that same source. Each report recalculates its own proper BIP39 checksum.</p>
       <pre><code>shared Source256
 ├── 24 full = Source256[0:256] + fresh 8-bit checksum
-└── 12      = Source256[0:128] + fresh 4-bit checksum</code></pre>
+└── 12 left  = Source256[0:128] + fresh 4-bit checksum
+└── 12 right = Source256[121:249] + fresh 4-bit checksum</code></pre>
       <p>The old experimental 12-extend and 24-patch comparison reports are no longer part of normal output. The normal combined report is intentionally cleaner: 24 full first, then 12.</p>
 
       <h3>Summary order</h3>
@@ -5800,15 +6502,19 @@ Direct P2PKH From 24-patched source</code></pre>
 *08 (12) Mnemonic*</code></pre>
 
       <h3>Shared-source reroll</h3>
-      <p>Reroll no longer rolls the 12-word and 24-word mnemonics separately. Reroll rotates the shared 256-bit source by one 11-bit chunk, then rebuilds both reports from the rolled source.</p>
-      <pre><code>old Source256 = [first 11 bits][remaining 245 bits]
-new Source256 = [remaining 245 bits][first 11 bits]</code></pre>
+      <p>Reroll no longer rolls the 12-word and 24-word mnemonics separately. Reroll removes the first 11 source bits, appends the first 11 bits of SHA256(old Source256), then rebuilds both reports from the new source.</p>
+      <pre><code>old_full_bip39_bits = old Source256 + SHA256(old Source256)[0:8]
+new Source256 = old_full_bip39_bits[8:264]</code></pre>
       <p>After a reroll, Summary Combined shows the original user source, the roll number, and an aligned old-versus-current bit comparison.</p>
       <pre><code>*01 (**) Source*      bitcoin | ROLLED_256_SOURCE | roll 1
 *01 (**) Roll*        1
-*02 (**) Old 256 Bits* old source bits, shifted visually 11 columns left
+*02 (**) Old 256 Bits* old source bits, shifted visually 8 columns left
 *03 (24 full) Binary* current rolled Source256</code></pre>
-      <p>The <code>Old 256 Bits</code> row is intentionally offset so the current row lines up under <code>old[11:]</code>. This makes the moved 11-bit chunk easier to see.</p>
+      <p>The <code>Old 256 Bits</code> row is intentionally offset so the current row lines up under <code>old[11:]</code>. This makes the moved left-11 checksum roll easier to see.</p>
+
+
+      <h3>BIP39 wordlist browser</h3>
+      <p>The after-generation menu includes <code>b</code> to browse/reference the BIP39 English wordlist. If <code>dialog</code> is installed, the browser opens a simple menu with a selectable-column wordlist view, search by word text or zero-based BIP39 value, and wordlist info. Without <code>dialog</code>, it falls back to terminal search and pager output.</p>
 
       <h3>Reroll controls</h3>
       <table>
@@ -5827,16 +6533,14 @@ new Source256 = [remaining 245 bits][first 11 bits]</code></pre>
       <tr><td><code>2</code></td><td>Wordlist / BIP39 Tools</td><td>BIP39 helper tools such as word lookup, sorting, and checksum/final-word helpers.</td></tr>
       <tr><td><code>3</code></td><td>Utility Tools</td><td>Clipboard, converters, OCR/QR helpers, balance checks, and other support tools.</td></tr>
       <tr><td><code>a</code></td><td>About / Visual Guide</td><td>Writes and opens this HTML guide from the heredoc.</td></tr>
-      <tr><td><code>p</code></td><td>Dependency Installer</td><td>Runs the dependency helper for packages used by the script.</td></tr>
-      <tr><td><code>m</code></td><td>About / Readme HTML</td><td>Compatibility readme entry, opens the same generated HTML guide.</td></tr>
-      <tr><td><code>\</code></td><td>Exit</td><td>Leaves the script.</td></tr>
+      <tr><td><code>p</code></td><td>Dependency Installer</td><td>Runs the dependency helper for packages used by the script.</td></tr>      <tr><td><code>\</code></td><td>Exit</td><td>Leaves the script.</td></tr>
     </table>
 
     <h3>HD Wallet Tools reference</h3>
     <table>
       <tr><th>Key</th><th>Tool</th><th>What it does</th></tr>
       <tr><td><code>1</code></td><td>Enter/Edit BIP39 Phrase</td><td>Enter 12 or 24 words, or enter 11/23 words to complete the final checksum word, then inspect the HD wallet.</td></tr>
-      <tr><td><code>2</code></td><td>HD From Input Bits</td><td>Creates one shared 256-bit source, derives 24 full from all 256 bits and 12 from the first 128 bits, then sends both into the HD wallet report.</td></tr>
+      <tr><td><code>2</code></td><td>HD From Input Bits</td><td>Creates one shared 256-bit source, derives 24 full from all 256 bits and 12 from the right 128 bits, then sends both into the HD wallet report.</td></tr>
       <tr><td><code>3</code></td><td>Random Bible Verse HD Wallet</td><td>Uses a random Bible verse line, hashes it with SHA256, then uses the normal HD after-generation repeat menu.</td></tr>
       <tr><td><code>4</code></td><td>Last Word Finder</td><td>Shows valid BIP39 final words for 11 or 23 supplied words.</td></tr>
       <tr><td><code>\</code></td><td>Back</td><td>Returns to the main menu.</td></tr>
@@ -5845,8 +6549,8 @@ new Source256 = [remaining 245 bits][first 11 bits]</code></pre>
     <h3>HD From Input Bits reference</h3>
     <table>
       <tr><th>Key</th><th>Source mode</th><th>How the source becomes BIP39 entropy</th></tr>
-      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses one shared 256-bit random source from the system. The 24 full report uses all 256 bits and the 12-word report uses the first 128 bits. After output, <code>r</code> rolls the shared source to a chosen roll number and <code>l</code> loops shared-source rerolls until a balance or volume hit.</td></tr>
-      <tr><td><code>2</code></td><td>Hex Input</td><td>Converts hex characters to binary bits, then fits them to BIP39 entropy length. <code>/</code> asks for a new hex source while keeping wallet settings.</td></tr>
+      <tr><td><code>1</code></td><td>Random Entropy</td><td>Uses one shared 256-bit random source from the system. The 24 full report uses all 256 bits and the 12-left uses the first/left 128 bits and 12-right uses the word-grid aligned bits 121-248. After output, <code>r</code> rolls the shared source to a chosen roll number and <code>l</code> loops shared-source rerolls until a balance or volume hit.</td></tr>
+      <tr><td><code>2</code></td><td>Hex Input</td><td>Shows a 64-character <code>f</code> guide for 256-bit hex length, then converts hex characters to binary bits and fits them to BIP39 entropy length. <code>/</code> asks for a new hex source while keeping wallet settings.</td></tr>
       <tr><td><code>3</code></td><td>Binary Input</td><td>Uses typed <code>0</code> and <code>1</code> bits directly. <code>/</code> asks for new binary input while keeping wallet settings.</td></tr>
       <tr><td><code>4</code></td><td>Decimal Input</td><td>Converts a decimal number to binary bits. <code>/</code> asks for a new decimal source while keeping wallet settings.</td></tr>
       <tr><td><code>5</code></td><td>WIF Input</td><td>Decodes WIF source data and uses private key bytes as source bits. <code>/</code> asks for a new WIF while keeping wallet settings.</td></tr>
@@ -5907,7 +6611,7 @@ new Source256 = [remaining 245 bits][first 11 bits]</code></pre>
     </table>
 
     <h2 id="weighted-mask">Weighted mask experiment</h2>
-    <p>The weighted mask works in 11-bit chunks because every BIP39 word is selected from 11 bits.</p>
+    <p>The weighted mask works in left-11 checksum rolls because every BIP39 word is selected from 11 bits.</p>
 
     <div class="diagram">
       <p><strong>One BIP39 word:</strong></p>
@@ -5932,7 +6636,7 @@ RWRWWWWR</div>
 
 
     <h3>Alternating mask mode</h3>
-    <p>Weighted randomness can optionally use two masks. Mask A is applied to BIP39 word chunks 1, 3, 5, and so on. Mask B is applied to chunks 2, 4, 6, and so on. Since each BIP39 word starts from an 11-bit chunk, this lets you shape odd and even word positions differently.</p>
+    <p>Weighted randomness can optionally use two masks. Mask A is applied to BIP39 word chunks 1, 3, 5, and so on. Mask B is applied to chunks 2, 4, 6, and so on. Since each BIP39 word starts from an left-11 checksum roll, this lets you shape odd and even word positions differently.</p>
     <p>When asked for the second mask mode, press Enter for no second mask, press <code>1</code> to swap weight markers 1 and 2 from Mask A into Mask B, press <code>2</code> to type Mask B manually, or press <code>3</code> to reverse Mask A end-to-end into Mask B.</p>
     <pre><code>Mask A: 01212121210
 Swap rule: 0 stays random, 1 ↔ 2
@@ -5976,7 +6680,7 @@ checksum hash
 chk_bits
     ↓ append
 full_bits = ent_bits + chk_bits
-    ↓ split into 11-bit chunks
+    ↓ split into left-11 checksum rolls
 BIP39 words</code></pre>
     <p>That means <code>Binary + Checksum</code> is the entropy bits plus the checksum bits. It is not the SHA256 hash itself.</p>
 
@@ -6081,7 +6785,7 @@ next input string -> SHA256 -> binary -> words</code></pre>
 = 264 total bits
 264 / 11 = 24 words</code></pre>
 
-    <p>Each 11-bit chunk becomes a number from 0 to 2047. That number is the index in the BIP39 wordlist.</p>
+    <p>Each left-11 checksum roll becomes a number from 0 to 2047. That number is the index in the BIP39 wordlist.</p>
 
     <pre><code>bits: 00000000000 → index 0    → abandon
 bits: 00000000001 → index 1    → ability
@@ -6100,6 +6804,61 @@ Mnemonic final checksum bits</code></pre>
       <p>Example: if the entropy hex is <code>ffffffffffffffffffffffffffffffff</code>, the script hashes the 16 bytes represented by that hex, not the characters <code>f f f f...</code>.</p>
     </div>
 
+
+
+    <h2 id="hashfun-hashchain">HashFun and Hash-Chain BIP39 Words</h2>
+    <div class="card">
+      <p><strong>HashFun</strong> is available from the main menu with <code>h</code>. It is a small SHA256 and 11-bit playground built into this script so it uses the same BIP39 wordlist as the rest of the wallet lab.</p>
+      <ul>
+        <li><code>SHA256 hex of string</code> hashes exactly what you type, without adding a trailing newline.</li>
+        <li><code>First 11 bits</code> takes the first 11 bits of the SHA256 output.</li>
+        <li><code>String -> 11-bit value/BIP39 word</code> maps those 11 bits to a zero-based BIP39 value from <code>0</code> to <code>2047</code>.</li>
+        <li><code>HashChain trace</code> shows each step with input, SHA256, first 11 bits, value, and word.</li>
+      </ul>
+      <pre><code>string
+  ↓ SHA256, no trailing newline
+first 11 bits
+  ↓ zero-based value 0-2047
+BIP39 word</code></pre>
+      <p><strong>Hash-Chain BIP39 Words</strong> is available in <code>HD From Input Bits</code> as option <code>h</code>. It repeats the same HashFun step, using each generated word as the next input.</p>
+      <pre><code>seed string
+  ↓
+SHA256(seed) first 11 bits -> raw word 1
+  ↓
+SHA256(raw word 1) first 11 bits -> raw word 2
+  ↓
+repeat until 24 raw 11-bit chunks
+  ↓
+take the first 256 bits as entropy
+  ↓
+calculate a fresh 8-bit BIP39 checksum
+  ↓
+valid 24-word phrase</code></pre>
+      <p>The raw chain and the final valid phrase are both shown because they are not always identical at the end. The raw chain is the direct repeated HashFun output. The valid phrase is the checksum-correct BIP39 phrase built from the first 256 raw bits plus a fresh checksum.</p>
+      <p>For debugging, the final Summary Combined includes <code>HashChain Seed</code>, <code>HashChain Raw 24 Words</code>, <code>HashChain Raw 264 Bits</code>, <code>HashChain Final Checksum 8 Bits</code>, <code>HashChain Valid 24 Words</code>, and <code>HashChain Step 01</code> through <code>HashChain Step 24</code>.</p>
+    </div>
+
+    <h2 id="bip39-word-browser">BIP39 word browser</h2>
+    <div class="card">
+      <p>The BIP39 word browser is available from several menus with <code>b</code>. It uses <code>dialog</code> when available and falls back to terminal output when needed.</p>
+      <p>The browser labels words by the actual zero-based BIP39 value, not human counting order.</p>
+      <pre><code>0000  abandon
+0001  ability
+...
+2047  zoo</code></pre>
+      <p>The column view asks how many columns to use and defaults to <code>6</code> when Enter is pressed.</p>
+    </div>
+
+    <h2 id="shared-source-reroll">Shared-source reroll and loop controls</h2>
+    <div class="card">
+      <p>Shared-source reroll is based on the 256-bit source plus its 8-bit BIP39 checksum. The next source is made by removing the leftmost 8 bits from that 264-bit stream.</p>
+      <pre><code>old_full_bip39_bits = old Source256 + old checksum8
+new Source256       = old_full_bip39_bits[8:264]</code></pre>
+      <p>Equivalent form:</p>
+      <pre><code>new Source256 = old Source256[8:256] + SHA256(old Source256)[0:8]</code></pre>
+      <p>The final Summary Combined shows <code>Old 256 Bits</code> shifted so the old bit 8 aligns with the current bit 0 for easier visual comparison.</p>
+      <p>The after-generation summary menu has <code>v</code> to toggle whether auto-reroll stops on address volume/history. When volume stopping is off, the loop only stops for a positive balance hit.</p>
+    </div>
 
     <h2 id="summary-fields">Report summary fields</h2>
     <table>
@@ -6482,7 +7241,7 @@ else:
     <pre><code>checksum = SHA256(entropy)
 checksum_bits = first entropy_length / 32 bits
 full_bits = entropy_bits + checksum_bits
-word_indexes = split full_bits into 11-bit chunks</code></pre>
+word_indexes = split full_bits into left-11 checksum rolls</code></pre>
 
     <h3>BIP39 seed idea</h3>
     <pre><code>seed = PBKDF2_HMAC_SHA512(
@@ -6517,6 +7276,313 @@ EJRHTML
 echo 'Deleting about file'
 rm "$AboutFile"
 }
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+hashfun_sha256_hex() {
+  printf '%s' "$*" | sha256sum | awk '{print $1}'
+}
+
+hashfun_hex_to_bin() {
+  python3 - "$1" <<'PYEOF'
+import sys
+h = "".join(ch for ch in sys.argv[1].lower() if ch in "0123456789abcdef")
+print("".join(f"{int(ch,16):04b}" for ch in h))
+PYEOF
+}
+
+hashfun_sha256_bin() {
+  hashfun_hex_to_bin "$(hashfun_sha256_hex "$@")"
+}
+
+hashfun_first_bits() {
+  local N="$1"
+  shift
+  hashfun_sha256_bin "$@" | cut -c "1-${N}"
+}
+
+hashfun_bin_to_dec() {
+  local Bits="$1"
+  Bits=$(printf '%s' "$Bits" | tr -cd '01')
+  [ -z "$Bits" ] && return 1
+  echo "$((2#$Bits))"
+}
+
+hashfun_dec_to_11bit() {
+  python3 - "$1" <<'PYEOF'
+import sys
+v = int(sys.argv[1])
+if not 0 <= v <= 2047:
+    raise SystemExit("value must be 0-2047")
+print(format(v, "011b"))
+PYEOF
+}
+
+hashfun_bip39_word_from_value() {
+  local Val="$1"
+  if ! ensure_bitwords; then
+    echo "(wordlist not found)"
+    return 1
+  fi
+  sed -n "$((Val + 1))p" "$bitwords"
+}
+
+hashfun_bip39_word_to_value() {
+  local Word="$1"
+  Word=$(printf '%s' "$Word" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z')
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find BIP39 wordlist."
+    return 1
+  fi
+
+  awk -v q="$Word" '
+    function bits11(v,    i,bits,pow) {
+      bits=""
+      for (i=10; i>=0; i--) {
+        pow=2^i
+        bits = bits sprintf("%d", int(v / pow) % 2)
+      }
+      return bits
+    }
+    $0 == q {
+      v=NR-1
+      printf "*Word*                  %s\n", $0
+      printf "*BIP39 value/index*     %d\n", v
+      printf "*11-bit bits*           %s\n", bits11(v)
+      printf "*Human count*           %d\n", NR
+      found=1
+      exit
+    }
+    END {
+      if (!found) print "NOT_FOUND"
+    }
+  ' "$bitwords"
+}
+
+hashfun_read_string() {
+  local Prompt="${1:-Enter string: }"
+  local S
+  # This function is usually called with command substitution:
+  #   S=$(hashfun_read_string)
+  # So any normal stdout before the final printf becomes part of S.
+  # Send the visual blank line to stderr so it is seen but not captured.
+  echo >&2
+  read -r -p "$Prompt" S
+  printf '%s' "$S"
+}
+
+hashfun_show_summary() {
+  local S="$*"
+  local Hex Bin Bits4 Bits8 Bits11 Val Word
+  Hex=$(hashfun_sha256_hex "$S")
+  Bin=$(hashfun_hex_to_bin "$Hex")
+  Bits4=$(printf '%s' "$Bin" | cut -c1-4)
+  Bits8=$(printf '%s' "$Bin" | cut -c1-8)
+  Bits11=$(printf '%s' "$Bin" | cut -c1-11)
+  Val=$(hashfun_bin_to_dec "$Bits11")
+  Word=$(hashfun_bip39_word_from_value "$Val" 2>/dev/null || true)
+
+  echo
+  echo -e "${TBCya}${TBold}===== HASHFUN STRING SUMMARY =====${TOff}"
+  echo "*Input*                 $S"
+  echo "*SHA256 hex*            $Hex"
+  echo "*SHA256 binary*         $Bin"
+  echo "*First 4 bits*          $Bits4"
+  echo "*First 8 bits*          $Bits8"
+  echo "*First 11 bits*         $Bits11"
+  echo "*11-bit value/index*    $Val"
+  echo "*BIP39 word*            ${Word:-wordlist not found}"
+}
+
+
+hashfun_chain_trace() {
+  local Seed="$1"
+  local Steps="${2:-24}"
+
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find BIP39 wordlist."
+    return 1
+  fi
+
+  python3 - "$bitwords" "$Seed" "$Steps" <<'PYEOF'
+import sys
+import hashlib
+from pathlib import Path
+
+wordfile = Path(sys.argv[1])
+seed = sys.argv[2]
+steps = int(sys.argv[3])
+
+words = [w.strip() for w in wordfile.read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+if len(words) != 2048:
+    raise SystemExit("ERROR: BIP39 wordlist must contain exactly 2048 words")
+
+cur = seed
+all_bits = []
+
+print("===================================================================================================")
+print("HASHFUN / HASHCHAIN TRACE")
+print("===================================================================================================")
+print(f"seed string: {seed}")
+print("")
+print("step | input | sha256 | bits11 | value | word")
+print("-----+-------+--------+--------+-------+------")
+
+for step in range(1, steps + 1):
+    digest = hashlib.sha256(cur.encode("utf-8")).hexdigest()
+    bits = "".join(f"{b:08b}" for b in bytes.fromhex(digest))
+    bits11 = bits[:11]
+    val = int(bits11, 2)
+    word = words[val]
+    all_bits.append(bits11)
+    print(f"{step:02d} | {cur} | {digest} | {bits11} | {val} | {word}")
+    cur = word
+
+raw = "".join(all_bits)
+if len(raw) >= 264:
+    entropy256 = raw[:256]
+    checksum8 = "".join(f"{b:08b}" for b in hashlib.sha256(int(entropy256, 2).to_bytes(32, "big")).digest())[:8]
+    valid264 = entropy256 + checksum8
+    valid_words = [words[int(valid264[i:i+11], 2)] for i in range(0, 264, 11)]
+    raw_words = [words[int(raw[i:i+11], 2)] for i in range(0, 264, 11)]
+    print("")
+    print("raw 24 words:")
+    print(" ".join(raw_words))
+    print("")
+    print("raw 264 bits:")
+    print(raw)
+    print("")
+    print("entropy 256 bits:")
+    print(entropy256)
+    print("")
+    print("fresh checksum8:")
+    print(checksum8)
+    print("")
+    print("valid 24 words:")
+    print(" ".join(valid_words))
+PYEOF
+}
+hashfun_menu() {
+  local Key S Bits Val Word A B HA HB Result
+  while true; do
+    clear
+    echo -e "\t${TInvert}   *** HASHFUN / SHA256 / 11-BIT TOYS ***${TOff}
+${TOff}
+${TBCya}================  H a s h F u n  =============================================${TOff}
+ 1 ${TPipe}${TFavs} SHA256 hex of string              ${TItalic}[no trailing newline]${TOff}
+ 2 ${TPipe}${TFavs} SHA256 binary of string           ${TItalic}[256 bits]${TOff}
+ 3 ${TPipe}${TFavs} First 11 bits of SHA256 string    ${TItalic}[BIP39-sized chunk]${TOff}
+ 4 ${TPipe}${TFavs} String -> 11-bit value/BIP39 word ${TItalic}[uses this program's BIP39 list]${TOff}
+ 5 ${TPipe}${TFavs} Full string hash summary${TOff}
+ 6 ${TPipe}${TFavs} Compare two strings by SHA256${TOff}
+ 7 ${TPipe}${TFavs} BIP39 value/index -> bits/word    ${TItalic}[0-2047]${TOff}
+ 8 ${TPipe}${TFavs} BIP39 word -> value/index/bits${TOff}
+ 9 ${TPipe}${TFavs} HashChain trace from seed string ${TItalic}[same method as HD source h]${TOff}
+ b ${TPipe}${TFavs} Browse BIP39 Wordlist${TOff}
+ \\ ${TPipe} Back${TOff}"
+    read -rsn1 Key
+    echo
+    Key=${Key,,}
+    clear
+
+    case "$Key" in
+      '1')
+        S=$(hashfun_read_string)
+        echo
+        hashfun_sha256_hex "$S"
+        crap
+        ;;
+      '2')
+        S=$(hashfun_read_string)
+        echo
+        hashfun_sha256_bin "$S"
+        crap
+        ;;
+      '3')
+        S=$(hashfun_read_string)
+        echo
+        hashfun_first_bits 11 "$S"
+        crap
+        ;;
+      '4')
+        S=$(hashfun_read_string)
+        Bits=$(hashfun_first_bits 11 "$S")
+        Val=$(hashfun_bin_to_dec "$Bits")
+        Word=$(hashfun_bip39_word_from_value "$Val" 2>/dev/null || true)
+        echo
+        echo "*SHA256 hex*            $(hashfun_sha256_hex "$S")"
+        echo "*First 11 bits*         $Bits"
+        echo "*BIP39 value/index*     $Val"
+        echo "*BIP39 word*            ${Word:-wordlist not found}"
+        crap
+        ;;
+      '5')
+        S=$(hashfun_read_string)
+        hashfun_show_summary "$S"
+        crap
+        ;;
+      '6')
+        echo
+        read -r -p "String A: " A
+        read -r -p "String B: " B
+        HA=$(hashfun_sha256_hex "$A")
+        HB=$(hashfun_sha256_hex "$B")
+        echo
+        echo "*A*       $A"
+        echo "*A hash*  $HA"
+        echo
+        echo "*B*       $B"
+        echo "*B hash*  $HB"
+        echo
+        [ "$HA" = "$HB" ] && echo -e "${TFGre}${TBold}MATCH${TOff}" || echo -e "${TFYel}${TBold}different${TOff}"
+        crap
+        ;;
+      '7')
+        echo
+        read -r -p "Enter BIP39 value/index 0-2047: " Val
+        Val=$(printf '%s' "$Val" | sed 's/[^0-9]//g')
+        if [ -z "$Val" ] || [ "$Val" -gt 2047 ] 2>/dev/null; then
+          echo -e "${TFRed}${TBold}Value must be 0 through 2047.${TOff}"
+        else
+          Bits=$(hashfun_dec_to_11bit "$Val")
+          Word=$(hashfun_bip39_word_from_value "$Val" 2>/dev/null || true)
+          echo
+          echo "*BIP39 value/index*     $Val"
+          echo "*11-bit bits*           $Bits"
+          echo "*Human count*           $((Val + 1))"
+          echo "*BIP39 word*            ${Word:-wordlist not found}"
+        fi
+        crap
+        ;;
+      '8')
+        echo
+        read -r -p "Enter BIP39 word: " Word
+        Result=$(hashfun_bip39_word_to_value "$Word")
+        echo
+        if [ "$Result" = "NOT_FOUND" ]; then
+          echo -e "${TFRed}${TBold}Word not found.${TOff}"
+        else
+          printf '%s\n' "$Result"
+        fi
+        crap
+        ;;
+      '9')
+        S=$(hashfun_read_string "Enter seed string: ")
+        echo
+        hashfun_chain_trace "$S" 24
+        crap
+        ;;
+      'b')
+        hd_bip39_word_browser
+        ;;
+      '\')
+        return 0
+        ;;
+    esac
+  done
+}
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 mma:
 wipevars
 clear
@@ -6526,18 +7592,18 @@ ${TBCya}================  M a i n  M e n u  ====================================
  1 ${TPipe}${TFavs} HD / Universal Wallet Tool   ${TItalic}[BIP39 / BIP32 / direct single-key output]${TOff}
  2 ${TPipe}${TFavs} Wordlist / BIP39 Tools       ${TItalic}[word helpers / checksum tools]${TOff}
  3 ${TPipe}${TFavs} Utility Tools                ${TItalic}[clipboard / converters / balance checks]${TOff}
+ h ${TPipe}${TFavs} HashFun / SHA256 / 11-bit Toys ${TItalic}[string -> hash -> BIP39 value tests]${TOff}
  a ${TPipe}${TFavs} About / Visual Guide          ${TItalic}[HTML5 help page]${TOff}
  p ${TPipe}${TFavs} Dependency Installer${TOff}
- m ${TPipe} About / Readme HTML${TOff}
  \\ ${TPipe} EXIT${TOff}"
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
   '1') jumpto mmhd;;
   '2') jumpto mmbip39;;
   '3'|'4') jumpto mmutils;;
+  'h') hashfun_menu; jumpto mma;;
   'a') about_html_page; jumpto mma;;
   'p') GetDeps; crap; jumpto mma;;
-  'm') about_html_page; jumpto mma;;
   '\') rm -f "$PhFN" "$PhF"; exit 0;;
   *) jumpto mma;;
 esac
@@ -6554,6 +7620,7 @@ ${TBCya}================  H D   W a l l e t   M e n u  =========================
  2 ${TPipe}${TFavs} HD From Input Bits            ${TItalic}[source input -> BIP39, use 8/9 for ask/default output]${TOff}
  3 ${TPipe}${TFavs} Random Bible Verse HD Wallet  ${TItalic}[verse -> BIP39 -> HD output]${TOff}
  4 ${TPipe}${TFavs} Last Word Finder              ${TItalic}[11 or 23 words -> possible final words]${TOff}
+ b ${TPipe}${TFavs} Browse BIP39 Wordlist         ${TItalic}[dialog cols/search reference]${TOff}
  \\ ${TPipe} Back${TOff}"
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
@@ -6561,6 +7628,7 @@ case "$InKey" in
   '2') jumpto mmhdsrc;;
   '3') jumpto mmav;;
   '4') jumpto mma0_hd;;
+  'b') hd_bip39_word_browser; jumpto mmhd;;
   '\') jumpto mma;;
   *) jumpto mmhd;;
 esac
@@ -6588,7 +7656,9 @@ ${TBCya}================  H D   F r o m   I n p u t   B i t s  =================
  7 ${TPipe}${TFavs} Year Offset Weak Seed          ${TItalic}[timestamp experiment -> BIP39, repeatable with / or . after output]${TOff}
  8 ${TPipe}${TFavs} Shitty Randomness              ${TItalic}[asks once, then / reruns or \ goes back]${TOff}
  9 ${TPipe}${TFavs} Rabbit Hole                    ${TItalic}[input -> sha256, / or . uses last sha256 as next input]${TOff}
+ h ${TPipe}${TFavs} Hash-Chain BIP39 Words          ${TItalic}[string -> chained 11-bit words -> valid 256-bit source]${TOff}
  v ${TPipe}${TFavs} Random Bible Verse             ${TItalic}[verse -> sha256 -> bits -> BIP39, repeatable with / or . after output]${TOff}
+ b ${TPipe}${TFavs} Browse BIP39 Wordlist          ${TItalic}[dialog cols/search reference]${TOff}
  \\ ${TPipe} Back${TOff}"
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
@@ -6601,7 +7671,9 @@ case "$InKey" in
   '7') HdSrcChoice='7'; HdRunMode='ask'; jumpto mmah;;
   '8') HdSrcChoice='8'; HdRunMode='ask'; jumpto mmah;;
   '9'|'r') HdSrcChoice='9'; HdRunMode='ask'; jumpto mmah;;
+  'h') HdSrcChoice='h'; HdRunMode='ask'; jumpto mmah;;
   'v') HdSrcChoice='v'; HdRunMode='ask'; jumpto mmah;;
+  'b') hd_bip39_word_browser; jumpto mmhdsrc;;
   '\') jumpto mmhd;;
   *) jumpto mmhdsrc;;
 esac
@@ -6648,12 +7720,14 @@ ${TBCya}================  W o r d l i s t   /   B I P 3 9  =====================
  1 ${TPipe}${TFavs} BIP39 Wordlist Parts Of Speech Sorter ${TItalic}[TXT/JSON output]${TOff}
  2 ${TPipe}${TFavs} Last Word Finder                       ${TItalic}[11 or 23 words]${TOff}
  3 ${TPipe}${TFavs} Enter/Edit BIP39 Phrase In HD Tool     ${TItalic}[same as HD menu item 1]${TOff}
+ b ${TPipe}${TFavs} Browse BIP39 Wordlist                  ${TItalic}[dialog cols/search reference]${TOff}
  \\ ${TPipe} Back${TOff}"
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
   '1') jumpto mma9;;
   '2') jumpto mma0;;
   '3') jumpto mma8;;
+  'b') hd_bip39_word_browser; jumpto mmbip39;;
   '\') jumpto mma;;
   *) jumpto mmbip39;;
 esac
