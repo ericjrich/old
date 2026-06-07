@@ -1,7 +1,58 @@
 #!/usr/bin/env bash
+# VERSION: e-btc0241
+# VERSION_DATE: 2026-06-06
+# BASE_FILE: e-btc0240.eb
+# NOTE: Version header is authoritative even if this file is renamed.
+
+EBTC_SCRIPT_VERSION="e-btc0241"
+EBTC_SCRIPT_VERSION_DATE="2026-06-06"
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
+# CHANGELOG FORMAT: # YYYY-MM-DD [e-btc####]: change summary
+# 2026-06-06 [e-btc0241]: Refreshed About page for current source256 flow, environmental random sources, interactive report, QR drawing helper, and BIP39 GUI browser; generated new GitHub README.
+# 2026-06-06 [e-btc0240]: Fixed GUI BIP39 browser sticky header by wrapping the table in a dedicated scroll container and pinning thead th inside it.
+# 2026-06-06 [e-btc0239]: Fixed BIP39 search table binary column to print the 11-bit binary string directly.
+# 2026-06-06 [e-btc0238]: Finished BIP39 terminal browser table cleanup so DEC/HEX/BIN/Word output no longer uses old Line/Index printf.
+# 2026-06-06 [e-btc0237]: Changed BIP39 browsers to DEC/HEX/BIN/Word format using 4-digit decimal, 3-digit hex, and full 11-bit binary index.
+# 2026-06-06 [e-btc0236]: Restored sticky header in GUI BIP39 browser by making the results table scroll inside main and pinning th at top of that scroll area.
+# 2026-06-06 [e-btc0235]: Fixed GUI BIP39 wordlist browser header row by removing sticky table headers that overlapped result rows.
+# 2026-06-06 [e-btc0234]: Fixed HD source menu 1,2 so uppercase B is visible/selectable for GUI BIP39 browser instead of being lowercased into terminal b.
+# 2026-06-06 [e-btc0233]: Added GUI/HTML BIP39 browser to HD source menu path 1,2,B and factored it into reusable hd_bip39_word_browser_gui().
+# 2026-06-06 [e-btc0232]: Added after-summary B option for GUI/HTML BIP39 wordlist browser with searchable Line/Index/HEX/BIN/Word table.
+# 2026-06-06 [e-btc0231]: Reformatted BIP39 word browser results as Line/Index/HEX/BIN/Word table.
+# 2026-06-06 [e-btc0230]: Restored missing hd_bip39_word_browser() so existing BIP39 browse menu entries work again.
+# 2026-06-06 [e-btc0229]: Fixed interactive option 4 QR rendering by using explicit QRCode SVG generation and visible QR error cards instead of silent blanks.
+# 2026-06-06 [e-btc0228]: Changelog entries now include the script version they apply to.
+# 2026-06-06 [e-btc0227]: Added authoritative VERSION header at top of script and corrected changelog dating going forward.
+# 202605262125: Updated QR graph-paper helper to use smallest QR mode ERROR_CORRECT_L and split only the QR body into 9 chunks, ignoring the blank quiet border.
+# 202605262145: Enhanced QR graph-paper helper with clickable 3x3 chunk overlays, popup chunk detail views, and separate no-whitespace previews for sections 1-9.
+# 202605262120: Added after-summary option g for QR graph-paper drawing helper, a standalone HTML page with 12/24 mnemonic QR previews, 10x10 chunk map, and chunk-by-chunk fill lists.
+# 202605262115: Removed redundant bottom All non-mnemonic QR codes drawer; QR cards now live only in Quick Mnemonic and their matching report sections.
+# 202605262110: Fixed interactive detailed split by force-detecting plain 12/24 report heading lines inside outer HD REPORT wrappers.
+# 202605262105: Split All QR codes drawer into 12-word and 24-word panes, removed duplicate mnemonic QR cards, and hid redundant 12-word Direct QR entries.
+# 202605262100: Forced interactive detailed report into strict two-pane layout after Summary/Quick QR: left pane 12-word, right pane 24-word.
+# 202605262055: Reorganized interactive HTML into clear 12|24 split, removed empty Intro cards, split mnemonic QR section into 12-word and 24-word halves, and hid padded 12-word Direct from interactive view.
+# 202605262050: Fixed interactive Quick Mnemonic QR section by pulling mnemonic QR cards directly from qr_items, added cleaner top layout and print CSS tuning.
+# 202605262045: Restored dedicated 12-word/24-word mnemonic QR section in interactive HTML directly under Summary Combined.
+# 202605262040: Fixed Random Entropy picker Back key by detecting literal backslash as byte 5c, adding b fallback, and returning immediately after jumping back.
+# 202605262035: Added Back option to Random Entropy source picker so backslash returns to HD From Input Bits menu without generating.
+# 202605262030: Converted Random Entropy environmental picker toward raw bits: option 2 is raw mic LSB, q removed, and camera/webcam/mouse/CPU/disk/network/temp/battery/static extract raw LSB-style bits instead of SHA256 digests where practical.
+# 202605262025: Fixed microphone raw LSB mode repeating early words by forcing arecord raw output, recording 2s, skipping first 2048 startup samples, then taking the next 256 LSB bits.
+# 202605262020: Added q single-key Random Entropy option for Microphone raw LSB mode: arecord U8/8000Hz, sample_byte%2, first 256 bits as source256.
+# 202605262015: Battery/power random source now prints readable field sample count before hashing the quiet sysfs log.
+# 202605262010: Quieted battery/power random source by suppressing sysfs read errors like BAT0/current_now No such device and logging only successfully read values.
+# 202605262005: Revised environmental random picker: removed keyboard/reaction options, renumbered CPU/disk/network/temp/battery, and made '-' Static source collect Wi-Fi/Bluetooth radio scan data.
+# 202605262000: Expanded 1,2,1 Random Entropy picker to environmental sources: true random, mic, camera, webcam frames, mouse, keyboard timing, CPU/disk/network jitter, temp, battery, static text, and reaction timing.
+# 202605261950: Removed visible menu options Main 2, HD 1,3, HD 1,4, and HD 1,b; disabled their case routes back to current menus.
+# 202605261945: Fixed 1,2,1 random-source picker display by printing menu prompts to /dev/tty while returning only the selected machine value to command substitution.
+# 202605261940: Cleaned redo of 1,2,1 random source picker from 0203 baseline; fixed menu color reset and kept changes isolated to random source handling.
+# 202605261935: Redid menu 1,2,1 Random Entropy picker from clean 0203 baseline; supports Current True Random and Microphone Noise Sample without touching other source modes.
+# 202605261925: Summary now preserves user-entered source text as Source Input Text for string-like and typed source modes, and combined summaries keep Source Input Text / Source SHA256.
+# 202605261920: Combined summary now preserves Bible verse input/SHA256 labels and SeedLoom fields cleanly instead of dropping them.
+# 202605261915: Fixed Bible verse and SeedLoom summaries: Bible now shows input verse text; SeedLoom no longer dumps multiline origin into report body and appears as proper summary fields.
+# 202605261910: Removed dangerous summary menu bulk Open URL(s) action; option 3 now points users to interactive HTML report links instead.
+# 202605261905: Interactive HTML report now linkifies mempool address URLs and hit-table addresses with target=_blank and rel=noopener noreferrer.
 # 202605261900: Refreshed About page and generated GitHub README for current source256 model, entered mnemonic bridges, 11-bit rolling, HashChain trace cleanup, interactive report, and one-print summary menu.
 # 202605261855: Current baseline notes: 12/24 reports derive from one source256; entered 12 uses 132+124 bridge; rolling uses source256+checksum8 then left-11 shift plus right pad 000.
 # 202605261845: Stopped HD after-summary menu from redrawing after every key; it now prints once and stays active, with compact return text after BIP39 browser.
@@ -504,7 +555,7 @@ hd_source_supports_rerun() {
   # Dynamic sources reuse settings and generate a new source.
   # Static sources ask for a new source while keeping wallet settings.
   case "${HD_SOURCE_TYPE:-}" in
-    RANDOM|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|ANCHOR12_STRING_SHA256|RABBIT_HOLE_SHA256|HASHCHAIN_BIP39_WORDS|SEED_LOOM|ENTERED_24_WORD_MNEMONIC|ENTERED_12_WORD_MNEMONIC|ROLLED_256_SOURCE|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+    RANDOM|RANDOM_*|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|ANCHOR12_STRING_SHA256|RABBIT_HOLE_SHA256|HASHCHAIN_BIP39_WORDS|SEED_LOOM|ENTERED_24_WORD_MNEMONIC|ENTERED_12_WORD_MNEMONIC|ROLLED_256_SOURCE|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
       return 0
       ;;
     *)
@@ -516,7 +567,7 @@ hd_source_supports_rerun() {
 hd_source_supports_auto_rerun() {
   # Dot auto-rerun only makes sense for sources that can change without asking.
   case "${HD_SOURCE_TYPE:-}" in
-    RANDOM|RABBIT_HOLE_SHA256|ROLLED_256_SOURCE|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+    RANDOM|RANDOM_*|RABBIT_HOLE_SHA256|ROLLED_256_SOURCE|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
       return 0
       ;;
     *)
@@ -800,6 +851,625 @@ compute_hd_source_128_md5_entropy_bits_once() {
   hd_hex_to_bin_bits "$Md5Hex"
 }
 
+
+hd_random_source_menu_pick() {
+  local Pick TTY
+  TTY="/dev/tty"
+
+  # Called as: RandomKind=$(hd_random_source_menu_pick)
+  # Visible menu text goes to /dev/tty/stderr. Only the selected machine value goes to stdout.
+  {
+    echo
+    echo -e "${TBCya}${TBold}==== RANDOM SOURCE TYPE ====${TOff}"
+    echo " 1) Current True Random"
+    echo " 2) Microphone noise"
+    echo "    raw LSB: U8/8000Hz sample, skip startup, sample_byte % 2"
+    echo " 3) Camera noise"
+    echo "    dark snapshot / messy image bytes"
+    echo " 4) Webcam frame differences"
+    echo "    capture several frames / motion changes"
+    echo " 5) Mouse / touch movement"
+    echo "    collect x,y coordinates + timestamps"
+    echo " 6) CPU timing jitter"
+    echo "    tiny loops + timing variation"
+    echo " 7) Disk timing jitter"
+    echo "    temp write/read timing"
+    echo " 8) Network timing jitter"
+    echo "    ping timings"
+    echo " 9) Temperature sensor readings"
+    echo "    CPU/drive/battery temp readings + timestamps"
+    echo " 0) Battery / power stats"
+    echo "    charge/voltage/current readings"
+    echo " -) Static source"
+    echo "    Wi-Fi / Bluetooth radio scan data + timestamps"
+    echo " \\) Back"
+    echo " b) Back fallback"
+    echo
+    echo -e "${TFYel}${TBold}Choose random source [1]:${TOff}"
+  } > "$TTY" 2>/dev/null || {
+    echo >&2
+    echo -e "${TBCya}${TBold}==== RANDOM SOURCE TYPE ====${TOff}" >&2
+    echo " 1) Current True Random" >&2
+    echo " 2) Microphone noise" >&2
+    echo " 3) Camera noise" >&2
+    echo " 4) Webcam frame differences" >&2
+    echo " 5) Mouse / touch movement" >&2
+    echo " 6) CPU timing jitter" >&2
+    echo " 7) Disk timing jitter" >&2
+    echo " 8) Network timing jitter" >&2
+    echo " 9) Temperature sensor readings" >&2
+    echo " 0) Battery / power stats" >&2
+    echo " -) Static source" >&2
+    echo " \\) Back" >&2
+    echo " b) Back fallback" >&2
+    echo >&2
+    echo -e "${TFYel}${TBold}Choose random source [1]:${TOff}" >&2
+  }
+
+  if [ -r "$TTY" ]; then
+    read -rsn1 Pick < "$TTY" || Pick=""
+  else
+    read -rsn1 Pick || Pick=""
+  fi
+
+  echo > "$TTY" 2>/dev/null || echo >&2
+
+  # Backslash is byte 5c. Do this before lowercasing/case matching so the
+  # terminal/shell cannot turn it into some slippery bastard pattern problem.
+  local PickHex
+  PickHex=$(printf '%s' "$Pick" | od -An -tx1 | tr -d ' \n')
+  if [ "$PickHex" = "5c" ]; then
+    printf '%s' "back"
+    return 0
+  fi
+
+  Pick=${Pick,,}
+  [ -z "$Pick" ] && Pick="1"
+
+  case "$Pick" in
+    2) printf '%s' "mic" ;;
+    3) printf '%s' "camera" ;;
+    4) printf '%s' "webcamdiff" ;;
+    5) printf '%s' "mouse" ;;
+    6) printf '%s' "cpu" ;;
+    7) printf '%s' "disk" ;;
+    8) printf '%s' "network" ;;
+    9) printf '%s' "temp" ;;
+    0) printf '%s' "battery" ;;
+    -) printf '%s' "static" ;;
+    b) printf '%s' "back" ;;
+    *) printf '%s' "true" ;;
+  esac
+}
+
+hd_hash_hex_to_bits() {
+  local HexIn="$1"
+  hd_hex_to_bin_bits "$HexIn"
+}
+
+hd_file_sha256_to_bits() {
+  local File="$1"
+  local H
+  H=$(sha256sum "$File" | awk '{print $1}')
+  hd_hash_hex_to_bits "$H"
+}
+
+hd_text_sha256_to_bits() {
+  local Text="$1"
+  local H
+  H=$(printf '%s' "$Text" | sha256sum | awk '{print $1}')
+  hd_hash_hex_to_bits "$H"
+}
+
+hd_raw_file_lsb_256_bits() {
+  local File="$1"
+  local SkipBytes="${2:-0}"
+  local BitFile
+  BitFile=$(mktemp)
+
+  od -An -tu1 "$File" | awk -v skip="$SkipBytes" '
+    {
+      for (i=1; i<=NF; i++) {
+        n++
+        if (n <= skip) continue
+        printf "%d", $i % 2
+        out++
+        if (out >= 256) exit
+      }
+    }
+  ' > "$BitFile"
+
+  if [ "$(wc -c < "$BitFile" | tr -d ' ')" -lt 256 ]; then
+    rm -f "$BitFile"
+    return 1
+  fi
+
+  cat "$BitFile"
+  rm -f "$BitFile"
+}
+
+hd_numeric_log_lsb_256_bits() {
+  local File="$1"
+  local BitFile
+  BitFile=$(mktemp)
+
+  grep -Eo '[-]?[0-9]+' "$File" 2>/dev/null | awk '
+    {
+      n=$1
+      if (n < 0) n = -n
+      printf "%d", n % 2
+      out++
+      if (out >= 256) exit
+    }
+  ' > "$BitFile"
+
+  if [ "$(wc -c < "$BitFile" | tr -d ' ')" -lt 256 ]; then
+    rm -f "$BitFile"
+    return 1
+  fi
+
+  cat "$BitFile"
+  rm -f "$BitFile"
+}
+
+hd_true_random_256_bits() {
+  python3 - <<'PYEOF'
+import os
+print("".join(f"{b:08b}" for b in os.urandom(32)))
+PYEOF
+}
+
+hd_microphone_noise_256_bits() {
+  local Seconds="${1:-2}"
+  local RawFile
+  RawFile=$(mktemp --suffix=.raw 2>/dev/null || mktemp)
+
+  if ! command -v arecord >/dev/null 2>&1; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Microphone noise needs arecord from alsa-utils." >&2
+    echo "Install with: sudo apt install alsa-utils" >&2
+    rm -f "$RawFile"
+    return 1
+  fi
+
+  echo -e "${TDim}Recording ${Seconds}s microphone noise sample...${TOff}" >&2
+  if ! arecord -q -d "$Seconds" -f S16_LE -r 44100 "$RawFile" >/dev/null 2>&1; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Microphone sample failed. Check mic permission/device." >&2
+    rm -f "$RawFile"
+    return 1
+  fi
+
+  hd_file_sha256_to_bits "$RawFile"
+  rm -f "$RawFile"
+}
+
+
+hd_microphone_raw_lsb_256_bits() {
+  local Seconds="${1:-2}"
+  local RawFile BitFile SkipSamples
+  RawFile=$(mktemp --suffix=.raw 2>/dev/null || mktemp)
+  BitFile=$(mktemp)
+  SkipSamples=2048
+
+  if ! command -v arecord >/dev/null 2>&1; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Microphone raw LSB needs arecord from alsa-utils." >&2
+    echo "Install with: sudo apt install alsa-utils" >&2
+    rm -f "$RawFile" "$BitFile"
+    return 1
+  fi
+
+  echo -e "${TDim}Recording ${Seconds}s U8/8000Hz microphone sample for raw LSB bits...${TOff}" >&2
+  echo -e "${TDim}Skipping first ${SkipSamples} samples so startup/silence floor does not dominate first words.${TOff}" >&2
+
+  if ! arecord -q -d "$Seconds" -f U8 -r 8000 -t raw "$RawFile" >/dev/null 2>&1; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Microphone raw LSB sample failed. Check mic permission/device." >&2
+    rm -f "$RawFile" "$BitFile"
+    return 1
+  fi
+
+  # Extract the least significant bit of each unsigned 8-bit sample.
+  # Important: do not use the very first samples. Mic startup/gain settling/silence floor
+  # can make the first BIP39 words repeat. Skip a chunk, then take 256 LSB bits.
+  od -An -tu1 "$RawFile" | awk -v skip="$SkipSamples" '
+    {
+      for (i=1; i<=NF; i++) {
+        n++
+        if (n <= skip) continue
+        printf "%d", $i % 2
+        out++
+        if (out >= 256) exit
+      }
+    }
+  ' > "$BitFile"
+
+  if [ "$(wc -c < "$BitFile" | tr -d ' ')" -lt 256 ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Not enough microphone LSB bits collected." >&2
+    rm -f "$RawFile" "$BitFile"
+    return 1
+  fi
+
+  cat "$BitFile"
+  rm -f "$RawFile" "$BitFile"
+}
+
+
+hd_camera_noise_256_bits() {
+  local ImgFile
+  ImgFile=$(mktemp --suffix=.jpg 2>/dev/null || mktemp)
+
+  echo -e "${TDim}Capturing camera snapshot. Cover lens for dark-frame noise or point at messy scene.${TOff}" >&2
+
+  if command -v fswebcam >/dev/null 2>&1; then
+    fswebcam -q -r 640x480 --no-banner "$ImgFile" >/dev/null 2>&1 || { rm -f "$ImgFile"; return 1; }
+  elif command -v ffmpeg >/dev/null 2>&1; then
+    ffmpeg -y -loglevel error -f video4linux2 -i /dev/video0 -frames:v 1 "$ImgFile" >/dev/null 2>&1 || { rm -f "$ImgFile"; return 1; }
+  else
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Camera noise needs fswebcam or ffmpeg." >&2
+    echo "Install one: sudo apt install fswebcam   # or ffmpeg" >&2
+    rm -f "$ImgFile"
+    return 1
+  fi
+
+  hd_raw_file_lsb_256_bits "$ImgFile" 2048
+  local Status=$?
+  rm -f "$ImgFile"
+  return "$Status"
+}
+
+
+hd_webcam_frame_diff_256_bits() {
+  local TmpDir DiffFile
+  TmpDir=$(mktemp -d)
+  DiffFile="$TmpDir/diff.raw"
+
+  echo -e "${TDim}Capturing webcam frames for raw frame-difference bits...${TOff}" >&2
+
+  if command -v ffmpeg >/dev/null 2>&1; then
+    ffmpeg -y -loglevel error -f video4linux2 -i /dev/video0 -frames:v 5 "$TmpDir/frame_%02d.jpg" >/dev/null 2>&1 || { rm -rf "$TmpDir"; return 1; }
+  elif command -v fswebcam >/dev/null 2>&1; then
+    local i
+    for i in 1 2 3 4 5; do
+      fswebcam -q -r 640x480 --no-banner "$TmpDir/frame_${i}.jpg" >/dev/null 2>&1 || { rm -rf "$TmpDir"; return 1; }
+      sleep 0.15
+    done
+  else
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Webcam frame mode needs ffmpeg or fswebcam." >&2
+    rm -rf "$TmpDir"
+    return 1
+  fi
+
+  python3 - "$TmpDir" "$DiffFile" <<'PYEOF'
+import glob, sys
+frames = sorted(glob.glob(sys.argv[1] + "/frame_*"))
+out = bytearray()
+prev = None
+for fn in frames:
+    data = open(fn, "rb").read()
+    if prev is not None:
+        n = min(len(prev), len(data))
+        out.extend((prev[i] ^ data[i]) & 0xff for i in range(n))
+    prev = data
+open(sys.argv[2], "wb").write(out)
+PYEOF
+
+  hd_raw_file_lsb_256_bits "$DiffFile" 2048
+  local Status=$?
+  rm -rf "$TmpDir"
+  return "$Status"
+}
+
+
+hd_mouse_movement_256_bits() {
+  local Seconds="${1:-7}"
+  local LogFile
+  LogFile=$(mktemp)
+
+  echo -e "${TDim}Move the mouse/touchpad around for ${Seconds}s...${TOff}" >&2
+
+  if command -v xdotool >/dev/null 2>&1; then
+    local EndNow
+    EndNow=$(( $(date +%s) + Seconds ))
+    while [ "$(date +%s)" -lt "$EndNow" ]; do
+      printf '%s ' "$(date +%s%N)" >> "$LogFile"
+      xdotool getmouselocation 2>/dev/null >> "$LogFile"
+      sleep 0.02
+    done
+  else
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Mouse movement mode needs xdotool." >&2
+    echo "Install with: sudo apt install xdotool" >&2
+    rm -f "$LogFile"
+    return 1
+  fi
+
+  hd_numeric_log_lsb_256_bits "$LogFile"
+  local Status=$?
+  rm -f "$LogFile"
+  return "$Status"
+}
+
+
+hd_keyboard_timing_256_bits() {
+  local Count="${1:-64}"
+  local LogFile TTY Key i Last Now Delta
+  LogFile=$(mktemp)
+  TTY="/dev/tty"
+
+  {
+    echo
+    echo -e "${TBCya}${TBold}Keyboard Timing:${TOff} press random keys or Enter ${Count} times."
+    echo "Timing is recorded; key values are not needed."
+  } > "$TTY" 2>/dev/null || true
+
+  Last=$(date +%s%N)
+  for i in $(seq 1 "$Count"); do
+    if [ -r "$TTY" ]; then
+      read -rsn1 Key < "$TTY" || Key=""
+    else
+      read -rsn1 Key || Key=""
+    fi
+    Now=$(date +%s%N)
+    Delta=$((Now - Last))
+    printf '%s\t%s\t%s\n' "$i" "$Now" "$Delta" >> "$LogFile"
+    Last="$Now"
+  done
+  echo > "$TTY" 2>/dev/null || true
+
+  hd_file_sha256_to_bits "$LogFile"
+  rm -f "$LogFile"
+}
+
+hd_cpu_jitter_256_bits() {
+  python3 - <<'PYEOF'
+import time, os
+bits = []
+for i in range(20000):
+    t0 = time.perf_counter_ns()
+    x = 0
+    for j in range(97):
+        x = (x * 1103515245 + j + i + os.getpid()) & 0xffffffff
+    t1 = time.perf_counter_ns()
+    bits.append(str((t1 - t0) & 1))
+    if len(bits) >= 256:
+        break
+print("".join(bits))
+PYEOF
+}
+
+
+hd_disk_jitter_256_bits() {
+  local Dir LogFile F i Start End
+  Dir=$(mktemp -d)
+  LogFile="$Dir/log.txt"
+
+  for i in $(seq 1 256); do
+    F="$Dir/f_$i.bin"
+    Start=$(date +%s%N)
+    dd if=/dev/urandom of="$F" bs=64 count=1 status=none 2>/dev/null
+    od -An -tx1 "$F" >/dev/null 2>&1
+    End=$(date +%s%N)
+    printf '%s\t%s\t%s\t%s\n' "$i" "$Start" "$End" "$((End-Start))" >> "$LogFile"
+  done
+
+  hd_numeric_log_lsb_256_bits "$LogFile"
+  local Status=$?
+  rm -rf "$Dir"
+  return "$Status"
+}
+
+
+hd_network_jitter_256_bits() {
+  local Host="${1:-1.1.1.1}"
+  local LogFile i Start End
+  LogFile=$(mktemp)
+
+  echo -e "${TDim}Collecting raw-ish network timing bits with ping ${Host}...${TOff}" >&2
+  for i in $(seq 1 32); do
+    Start=$(date +%s%N)
+    ping -c 1 -W 1 "$Host" >/dev/null 2>&1 || true
+    End=$(date +%s%N)
+    printf '%s\t%s\t%s\t%s\n' "$i" "$Start" "$End" "$((End-Start))" >> "$LogFile"
+  done
+
+  hd_numeric_log_lsb_256_bits "$LogFile"
+  local Status=$?
+  rm -f "$LogFile"
+  return "$Status"
+}
+
+
+hd_temperature_sensor_256_bits() {
+  local LogFile EndNow Found f Val
+  LogFile=$(mktemp)
+  Found="no"
+  EndNow=$(( $(date +%s) + 5 ))
+
+  while [ "$(date +%s)" -lt "$EndNow" ]; do
+    printf 'time=%s\n' "$(date +%s%N)" >> "$LogFile"
+    for f in /sys/class/thermal/thermal_zone*/temp /sys/class/hwmon/hwmon*/temp*_input; do
+      [ -e "$f" ] || continue
+      [ -r "$f" ] || continue
+      Val=$(cat "$f" 2>/dev/null) || continue
+      [ -n "$Val" ] || continue
+      Found="yes"
+      printf '%s=%s\n' "$f" "$Val" >> "$LogFile"
+    done
+    sleep 0.1
+  done
+
+  if [ "$Found" != "yes" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} No readable temperature sensors found under /sys/class/thermal or /sys/class/hwmon." >&2
+    rm -f "$LogFile"
+    return 1
+  fi
+
+  hd_numeric_log_lsb_256_bits "$LogFile"
+  local Status=$?
+  rm -f "$LogFile"
+  return "$Status"
+}
+
+
+hd_battery_power_256_bits() {
+  local LogFile EndNow Found f Val ReadCount
+  LogFile=$(mktemp)
+  Found="no"
+  ReadCount=0
+  EndNow=$(( $(date +%s) + 5 ))
+
+  while [ "$(date +%s)" -lt "$EndNow" ]; do
+    printf 'time=%s\n' "$(date +%s%N)" >> "$LogFile"
+
+    for f in \
+      /sys/class/power_supply/*/capacity \
+      /sys/class/power_supply/*/voltage_now \
+      /sys/class/power_supply/*/current_now \
+      /sys/class/power_supply/*/power_now \
+      /sys/class/power_supply/*/charge_now \
+      /sys/class/power_supply/*/energy_now \
+      /sys/class/power_supply/*/status \
+      /sys/class/power_supply/*/online \
+      /sys/class/power_supply/*/type
+    do
+      [ -e "$f" ] || continue
+      [ -r "$f" ] || continue
+      Val=$(cat "$f" 2>/dev/null) || continue
+      [ -n "$Val" ] || continue
+
+      Found="yes"
+      ReadCount=$((ReadCount + 1))
+      printf '%s=%s\n' "$f" "$Val" >> "$LogFile"
+    done
+
+    sleep 0.1
+  done
+
+  if [ "$Found" != "yes" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} No readable battery/power stats found under /sys/class/power_supply." >&2
+    rm -f "$LogFile"
+    return 1
+  fi
+
+  echo -e "${TFGre}${TBold}Battery/power readable field samples:${TOff} $ReadCount" >&2
+  echo -e "${TDim}Extracting raw numeric LSB bits from battery/power log...${TOff}" >&2
+
+  hd_numeric_log_lsb_256_bits "$LogFile"
+  local Status=$?
+  rm -f "$LogFile"
+  return "$Status"
+}
+
+
+hd_static_source_256_bits() {
+  local LogFile EndNow Found
+  LogFile=$(mktemp)
+  Found="no"
+
+  echo -e "${TDim}Collecting Wi-Fi/Bluetooth radio scan/static data for about 8s...${TOff}" >&2
+
+  {
+    echo "radio-static-source-start $(date +%s%N)"
+    echo "host=$(hostname 2>/dev/null || true)"
+    echo "kernel=$(uname -a 2>/dev/null || true)"
+  } >> "$LogFile"
+
+  if command -v nmcli >/dev/null 2>&1; then
+    Found="yes"
+    {
+      echo "==== nmcli wifi rescan/list ===="
+      date +%s%N
+      nmcli dev wifi rescan 2>&1 || true
+      sleep 2
+      date +%s%N
+      nmcli -f IN-USE,BSSID,SSID,MODE,CHAN,RATE,SIGNAL,BARS,SECURITY dev wifi list --rescan yes 2>&1 || true
+      date +%s%N
+    } >> "$LogFile"
+  fi
+
+  if command -v iw >/dev/null 2>&1; then
+    Found="yes"
+    {
+      echo "==== iw scan ===="
+      date +%s%N
+      for dev in $(iw dev 2>/dev/null | awk '/Interface/ {print $2}'); do
+        echo "--- iw dev $dev scan ---"
+        iw dev "$dev" scan 2>&1 | sed -n '1,220p' || true
+        date +%s%N
+      done
+    } >> "$LogFile"
+  fi
+
+  if command -v bluetoothctl >/dev/null 2>&1; then
+    Found="yes"
+    {
+      echo "==== bluetoothctl scan ===="
+      date +%s%N
+      timeout 8s bluetoothctl --timeout 8 scan on 2>&1 || true
+      date +%s%N
+      bluetoothctl devices 2>&1 || true
+      bluetoothctl info 2>&1 || true
+      date +%s%N
+    } >> "$LogFile"
+  fi
+
+  if command -v rfkill >/dev/null 2>&1; then
+    {
+      echo "==== rfkill ===="
+      date +%s%N
+      rfkill list 2>&1 || true
+      date +%s%N
+    } >> "$LogFile"
+  fi
+
+  echo "radio-static-source-end $(date +%s%N)" >> "$LogFile"
+
+  if [ "$Found" != "yes" ]; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Static radio source needs nmcli, iw, or bluetoothctl." >&2
+    echo "Try: sudo apt install network-manager wireless-tools iw bluez" >&2
+    rm -f "$LogFile"
+    return 1
+  fi
+
+  hd_raw_file_lsb_256_bits "$LogFile" 0
+  local Status=$?
+  rm -f "$LogFile"
+  return "$Status"
+}
+
+
+hd_reaction_timing_256_bits() {
+  local TTY LogFile i Delay Key Start End
+  TTY="/dev/tty"
+  LogFile=$(mktemp)
+
+  {
+    echo
+    echo -e "${TBCya}${TBold}Human Reaction Timing:${TOff}"
+    echo "When you see NOW, hit any key as fast as you can. 12 rounds."
+    echo "Press any key to start."
+  } > "$TTY" 2>/dev/null || true
+  if [ -r "$TTY" ]; then read -rsn1 Key < "$TTY" || true; fi
+
+  for i in $(seq 1 12); do
+    Delay=$(python3 - <<'PYEOF'
+import random
+print(f"{random.uniform(0.4, 2.0):.3f}")
+PYEOF
+)
+    sleep "$Delay"
+    Start=$(date +%s%N)
+    echo -e "${TFYel}${TBold}NOW${TOff}" > "$TTY" 2>/dev/null || echo "NOW" >&2
+    if [ -r "$TTY" ]; then
+      read -rsn1 Key < "$TTY" || Key=""
+    else
+      read -rsn1 Key || Key=""
+    fi
+    End=$(date +%s%N)
+    printf '%s\t%s\t%s\t%s\t%s\n' "$i" "$Delay" "$Start" "$End" "$((End-Start))" >> "$LogFile"
+  done
+
+  hd_file_sha256_to_bits "$LogFile"
+  rm -f "$LogFile"
+}
+
 source_input_hd_wallet() {
   local HdSrcChoice="$1"
   local HdRunMode="${2:-ask}"
@@ -840,15 +1510,91 @@ source_input_hd_wallet() {
 
   case "$HdSrcChoice" in
     '1')
-      HdSrcLabel="RANDOM"
-      # Generate one 256-bit source up front so both-mode is consistent:
-      # 12-word uses the right/last 128 bits, 24-word uses all 256 bits.
-      HdSrcData="$(python3 - <<'PYEOF'
-import os
-print(''.join(f'{b:08b}' for b in os.urandom(32)))
-PYEOF
-)"
-      HdSrcDisplay="System random entropy from Python os.urandom, 256-bit source"
+      # Random Entropy source picker.
+      # First run asks. Reruns keep the previously saved random subtype.
+      local RandomKind
+      if [ "${HdRunMode,,}" = "last" ] || [ "${HdRunMode,,}" = "rerun_source" ]; then
+        case "${HdSrcLabel:-RANDOM}" in
+          RANDOM_MIC_NOISE)     RandomKind="mic" ;;
+          RANDOM_MIC_RAW_LSB)   RandomKind="mic" ;;
+          RANDOM_CAMERA_NOISE)  RandomKind="camera" ;;
+          RANDOM_WEBCAM_DIFF)   RandomKind="webcamdiff" ;;
+          RANDOM_MOUSE_MOVE)    RandomKind="mouse" ;;
+          RANDOM_CPU_JITTER)    RandomKind="cpu" ;;
+          RANDOM_DISK_JITTER)   RandomKind="disk" ;;
+          RANDOM_NET_JITTER)    RandomKind="network" ;;
+          RANDOM_TEMP_SENSOR)   RandomKind="temp" ;;
+          RANDOM_BATTERY_POWER) RandomKind="battery" ;;
+          RANDOM_STATIC_SOURCE) RandomKind="static" ;;
+          *)                    RandomKind="true" ;;
+        esac
+      else
+        RandomKind=$(hd_random_source_menu_pick)
+      fi
+
+      if [ "$RandomKind" = "back" ]; then
+        clear
+        jumpto mmhdsrc
+        return 0
+      fi
+
+      case "$RandomKind" in
+        mic)
+          HdSrcLabel="RANDOM_MIC_RAW_LSB"
+          HdSrcData="$(hd_microphone_raw_lsb_256_bits 2)" || { crap; return 1; }
+          HdSrcDisplay="Microphone noise raw LSB | arecord 2s U8 8000Hz raw | skip first 2048 samples | next 256 LSB bits -> source256"
+          ;;
+        camera)
+          HdSrcLabel="RANDOM_CAMERA_NOISE"
+          HdSrcData="$(hd_camera_noise_256_bits)" || { crap; return 1; }
+          HdSrcDisplay="Camera noise | snapshot file byte LSBs, skip header | first 256 raw bits -> source256"
+          ;;
+        webcamdiff)
+          HdSrcLabel="RANDOM_WEBCAM_DIFF"
+          HdSrcData="$(hd_webcam_frame_diff_256_bits)" || { crap; return 1; }
+          HdSrcDisplay="Webcam frame differences | XOR frame bytes | first 256 raw LSB bits -> source256"
+          ;;
+        mouse)
+          HdSrcLabel="RANDOM_MOUSE_MOVE"
+          HdSrcData="$(hd_mouse_movement_256_bits 7)" || { crap; return 1; }
+          HdSrcDisplay="Mouse/touch movement | x,y/timestamp numeric LSBs | first 256 raw bits -> source256"
+          ;;
+        cpu)
+          HdSrcLabel="RANDOM_CPU_JITTER"
+          HdSrcData="$(hd_cpu_jitter_256_bits)" || { crap; return 1; }
+          HdSrcDisplay="CPU timing jitter | loop delta LSBs | first 256 raw bits -> source256"
+          ;;
+        disk)
+          HdSrcLabel="RANDOM_DISK_JITTER"
+          HdSrcData="$(hd_disk_jitter_256_bits)" || { crap; return 1; }
+          HdSrcDisplay="Disk timing jitter | write/read timing delta LSBs | first 256 raw bits -> source256"
+          ;;
+        network)
+          HdSrcLabel="RANDOM_NET_JITTER"
+          HdSrcData="$(hd_network_jitter_256_bits 1.1.1.1)" || { crap; return 1; }
+          HdSrcDisplay="Network timing jitter | ping timing delta LSBs | first 256 raw bits -> source256"
+          ;;
+        temp)
+          HdSrcLabel="RANDOM_TEMP_SENSOR"
+          HdSrcData="$(hd_temperature_sensor_256_bits)" || { crap; return 1; }
+          HdSrcDisplay="Temperature sensor readings | temp/timestamp numeric LSBs | first 256 raw bits -> source256"
+          ;;
+        battery)
+          HdSrcLabel="RANDOM_BATTERY_POWER"
+          HdSrcData="$(hd_battery_power_256_bits)" || { crap; return 1; }
+          HdSrcDisplay="Battery/power stats | power/timestamp numeric LSBs | first 256 raw bits -> source256"
+          ;;
+        static)
+          HdSrcLabel="RANDOM_STATIC_SOURCE"
+          HdSrcData="$(hd_static_source_256_bits)" || { crap; return 1; }
+          HdSrcDisplay="Static source | Wi-Fi/Bluetooth scan log byte LSBs | first 256 raw bits -> source256"
+          ;;
+        *)
+          HdSrcLabel="RANDOM"
+          HdSrcData="$(hd_true_random_256_bits)"
+          HdSrcDisplay="Current True Random | Python os.urandom(32) -> source256"
+          ;;
+      esac
       ;;
     '2')
       HdSrcLabel="HEX"
@@ -1172,17 +1918,8 @@ RabbitHole Source: $RabbitHoleInput"
       SeedLoomWovenHex=$(sed -n '10p' "$SeedLoomTmp")
       rm -f "$SeedLoomTmp"
 
-      HdSrcDisplay="SeedLoom Seed: ${SeedLoomSeedString}
-SeedLoom Base SHA256: ${SeedLoomBaseSha}
-SeedLoom Base 256 Bits: ${SeedLoomBaseBits}
-SeedLoom Steering SHA256: ${SeedLoomSteerSha}
-SeedLoom Steering Bits: ${SeedLoomSteerBits}
-SeedLoom Weave Mode: ${SeedLoomMode}
-SeedLoom Lane A: ${SeedLoomLaneA}
-SeedLoom Lane B: ${SeedLoomLaneB}
-SeedLoom Lane C: ${SeedLoomLaneC}
-SeedLoom Woven 256 Bits: ${HdSrcData}
-SeedLoom Woven Hex: ${SeedLoomWovenHex}"
+      # Keep Origin short. Detailed SeedLoom values are passed as proper summary fields.
+      HdSrcDisplay="SeedLoom Seed: ${SeedLoomSeedString}"
       ;;
     'v')
       HdSrcLabel="BIBLE_VERSE_SHA256"
@@ -1317,9 +2054,11 @@ def source_to_bits(label, data, need_bits):
         patched = full24_bits[:128] + anchor_bits[128:132] + full24_bits[132:256]
         return patched, "anchor12-patched-4-bits"
 
-    if label == "RANDOM":
+    if label == "RANDOM" or label.startswith("RANDOM_"):
         clean = "".join(ch for ch in data if ch in "01")
         if clean:
+            if label.startswith("RANDOM_"):
+                return clean, label.lower() + "-256-source"
             return clean, "random-binary-256-source"
         return bytes_to_bits(os.urandom((need_bits + 7) // 8))[:need_bits], "random"
 
@@ -1594,6 +2333,15 @@ PYEOF
       HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
     fi
 
+    case "$HdSrcLabel" in
+      RANDOM|RANDOM_*)
+        [ -z "$HD_SOURCE_TRANSFORM" ] && HD_SOURCE_TRANSFORM="${HdSrcDisplay} | source256 | words"
+        HD_SOURCE_STRING="$HdSrcDisplay"
+        HD_SOURCE_SHA256_HEX=""
+        HD_DIRECT_PRIV_HEX_SOURCE="$HdEntropyHex"
+        ;;
+    esac
+
     if [ "$HdSrcLabel" = "HASHCHAIN_BIP39_WORDS" ]; then
       [ -z "$HD_SOURCE_TRANSFORM" ] && HD_SOURCE_TRANSFORM="seed string | HashFun #4 repeated -> raw 11-bit chunks | first 256 bits used directly as binary entropy | fresh checksum | full trace: $EBTC_WORK_DIR/hashchain_trace_last.txt"
       HD_SOURCE_STRING="${HashChainSeedString:-$HdSrcDisplay}"
@@ -1649,6 +2397,32 @@ PYEOF
       HD_SOURCE_SHA256_HEX=$(printf '%s' "$HdSrcDisplay" | sha256sum | awk '{print $1}')
       HD_DIRECT_PRIV_HEX_SOURCE="$HD_SOURCE_SHA256_HEX"
     fi
+
+    if [ "$HdSrcLabel" = "SEED_LOOM" ]; then
+      [ -z "$HD_SOURCE_TRANSFORM" ] && HD_SOURCE_TRANSFORM="SeedLoom seed | base sha256 lanes + steering bits | weave to source256 | words"
+      HD_SOURCE_STRING="$SeedLoomSeedString"
+      HD_SOURCE_SHA256_HEX="$SeedLoomBaseSha"
+      HD_DIRECT_PRIV_HEX_SOURCE="$HdEntropyHex"
+      HD_SEEDLOOM_SEED="${SeedLoomSeedString:-}"
+      HD_SEEDLOOM_BASE_SHA="${SeedLoomBaseSha:-}"
+      HD_SEEDLOOM_BASE_BITS="${SeedLoomBaseBits:-}"
+      HD_SEEDLOOM_STEER_SHA="${SeedLoomSteerSha:-}"
+      HD_SEEDLOOM_STEER_BITS="${SeedLoomSteerBits:-}"
+      HD_SEEDLOOM_MODE="${SeedLoomMode:-}"
+      HD_SEEDLOOM_LANE_A="${SeedLoomLaneA:-}"
+      HD_SEEDLOOM_LANE_B="${SeedLoomLaneB:-}"
+      HD_SEEDLOOM_LANE_C="${SeedLoomLaneC:-}"
+      HD_SEEDLOOM_WOVEN_HEX="${SeedLoomWovenHex:-}"
+    fi
+
+    # Generic user-entered source visibility fallback.
+    # If this source came from typed/pasted material and no Source Input Text was set yet,
+    # show the exact display/source value in the summary.
+    case "$HdSrcLabel" in
+      HEX|BINARY|DECIMAL|WIF)
+        [ -z "${HD_SOURCE_STRING:-}" ] && HD_SOURCE_STRING="$HdSrcDisplay"
+        ;;
+    esac
 
     # The 12-word Direct output should come from the normal 12-word entropy,
     # not from the full 256-bit source hash used by 24 full-source Direct.
@@ -1791,6 +2565,16 @@ PYEOF
   unset HD_SOURCE_SHA256_HEX
   unset HD_RABBIT_ORIGINAL
   unset HD_RABBIT_ITERATION
+  unset HD_SEEDLOOM_SEED
+  unset HD_SEEDLOOM_BASE_SHA
+  unset HD_SEEDLOOM_BASE_BITS
+  unset HD_SEEDLOOM_STEER_SHA
+  unset HD_SEEDLOOM_STEER_BITS
+  unset HD_SEEDLOOM_MODE
+  unset HD_SEEDLOOM_LANE_A
+  unset HD_SEEDLOOM_LANE_B
+  unset HD_SEEDLOOM_LANE_C
+  unset HD_SEEDLOOM_WOVEN_HEX
   unset HD_DIRECT_PRIV_HEX_SOURCE
   unset HD_OLD_256_BITS
   unset HD_BOTH_COLLECT
@@ -2758,9 +3542,17 @@ combine_12_24_summaries() {
       value=trim(value)
 
       if (label ~ /^Source Transform/) label="Source Transform"
+      else if (label ~ /^Source Input Text/) label="Source Input Text"
+      else if (label ~ /^Source \(Bible Verse\)/) label="Bible Verse Input Text"
+      else if (label ~ /^SHA256 \(Bible Verse\)/) label="Bible Verse SHA256"
+      else if (label ~ /^SHA256 \(string\)/) label="Source SHA256"
+      else if (label ~ /^SHA256 \(12-Anchored 24\)/) label="Source SHA256"
+      else if (label ~ /^SHA256 \(Rabbit Hole\)/) label="Source SHA256"
       else if (label ~ /^Source Bit Mode/) label="Source Bit Mode"
       else if (label ~ /^Entropy Fit/) label="Entropy Fit"
       else if (label ~ /^Entropy Hex Used/) label="Entropy Hex Used"
+      else if (label ~ /^Bible Verse Input Text/) label="Bible Verse Input Text"
+      else if (label ~ /^SeedLoom /) label=label
       else if (label ~ /^Mnemonic/) label="Mnemonic"
       else if (label ~ /^Passphrase Used/) label="Passphrase Used"
       else if (label ~ /^BIP39 Seed 512 bit/) label="BIP39 Seed 512 bit"
@@ -2786,16 +3578,29 @@ combine_12_24_summaries() {
       print "------------------------------------------------------------------------------------------------"
 
       wanted[1]="Source Transform"
-      wanted[2]="Source Bit Mode"
-      wanted[3]="Entropy Fit"
-      wanted[4]="Entropy Hex Used"
-      wanted[5]="Mnemonic"
-      wanted[6]="Passphrase Used"
-      wanted[7]="BIP39 Seed 512 bit"
-      wanted[8]="BIP32 Master PrvHex"
-      wanted[9]="Master Fingerprint"
+      wanted[2]="Source Input Text"
+      wanted[3]="Source SHA256"
+      wanted[4]="Bible Verse Input Text"
+      wanted[5]="Bible Verse SHA256"
+      wanted[6]="SeedLoom Seed"
+      wanted[7]="SeedLoom Base SHA256"
+      wanted[8]="SeedLoom Steering SHA256"
+      wanted[9]="SeedLoom Steering Bits"
+      wanted[10]="SeedLoom Weave Mode"
+      wanted[11]="SeedLoom Lane A"
+      wanted[12]="SeedLoom Lane B"
+      wanted[13]="SeedLoom Lane C"
+      wanted[14]="SeedLoom Woven Hex"
+      wanted[15]="Source Bit Mode"
+      wanted[16]="Entropy Fit"
+      wanted[17]="Entropy Hex Used"
+      wanted[18]="Mnemonic"
+      wanted[19]="Passphrase Used"
+      wanted[20]="BIP39 Seed 512 bit"
+      wanted[21]="BIP32 Master PrvHex"
+      wanted[22]="Master Fingerprint"
 
-      for (w=1; w<=9; w++) {
+      for (w=1; w<=22; w++) {
         label=wanted[w]
         key=sec "|" label
         if (key in summary_val) {
@@ -3687,7 +4492,10 @@ if SOURCE_TYPE in ("STRING_SHA256", "ANCHOR12_STRING_SHA256", "BIBLE_VERSE_SHA25
         else "12-Anchored 24" if SOURCE_TYPE == "ANCHOR12_STRING_SHA256"
         else "string"
     )
-    add_summary_field(1, f"Source ({source_name})", SOURCE_STRING)
+    if SOURCE_TYPE == "BIBLE_VERSE_SHA256":
+        add_summary_field(1, "Bible Verse Input Text", SOURCE_STRING)
+    else:
+        add_summary_field(1, "Source Input Text", SOURCE_STRING)
     if SOURCE_TYPE == "RABBIT_HOLE_SHA256":
         add_summary_field(1, "RabbitHole Original", RABBIT_ORIGINAL or "unknown")
         add_summary_field(1, "RabbitHole Iteration", RABBIT_ITERATION or "0")
@@ -3715,6 +4523,8 @@ else:
         add_summary_field(1, "Source Type", SOURCE_TYPE)
     if SOURCE_TRANSFORM:
         add_summary_field(2, "Source Transform", SOURCE_TRANSFORM)
+    if SOURCE_STRING and SOURCE_TYPE not in ("BIBLE_VERSE_SHA256",):
+        add_summary_field(3, "Source Input Text", SOURCE_STRING)
     if SOURCE_TYPE == "HASHCHAIN_BIP39_WORDS":
         # Keep HashChain readable in terminal summaries.
         if HASHCHAIN_SEED:
@@ -3730,6 +4540,25 @@ else:
         if HASHCHAIN_TRACE:
             steps = [x.strip() for x in HASHCHAIN_TRACE.split(" || ") if x.strip()]
             add_summary_field(2, "HashChain Trace", f"{len(steps)} steps saved to work file, hidden from main report")
+    if SOURCE_TYPE == "SEED_LOOM":
+        if SEEDLOOM_SEED:
+            add_summary_field(2, "SeedLoom Seed", SEEDLOOM_SEED)
+        if SEEDLOOM_BASE_SHA:
+            add_summary_field(2, "SeedLoom Base SHA256", SEEDLOOM_BASE_SHA)
+        if SEEDLOOM_STEER_SHA:
+            add_summary_field(2, "SeedLoom Steering SHA256", SEEDLOOM_STEER_SHA)
+        if SEEDLOOM_STEER_BITS:
+            add_summary_field(2, "SeedLoom Steering Bits", SEEDLOOM_STEER_BITS)
+        if SEEDLOOM_MODE:
+            add_summary_field(2, "SeedLoom Weave Mode", SEEDLOOM_MODE)
+        if SEEDLOOM_LANE_A:
+            add_summary_field(2, "SeedLoom Lane A", SEEDLOOM_LANE_A)
+        if SEEDLOOM_LANE_B:
+            add_summary_field(2, "SeedLoom Lane B", SEEDLOOM_LANE_B)
+        if SEEDLOOM_LANE_C:
+            add_summary_field(2, "SeedLoom Lane C", SEEDLOOM_LANE_C)
+        if SEEDLOOM_WOVEN_HEX:
+            add_summary_field(2, "SeedLoom Woven Hex", SEEDLOOM_WOVEN_HEX)
     if OLD_256_BITS:
         add_summary_field(2, "Old 256 Bits", OLD_256_BITS)
     if MASK_A and SOURCE_TYPE.startswith("URANDOM_11BIT_PATTERN"):
@@ -4267,9 +5096,10 @@ ${HD_REPORT_TIME_LINE}"
       echo -e "======= HD Wallet After Gen. Menu ================================================================================="
     echo -e " 1 ${TPipe} Just Save To $logF & $logF1"
     echo -e " 2 ${TPipe} Delete $logF & $logF1"
-    echo -e " 3 ${TPipe} Open URL(s)"
     echo -e " 4 ${TPipe} Open Interactive HTML Report"
-    echo -e " b ${TPipe} Browse BIP39 wordlist"
+    echo -e " g ${TPipe} QR graph-paper drawing helper ${TDim}[smallest QR, 9 body chunks]${TOff}"
+    echo -e " b ${TPipe} Browse BIP39 wordlist ${TDim}[terminal]${TOff}"
+    echo -e " B ${TPipe} Browse BIP39 wordlist ${TDim}[GUI/HTML]${TOff}"
     if [ -n "${HD_LAST_WORD_PARTIAL:-}" ]; then
       echo -e " w ${TPipe} Try a different valid final BIP39 word"
     fi
@@ -4314,6 +5144,14 @@ ${HD_REPORT_TIME_LINE}"
     fi
 
     case "$HdAfterKeyLower" in
+      'B')
+        hd_bip39_word_browser_gui
+        ;;
+
+      'B')
+        hd_bip39_word_browser_gui
+        ;;
+
       'b')
         hd_bip39_word_browser
         echo
@@ -4359,18 +5197,450 @@ ${HD_REPORT_TIME_LINE}"
         ;;
 
       '3')
-        HdUrls=$(printf '%s\n' "$hd_report" | awk '/\*URL\*/ {print $NF}' | sort -u)
-        if [ -z "$HdUrls" ]; then
-          echo "No HD wallet URLs found in report."
-        elif ! command -v xdg-open >/dev/null 2>&1; then
-          echo "xdg-open not found. URLs:"
-          printf '%s\n' "$HdUrls"
+        echo
+        echo -e "${TFYel}${TBold}Open URL(s) was removed for safety.${TOff}"
+        echo "Use option 4, Interactive HTML Report, and click individual mempool links there."
+        echo
+        ;;
+
+      'g')
+        local HdDrawQrTxt HdDrawHtml
+        HdDrawQrTxt=$(mktemp)
+        HdDrawHtml="$EBTC_WORK_DIR/e-btc_qr_draw_helper.html"
+
+        printf '%s\n' "$hd_qr_lines" > "$HdDrawQrTxt"
+
+        python3 - "$HdDrawQrTxt" "$HdDrawHtml" <<'PYEOF'
+import base64
+import html
+import io
+import re
+import sys
+from pathlib import Path
+
+qr_src = Path(sys.argv[1])
+out = Path(sys.argv[2])
+qr_text = qr_src.read_text(encoding="utf-8", errors="replace")
+
+def esc(s):
+    return html.escape(str(s), quote=True)
+
+def looks_like_mnemonic(value):
+    parts = str(value).strip().split()
+    return len(parts) in (12, 24) and all(re.fullmatch(r"[a-z]+", p) for p in parts)
+
+mnemonics = {}
+for raw in qr_text.splitlines():
+    if not raw.startswith("__EJR_QR__|"):
+        continue
+    parts = raw.split("|", 2)
+    if len(parts) != 3:
+        continue
+    label = parts[1].strip()
+    value = " ".join(parts[2].strip().split())
+    if "mnemonic" in label.lower() and looks_like_mnemonic(value):
+        mnemonics[len(value.split())] = value
+
+if not mnemonics:
+    out.write_text('<!doctype html><html><body><h1>QR drawing helper</h1><p>No 12-word or 24-word mnemonic QR payload found.</p></body></html>', encoding="utf-8")
+    print(out)
+    raise SystemExit(0)
+
+def make_qr_object(value, border=4):
+    import qrcode
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=border)
+    qr.add_data(value)
+    qr.make(fit=True)
+    return qr
+
+def make_matrix(value):
+    return make_qr_object(value, border=4).get_matrix()
+
+def make_body_matrix(value):
+    # Same smallest QR, but no quiet border. This is what we chunk into 9 pieces.
+    return make_qr_object(value, border=0).get_matrix()
+
+def make_qr_data_uri(value):
+    try:
+        import qrcode
+        import qrcode.image.svg
+        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=4)
+        qr.add_data(value)
+        qr.make(fit=True)
+        img = qr.make_image(image_factory=qrcode.image.svg.SvgImage, box_size=8)
+        buf = io.BytesIO()
+        img.save(buf)
+        return "data:image/svg+xml;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return ""
+
+def ranges(nums):
+    nums = sorted(nums)
+    if not nums:
+        return "none"
+    out = []
+    start = prev = nums[0]
+    for n in nums[1:]:
+        if n == prev + 1:
+            prev = n
+        else:
+            out.append(f"{start:02d}" if start == prev else f"{start:02d}-{prev:02d}")
+            start = prev = n
+    out.append(f"{start:02d}" if start == prev else f"{start:02d}-{prev:02d}")
+    return ", ".join(out)
+
+def chunk_letters(n):
+    return [chr(ord("A") + i) for i in range(n)]
+
+def split_sizes(total, parts=3):
+    base = total // parts
+    rem = total % parts
+    sizes = []
+    for i in range(parts):
+        sizes.append(base + (1 if i < rem else 0))
+    return sizes
+
+def starts_from_sizes(sizes):
+    starts = []
+    n = 1
+    for s in sizes:
+        starts.append(n)
+        n += s
+    return starts
+
+def make_chunk_data_9(body_matrix):
+    # Chunk only the QR body into 9 pieces. Quiet border is ignored for chunks.
+    body_size = len(body_matrix)
+    row_sizes = split_sizes(body_size, 3)
+    col_sizes = split_sizes(body_size, 3)
+    row_starts = starts_from_sizes(row_sizes)
+    col_starts = starts_from_sizes(col_sizes)
+    chunks = []
+    names = [["A1","A2","A3"], ["B1","B2","B3"], ["C1","C2","C3"]]
+    idx = 1
+
+    for rb in range(3):
+        r1 = row_starts[rb]
+        r2 = r1 + row_sizes[rb] - 1
+        for cb in range(3):
+            c1 = col_starts[cb]
+            c2 = c1 + col_sizes[cb] - 1
+            name = names[rb][cb]
+            rows = []
+            for r in range(r1, r2 + 1):
+                black_cols = []
+                for c in range(c1, c2 + 1):
+                    if body_matrix[r-1][c-1]:
+                        black_cols.append(c - c1 + 1)
+                rows.append((r, ranges(black_cols)))
+            chunks.append({
+                "idx": idx,
+                "name": name,
+                "r1": r1, "r2": r2,
+                "c1": c1, "c2": c2,
+                "local_cols": c2 - c1 + 1,
+                "rows": rows
+            })
+            idx += 1
+    return body_size, row_sizes, col_sizes, chunks
+
+def render_matrix(matrix, body_size, row_sizes, col_sizes, border=4):
+    # Render full scannable QR including quiet border, but draw heavy chunk lines
+    # only across the QR body. The blank quiet border is ignored for chunking.
+    size = len(matrix)
+    body_row_breaks = []
+    acc = border
+    for s in row_sizes[:-1]:
+        acc += s
+        body_row_breaks.append(acc)
+    body_col_breaks = []
+    acc = border
+    for s in col_sizes[:-1]:
+        acc += s
+        body_col_breaks.append(acc)
+
+    cells = []
+    for r in range(size):
+        for c in range(size):
+            in_body = border <= r < border + body_size and border <= c < border + body_size
+            cls = "black" if matrix[r][c] else "white"
+            border_cls = ""
+            if in_body and (r + 1) in body_row_breaks:
+                border_cls += " chunk-bottom"
+            if in_body and (c + 1) in body_col_breaks:
+                border_cls += " chunk-right"
+            if not in_body:
+                border_cls += " quiet"
+            cells.append(f'<div class="cell {cls}{border_cls}" title="paper r{r+1} c{c+1}"></div>')
+    return f'<div class="qr-matrix" style="grid-template-columns:repeat({size}, 1fr)">' + "".join(cells) + '</div>'
+
+def render_chunk_map(body_size, row_sizes, col_sizes, section_key, chunks):
+    rows = []
+    for rb in range(3):
+        tds = []
+        for cb in range(3):
+            ch = chunks[rb * 3 + cb]
+            tds.append(
+                f"<td><button type=\"button\" class=\"chunk-btn\" onclick=\"openChunkModal('{section_key}-chunk-{ch['idx']}')\">"
+                f"<b>Section {ch['idx']}</b><br><small>{ch['name']}<br>body r{ch['r1']:02d}-{ch['r2']:02d}<br>body c{ch['c1']:02d}-{ch['c2']:02d}</small>"
+                f"</button></td>"
+            )
+        rows.append("<tr>" + "".join(tds) + "</tr>")
+    return '<table class="chunk-map">' + "".join(rows) + '</table>'
+
+def render_chunk_matrix(body_matrix, ch, extra_class=""):
+    cells = []
+    for r in range(ch["r1"], ch["r2"] + 1):
+        for c in range(ch["c1"], ch["c2"] + 1):
+            cls = "black" if body_matrix[r-1][c-1] else "white"
+            cells.append(f'<div class="cell {cls}"></div>')
+    return f'<div class="qr-chunk {extra_class}" style="grid-template-columns:repeat({ch["local_cols"]}, 1fr)">' + "".join(cells) + '</div>'
+
+def render_chunk_overlay(chunks, section_key):
+    buttons = []
+    for ch in chunks:
+        buttons.append(
+            f"<button type=\"button\" class=\"overlay-btn\" title=\"Section {ch['idx']} | {ch['name']}\" "
+            f"onclick=\"openChunkModal('{section_key}-chunk-{ch['idx']}')\">{ch['idx']}</button>"
+        )
+    return '<div class="qr-overlay-grid">' + ''.join(buttons) + '</div>'
+
+def render_chunk_gallery(body_matrix, chunks, section_key):
+    cards = []
+    for ch in chunks:
+        cards.append(f'''
+        <button type="button" class="chunk-thumb" onclick="openChunkModal('{section_key}-chunk-{ch["idx"]}')">
+          <div class="chunk-thumb-top"><b>Section {ch["idx"]}</b><span>{ch["name"]}</span></div>
+          {render_chunk_matrix(body_matrix, ch, 'thumb-grid')}
+          <div class="chunk-thumb-meta">body r{ch["r1"]:02d}-{ch["r2"]:02d} | body c{ch["c1"]:02d}-{ch["c2"]:02d}</div>
+        </button>''')
+    return '<div class="chunk-gallery">' + ''.join(cards) + '</div>'
+
+def render_chunk_modals(body_matrix, chunks, section_key):
+    parts = []
+    for ch in chunks:
+        row_lines = []
+        for r, local_cols in ch["rows"]:
+            row_lines.append(f'<tr><td>{r:02d}</td><td>{esc(local_cols)}</td></tr>')
+        parts.append(f'''
+        <template id="{section_key}-chunk-{ch["idx"]}">
+          <div class="modal-card">
+            <h3>Section {ch["idx"]} <span class="muted">({ch["name"]})</span></h3>
+            <p class="hint">No white space in this chunk view. This is the QR body section only.</p>
+            <div class="modal-grid-wrap">{render_chunk_matrix(body_matrix, ch, 'modal-grid')}</div>
+            <p class="hint">Body rows {ch["r1"]:02d}-{ch["r2"]:02d} | body cols {ch["c1"]:02d}-{ch["c2"]:02d} | local cols 01-{ch["local_cols"]:02d}</p>
+            <table><thead><tr><th>Body row</th><th>Local black columns to fill</th></tr></thead><tbody>{''.join(row_lines)}</tbody></table>
+          </div>
+        </template>''')
+    return ''.join(parts)
+
+def render_chunks(chunks):
+    cards = []
+    for ch in chunks:
+        row_lines = []
+        for r, local_cols in ch["rows"]:
+            row_lines.append(f'<tr><td>{r:02d}</td><td>{esc(local_cols)}</td></tr>')
+        cards.append(f'''
+        <details class="chunk-card">
+          <summary><b>{ch["name"]}</b> <small>body rows {ch["r1"]:02d}-{ch["r2"]:02d}, body cols {ch["c1"]:02d}-{ch["c2"]:02d}</small></summary>
+          <p class="hint">Ignore quiet border. Use local columns 01-{ch["local_cols"]:02d} inside this chunk. Fill only the listed black squares.</p>
+          <table><thead><tr><th>Body row</th><th>Local black columns to fill</th></tr></thead><tbody>{"".join(row_lines)}</tbody></table>
+        </details>''')
+    return "".join(cards)
+
+def render_section(word_count, mnemonic):
+    matrix = make_matrix(mnemonic)
+    body_matrix = make_body_matrix(mnemonic)
+    paper_size = len(matrix)
+    body_size, row_sizes, col_sizes, chunks = make_chunk_data_9(body_matrix)
+    dark = sum(1 for row in body_matrix for cell in row if cell)
+    uri = make_qr_data_uri(mnemonic)
+    img = f'<img src="{uri}" alt="{word_count}-word QR">' if uri else '<div class="missing">qrcode SVG unavailable</div>'
+    section_key = f'qr{word_count}'
+    return f'''
+    <section class="mn-section" id="qr{word_count}">
+      <h2>{word_count}-word mnemonic QR drawing guide</h2>
+      <div class="stats">
+        <div><b>QR body</b><br>{body_size} × {body_size} modules</div>
+        <div><b>Paper grid</b><br>{paper_size} × {paper_size} including quiet border</div>
+        <div><b>Error correction</b><br>L, smallest / least forgiving</div>
+        <div><b>Chunks</b><br>9 body pieces, quiet border ignored</div>
+        <div><b>Dark body modules</b><br>{dark}</div>
+      </div>
+      <div class="topgrid">
+        <div class="panel">
+          <h3>Normal QR preview</h3>
+          {img}
+          <details><summary>Mnemonic words</summary><p class="words">{esc(mnemonic)}</p></details>
+        </div>
+        <div class="panel">
+          <h3>Graph-paper grid preview</h3>
+          <p class="hint">1 graph-paper square = 1 QR module. Blank quiet border is shown but ignored for the 9 chunk pieces. Click a numbered section for a no-whitespace popup view.</p>
+          <div class="qr-preview-wrap">
+            {render_matrix(matrix, body_size, row_sizes, col_sizes, 4)}
+            {render_chunk_overlay(chunks, section_key)}
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Section map</h3>
+        <p class="hint">You now get both views per phrase: the whole QR and section 1-9 views. Click any section below or on the full preview.</p>
+        {render_chunk_map(body_size, row_sizes, col_sizes, section_key, chunks)}
+      </div>
+      <div class="panel">
+        <h3>Section 1-9 previews (no white space)</h3>
+        <p class="hint">These are body-only chunk views with no quiet border. Use them as drawing aids, or click to enlarge in a popup.</p>
+        {render_chunk_gallery(body_matrix, chunks, section_key)}
+      </div>
+      <div class="panel">
+        <h3>Chunk-by-chunk fill list</h3>
+        <p class="hint">Each row lists local chunk columns to fill black. “none” means leave that row blank in that chunk.</p>
+        {render_chunks(chunks)}
+      </div>
+      <div class="hidden-templates">{render_chunk_modals(body_matrix, chunks, section_key)}</div>
+    </section>'''
+
+sections = []
+if 12 in mnemonics:
+    sections.append(render_section(12, mnemonics[12]))
+if 24 in mnemonics:
+    sections.append(render_section(24, mnemonics[24]))
+
+page = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-btc QR Graph-Paper Drawing Helper</title>
+<style>
+:root {{ --bg:#0b1020; --panel:#111827; --panel2:#172033; --text:#e5e7eb; --muted:#9ca3af; --line:#2d3748; --cyan:#67e8f9; --yellow:#fde047; }}
+* {{ box-sizing:border-box; }}
+body {{ margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }}
+header {{ position:sticky; top:0; z-index:10; background:rgba(11,16,32,.95); border-bottom:1px solid var(--line); padding:16px 20px; backdrop-filter:blur(8px); }}
+h1 {{ margin:0; font-size:1.25rem; }}
+header p {{ color:var(--muted); margin:.35rem 0 0; }}
+nav {{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }}
+nav a, button {{ background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; text-decoration:none; }}
+main {{ padding:18px; }}
+.mn-section {{ background:rgba(17,24,39,.72); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:18px; }}
+h2 {{ color:var(--cyan); margin:.1rem 0 1rem; }}
+h3 {{ color:var(--yellow); margin:.1rem 0 .75rem; }}
+.hint {{ color:var(--muted); }}
+.stats {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px; }}
+.stats div,.panel,.chunk-card {{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; }}
+.topgrid {{ display:grid; grid-template-columns:minmax(280px,380px) minmax(360px,1fr); gap:14px; align-items:start; }}
+.panel img {{ max-width:260px; width:100%; background:white; padding:10px; border-radius:10px; display:block; margin:auto; }}
+.words {{ overflow-wrap:anywhere; }}
+.qr-matrix {{ display:grid; width:min(100%, 760px); aspect-ratio:1/1; border:2px solid var(--cyan); background:white; }}
+.cell {{ border:1px solid rgba(0,0,0,.08); min-width:0; min-height:0; }}
+.black {{ background:#000; }}
+.white {{ background:#fff; }}
+.chunk-right {{ border-right:2px solid #e11d48; }}
+.chunk-bottom {{ border-bottom:2px solid #e11d48; }}
+.quiet {{ background:#f8fafc; }}
+.chunk-map {{ width:100%; border-collapse:collapse; }}
+.chunk-map td {{ border:1px solid var(--line); padding:10px; text-align:center; }}
+.chunk-card {{ margin:10px 0; padding:0; overflow:hidden; }}
+.chunk-card summary {{ cursor:pointer; padding:12px; display:flex; justify-content:space-between; gap:10px; }}
+.chunk-card table {{ width:100%; border-collapse:collapse; }}
+.chunk-card th,.chunk-card td {{ border-top:1px solid var(--line); padding:8px; text-align:left; }}
+.chunk-card td:first-child {{ width:90px; color:var(--cyan); }}
+.qr-preview-wrap {{ position:relative; width:min(100%,760px); margin:0 auto; }}
+.qr-preview-wrap .qr-matrix {{ width:100%; }}
+.qr-overlay-grid {{ position:absolute; inset:0; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:0; pointer-events:none; }}
+.overlay-btn {{ pointer-events:auto; align-self:stretch; justify-self:stretch; border:1px dashed rgba(103,232,249,.55); background:rgba(15,23,42,.15); color:#67e8f9; font-weight:700; font-size:1.15rem; cursor:pointer; }}
+.overlay-btn:hover {{ background:rgba(103,232,249,.18); }}
+.chunk-btn {{ width:100%; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:10px; cursor:pointer; }}
+.chunk-btn:hover,.chunk-thumb:hover {{ border-color:var(--cyan); transform:translateY(-1px); }}
+.chunk-gallery {{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }}
+.chunk-thumb {{ background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:14px; padding:10px; text-align:left; cursor:pointer; }}
+.chunk-thumb-top {{ display:flex; justify-content:space-between; gap:8px; margin-bottom:8px; }}
+.chunk-thumb-meta {{ margin-top:8px; color:var(--muted); font-size:.86rem; }}
+.qr-chunk {{ display:grid; aspect-ratio:1/1; background:#fff; border:2px solid var(--cyan); }}
+.thumb-grid {{ width:min(100%,220px); margin:auto; }}
+.modal-grid {{ width:min(100%,480px); margin:0 auto; }}
+.hidden-templates {{ display:none; }}
+.modal-backdrop {{ position:fixed; inset:0; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; padding:20px; z-index:1000; }}
+.modal-backdrop.open {{ display:flex; }}
+.modal-shell {{ width:min(900px,96vw); max-height:92vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:0 20px 60px rgba(0,0,0,.45); }}
+.modal-top {{ display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:10px; }}
+.modal-close {{ background:#7f1d1d; color:#fff; border:1px solid #991b1b; border-radius:10px; padding:8px 12px; cursor:pointer; }}
+.modal-card table {{ width:100%; border-collapse:collapse; margin-top:12px; }}
+.modal-card th,.modal-card td {{ border-top:1px solid var(--line); padding:8px; text-align:left; }}
+.modal-card td:first-child {{ width:100px; color:var(--cyan); }}
+.muted {{ color:var(--muted); font-weight:400; }}
+@media (max-width:900px) {{ .topgrid {{ grid-template-columns:1fr; }} .chunk-gallery {{ grid-template-columns:1fr 1fr; }} }}
+@media print {{
+  header {{ position:static; }}
+  nav, button {{ display:none; }}
+  .mn-section,.panel,.chunk-card {{ break-inside:avoid; page-break-inside:avoid; }}
+}}
+</style>
+</head>
+<body>
+<header>
+  <h1>e-btc QR Graph-Paper Drawing Helper</h1>
+  <p>Smallest QR / EC-L drawing guide for hand-copying mnemonic QR codes onto graph paper, with both full-view and separate section 1-9 views.</p>
+  <nav>
+    {'<a href="#qr12">12-word</a>' if 12 in mnemonics else ''}
+    {'<a href="#qr24">24-word</a>' if 24 in mnemonics else ''}
+    <button onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">Expand fill lists</button>
+    <button onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">Collapse fill lists</button>
+    <button onclick="window.print()">Print</button>
+  </nav>
+</header>
+<main>
+  <section class="mn-section">
+    <h2>How to draw it</h2>
+    <ol>
+      <li>Use one graph-paper square per QR module.</li>
+      <li>Draw the full paper grid size, including the 4-square blank quiet border.</li>
+      <li>Ignore the blank border when chunking. Split only the QR body into 9 pieces: A1-C3.</li>
+      <li>Fill black body squares chunk by chunk using the local-column lists, or click sections 1-9 for enlarged chunk-only views.</li>
+      <li>Scan the finished drawing to verify it reads the mnemonic.</li>
+    </ol>
+  </section>
+  {''.join(sections)}
+</main>
+<div id="chunkModal" class="modal-backdrop" onclick="if(event.target===this) closeChunkModal()">
+  <div class="modal-shell">
+    <div class="modal-top">
+      <h2 style="margin:0">QR section detail</h2>
+      <button type="button" class="modal-close" onclick="closeChunkModal()">Close</button>
+    </div>
+    <div id="chunkModalBody"></div>
+  </div>
+</div>
+<script>
+function openChunkModal(id){{
+  const tpl=document.getElementById(id);
+  const body=document.getElementById('chunkModalBody');
+  const modal=document.getElementById('chunkModal');
+  if(!tpl||!body||!modal) return;
+  body.innerHTML=tpl.innerHTML;
+  modal.classList.add('open');
+}}
+function closeChunkModal(){{
+  const modal=document.getElementById('chunkModal');
+  const body=document.getElementById('chunkModalBody');
+  if(body) body.innerHTML='';
+  if(modal) modal.classList.remove('open');
+}}
+document.addEventListener('keydown', function(ev){{ if(ev.key==='Escape') closeChunkModal(); }});
+</script>
+</body>
+</html>'''
+out.write_text(page, encoding="utf-8")
+print(out)
+PYEOF
+
+        rm -f "$HdDrawQrTxt"
+        if command -v xdg-open >/dev/null 2>&1; then
+          xdg-open "$HdDrawHtml" >/dev/null 2>&1 & disown
+          echo "Opened QR graph-paper drawing helper: $HdDrawHtml"
         else
-          while IFS= read -r HdUrl; do
-            [ -z "$HdUrl" ] && continue
-            xdg-open "$HdUrl" >/dev/null 2>&1 & disown
-          done <<< "$HdUrls"
-          echo "Opened HD wallet URL(s)."
+          echo "QR graph-paper drawing helper written:"
+          echo "$HdDrawHtml"
         fi
         ;;
 
@@ -4419,23 +5689,75 @@ def make_qr_data_uri(value):
     try:
         import qrcode
         import qrcode.image.svg
-        img = qrcode.make(value, image_factory=qrcode.image.svg.SvgImage, box_size=8, border=2)
+
+        # Build explicitly through QRCode instead of qrcode.make().
+        # qrcode.make() + SVG factories can be fussy across versions and used
+        # to fail silently here, which made the interactive report show no QRs.
+        qr = qrcode.QRCode(
+            version=None,
+            error_correction=qrcode.constants.ERROR_CORRECT_M,
+            box_size=8,
+            border=2,
+        )
+        qr.add_data(value)
+        qr.make(fit=True)
+        img = qr.make_image(image_factory=qrcode.image.svg.SvgImage)
+
         buf = io.BytesIO()
         img.save(buf)
         return "data:image/svg+xml;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-    except Exception:
-        return ""
+    except Exception as e:
+        return "ERROR:" + str(e)
 
 def split_reports(text):
     labels = list(REPORT_LABEL_RE.finditer(text))
+
+    # Some terminal reports have an outer "HD REPORT" wrapper before the real
+    # 12/24 headings. If regex labels are not found, force-split on plain
+    # report-heading lines so the interactive page does not dump everything into HD.
     if not labels:
-        return [("HD REPORT", text.strip())]
+        fallback_re = re.compile(
+            r'(?m)^(12-WORD BIP39 REPORT|12-WORD LEFT HALF REPORT|12-WORD RIGHT HALF REPORT|'
+            r'24-WORD FULL SOURCE REPORT|24-WORD BIP39 REPORT|'
+            r'24-WORD LEFT HASH-EXTENDED REPORT|24-WORD RIGHT HASH-EXTENDED REPORT)\s*$'
+        )
+        fallback = list(fallback_re.finditer(text))
+        if not fallback:
+            return [("HD REPORT", text.strip())] if text.strip() else []
+
+        out_reports = []
+        for i, m in enumerate(fallback):
+            label = m.group(1)
+            body_start = m.end()
+            body_end = fallback[i + 1].start() if i + 1 < len(fallback) else len(text)
+            out_reports.append((label, text[body_start:body_end].strip()))
+        return out_reports
+
     out_reports = []
     for i, m in enumerate(labels):
         label = m.group(1)
         body_start = m.end()
         body_end = labels[i + 1].start() if i + 1 < len(labels) else len(text)
-        out_reports.append((label, text[body_start:body_end].strip()))
+        body = text[body_start:body_end].strip()
+
+        # Guard against an outer HD wrapper containing both report headings.
+        # Re-run the fallback splitter on that body and use it if it finds real panes.
+        inner = []
+        fallback_re = re.compile(
+            r'(?m)^(12-WORD BIP39 REPORT|12-WORD LEFT HALF REPORT|12-WORD RIGHT HALF REPORT|'
+            r'24-WORD FULL SOURCE REPORT|24-WORD BIP39 REPORT|'
+            r'24-WORD LEFT HASH-EXTENDED REPORT|24-WORD RIGHT HASH-EXTENDED REPORT)\s*$'
+        )
+        fallback = list(fallback_re.finditer(body))
+        if fallback:
+            for j, fm in enumerate(fallback):
+                ilabel = fm.group(1)
+                istart = fm.end()
+                iend = fallback[j + 1].start() if j + 1 < len(fallback) else len(body)
+                inner.append((ilabel, body[istart:iend].strip()))
+            out_reports.extend(inner)
+        else:
+            out_reports.append((label, body))
     return out_reports
 
 def split_body_summary(body):
@@ -4455,9 +5777,9 @@ def parse_account_cards(detail_text):
     if not matches:
         return [("Report Details", detail_text.strip())] if detail_text.strip() else []
     cards = []
+    # Skip pre-account intro/header text. It usually contains no useful data in
+    # the interactive page and creates a useless "Intro details" card.
     pre = detail_text[:matches[0].start()].strip()
-    if pre and not set(pre) <= {"="}:
-        cards.append(("Intro", pre))
     for i, m in enumerate(matches):
         start = m.end()
         stop = matches[i + 1].start() if i + 1 < len(matches) else len(detail_text)
@@ -4557,7 +5879,12 @@ def make_qr_grid(items):
     cards = []
     for label, value in items:
         uri = make_qr_data_uri(value)
-        img = f'<img src="{uri}" alt="QR for {esc(label)}">' if uri else '<div class="qrmissing">qrcode module missing</div>'
+        if uri.startswith("ERROR:"):
+            img = f'<div class="qrmissing">QR generation failed: {esc(uri[6:])}</div>'
+        elif uri:
+            img = f'<img src="{uri}" alt="QR for {esc(label)}">'
+        else:
+            img = '<div class="qrmissing">QR unavailable</div>'
         cards.append(f"""
         <div class="qrcard">
           <div class="qrlabel">{esc(label)}</div>
@@ -4566,10 +5893,19 @@ def make_qr_grid(items):
         </div>""")
     return '<div class="qrgrid">' + "\n".join(cards) + '</div>'
 
+def linkify_mempool_urls(s):
+    # Make mempool URLs clickable in the interactive report.
+    # target=_blank opens a new tab; rel avoids giving the new tab opener access.
+    def repl(m):
+        url = m.group(0)
+        safe_url = esc(url)
+        return f'<a class="mempool-link" href="{safe_url}" target="_blank" rel="noopener noreferrer">{safe_url}</a>'
+    return re.sub(r'https://mempool\.space/address/[A-Za-z0-9]+', repl, esc(s))
+
 def render_pre(text):
     lines = []
     for line in text.splitlines():
-        safe = esc(line)
+        safe = linkify_mempool_urls(line)
         s = line.strip()
         if s.startswith("*Balance*") and "LOOKUP_FAILED" not in s:
             try:
@@ -4587,6 +5923,8 @@ def render_pre(text):
                 safe = f'<span class="volume-line">{safe}</span>'
         elif s.startswith("*Address*"):
             safe = f'<span class="address-line">{safe}</span>'
+        elif s.startswith("*URL*"):
+            safe = f'<span class="url-line">{safe}</span>'
         elif s.startswith("*WIF*") or s.startswith("*PrvHex*") or "xprv" in s or "xpub" in s or "zprv" in s or "zpub" in s:
             safe = f'<span class="key-line">{safe}</span>'
         lines.append(safe)
@@ -4661,7 +5999,9 @@ if hits:
     rows = []
     for h in hits:
         cls = "balance" if h["kind"] == "BALANCE" else "volume"
-        rows.append(f'<tr class="{cls}"><td>{esc(h["kind"])}</td><td>{esc(h["source"])}</td><td>{esc(h["account"])}</td><td>{esc(h["amount"])}</td><td><code>{esc(h["address"])}</code></td></tr>')
+        addr = esc(h["address"])
+        addr_html = f'<a class="mempool-link" href="https://mempool.space/address/{addr}" target="_blank" rel="noopener noreferrer"><code>{addr}</code></a>' if addr else ""
+        rows.append(f'<tr class="{cls}"><td>{esc(h["kind"])}</td><td>{esc(h["source"])}</td><td>{esc(h["account"])}</td><td>{esc(h["amount"])}</td><td>{addr_html}</td></tr>')
     hit_html = f"""
     <section class="hits">
       <h2>Hits</h2>
@@ -4675,18 +6015,64 @@ for report_label, body in reports:
     col = report_col_name(report_label)
     cards = []
     for idx, (title, block) in enumerate(parse_account_cards(detail), start=1):
+        # 12-word Direct is padded from 128 bits, which is more confusing than useful.
+        # Keep Direct only for the 24/full-source side in the interactive page.
+        if col == "12-WORD" and "direct p2pkh" in title.lower():
+            continue
         cards.append(render_card(report_label, idx, title, block, open_by_default=False))
     columns.setdefault(col, []).append((report_label, cards))
     fields = parse_summary_fields(summary)
     if fields:
         summary_blocks.append((col, fields))
 
-column_html = []
-for col in sorted(columns.keys(), key=lambda x: 0 if x=="12-WORD" else 1 if x=="24-WORD" else 9):
+def build_report_pane(col_key, heading, subheading, pane_class):
+    groups = []
+    for report_label, cards in columns.get(col_key, []):
+        if not cards:
+            continue
+        groups.append(f'<div class="report-group"><h3>{esc(report_label)}</h3>{"".join(cards)}</div>')
+    body = "".join(groups) if groups else '<p class="hint">No data for this side.</p>'
+    return (
+        f'<section class="report-pane {pane_class}">'
+        f'<div class="pane-title"><h2>{esc(heading)}</h2><p>{esc(subheading)}</p></div>'
+        f'{body}'
+        f'</section>'
+    )
+
+left_report_html = build_report_pane(
+    "12-WORD",
+    "12-word report",
+    "Left pane: 128-bit entropy / 12-word BIP39. Direct single-key is intentionally hidden here.",
+    "pane12"
+)
+right_report_html = build_report_pane(
+    "24-WORD",
+    "24-word report",
+    "Right pane: full 256-bit source / 24-word BIP39. Direct single-key belongs here.",
+    "pane24"
+)
+
+extra_report_html = ""
+for col in sorted(k for k in columns.keys() if k not in ("12-WORD", "24-WORD")):
     groups = []
     for report_label, cards in columns[col]:
-        groups.append(f'<div class="report-group"><h2>{esc(report_label)}</h2>{"".join(cards)}</div>')
-    column_html.append(f'<section class="report-column">{"".join(groups)}</section>')
+        if cards:
+            groups.append(f'<div class="report-group"><h3>{esc(report_label)}</h3>{"".join(cards)}</div>')
+    if groups:
+        extra_report_html += f'<section class="report-column extra-report"><h2>{esc(col)}</h2>{"".join(groups)}</section>'
+
+report_split_html = (
+    '<section class="report-split-wrap">'
+    '<h2>Detailed Report Split</h2>'
+    '<p class="hint">Everything below is forced into two panes: 12-word on the left, 24-word on the right.</p>'
+    '<div class="report-split-two">'
+    + left_report_html
+    + right_report_html
+    + '</div>'
+    + extra_report_html
+    + '</section>'
+)
+
 
 summary_html_parts = []
 if summary_blocks or combined_summary:
@@ -4698,10 +6084,85 @@ if summary_blocks or combined_summary:
     summary_html_parts.append('</section>')
 summary_html = "\n".join(summary_html_parts)
 
+def looks_like_mnemonic(value):
+    parts = str(value).strip().split()
+    return len(parts) in (12, 24) and all(re.fullmatch(r"[a-z]+", p) for p in parts)
+
+def mnemonic_qr_items_from_summaries():
+    # Use qr_items first. The QR generator already knows about both mnemonics,
+    # while Summary Combined parsing can miss them depending on report formatting.
+    items = []
+
+    for label, value in qr_items:
+        if "mnemonic" in str(label).lower() and looks_like_mnemonic(value):
+            count = len(value.split())
+            if count == 12:
+                clean_label = "12-word mnemonic"
+            elif count == 24:
+                clean_label = "24-word mnemonic"
+            else:
+                clean_label = f"{count}-word mnemonic"
+            items.append((clean_label, " ".join(value.split())))
+
+    # Secondary fallback: parsed summary fields.
+    for title, fields in summary_blocks:
+        for label, value in fields:
+            if label.strip().startswith("Mnemonic") and looks_like_mnemonic(value):
+                count = len(value.split())
+                items.append((f"{count}-word mnemonic", " ".join(value.split())))
+
+    # Last fallback: raw combined summary.
+    if combined_summary:
+        for m in re.finditer(r'^\*\d*\s*Mnemonic(?: \((12|24)\))?\*\s*([a-z]+(?:\s+[a-z]+){11,23})\s*$', combined_summary, re.M):
+            value = " ".join(m.group(2).split())
+            if looks_like_mnemonic(value):
+                count = len(value.split())
+                items.append((f"{count}-word mnemonic", value))
+
+    seen = set()
+    out = []
+    for label, value in items:
+        key = (len(value.split()), value)
+        if key not in seen:
+            seen.add(key)
+            out.append((label, value))
+
+    # Stable order: 12 first, 24 second.
+    out.sort(key=lambda item: (len(item[1].split()), item[0]))
+    return out
+
+def make_single_qr_card(label, value):
+    uri = make_qr_data_uri(value)
+    img = f'<img src="{uri}" alt="QR for {esc(label)}">' if uri else '<div class="qrmissing">qrcode module missing</div>'
+    return f"""
+      <div class="qrcard mnemonic-only">
+        <div class="qrlabel">{esc(label)}</div>
+        {img}
+        <details><summary>mnemonic words</summary><code>{esc(value)}</code></details>
+      </div>"""
+
+mnemonic_qr_html = ""
+mnemonic_qrs = mnemonic_qr_items_from_summaries()
+if mnemonic_qrs:
+    by_count = {len(value.split()): (label, value) for label, value in mnemonic_qrs}
+    left = make_single_qr_card("12-WORD MNEMONIC", by_count[12][1]) if 12 in by_count else '<div class="qrcard empty"><div class="qrlabel">12-WORD MNEMONIC</div><p class="hint">Not found.</p></div>'
+    right = make_single_qr_card("24-WORD MNEMONIC", by_count[24][1]) if 24 in by_count else '<div class="qrcard empty"><div class="qrlabel">24-WORD MNEMONIC</div><p class="hint">Not found.</p></div>'
+    mnemonic_qr_html = (
+        '<section class="mnemonicqrs">'
+        '<h2>Quick Mnemonic QR Codes</h2>'
+        '<p class="hint">Split view: 12-word phrase on the left, 24-word phrase on the right.</p>'
+        '<div class="mnemonic-split">'
+        '<div class="mnemonic-side"><h3>12-word</h3>' + left + '</div>'
+        '<div class="mnemonic-side"><h3>24-word</h3>' + right + '</div>'
+        '</div>'
+        '</section>'
+    )
+
+
+# Redundant bottom QR drawer removed.
+# QR cards already appear in their relevant 12-word/24-word report sections,
+# and mnemonic QR cards are pinned near the top.
 qr_all_html = ""
-if qr_items:
-    all_qrs = [(clean_qr_label(l), v) for l, v in qr_items]
-    qr_all_html = f'<section class="allqrs"><details><summary>All QR codes ({len(all_qrs)})</summary>{make_qr_grid(all_qrs)}</details></section>'
 
 page = f"""<!doctype html>
 <html lang="en">
@@ -4723,9 +6184,36 @@ header p {{ margin:.35rem 0 0; color:var(--muted); }}
 button,input {{ background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 11px; }}
 input {{ min-width:260px; flex:1; }}
 main {{ padding:18px; }}
-.hits, .combined, .allqrs, .report-column {{ background:rgba(17,24,39,.72); border:1px solid var(--line); border-radius:18px; padding:14px; margin-bottom:16px; }}
-.hits h2, .combined h2, .report-group h2 {{ margin:0 0 12px; color:var(--cyan); }}
-.layout {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:16px; align-items:start; }}
+.hits, .combined, .mnemonicqrs, .allqrs, .report-column {{ background:rgba(17,24,39,.72); border:1px solid var(--line); border-radius:18px; padding:14px; margin-bottom:16px; }}
+.hits h2, .combined h2, .mnemonicqrs h2, .report-group h2 {{ margin:0 0 12px; color:var(--cyan); }}
+.hint {{ color:var(--muted); margin:.2rem 0 1rem; }}
+.mnemonicqrs {{ border-color:rgba(103,232,249,.55); background:rgba(14,35,55,.72); }}
+.mnemonic-split {{ display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }}
+.mnemonic-side {{ background:rgba(17,24,39,.72); border:1px solid var(--line); border-radius:16px; padding:12px; }}
+.mnemonic-side h3 {{ color:var(--yellow); margin:.1rem 0 .7rem; }}
+.mnemonic-only img {{ width:210px; height:210px; }}
+.report-split-wrap {{ background:rgba(17,24,39,.72); border:1px solid var(--line); border-radius:18px; padding:14px; margin-bottom:16px; }}
+.report-split-wrap > h2 {{ margin:.1rem 0 .25rem; color:var(--cyan); }}
+.report-split-two {{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }}
+.report-pane {{ min-width:0; background:rgba(11,16,32,.42); border:1px solid var(--line); border-radius:16px; padding:12px; }}
+.pane12 {{ border-color:rgba(253,224,71,.42); }}
+.pane24 {{ border-color:rgba(103,232,249,.42); }}
+.pane-title {{ border-bottom:1px solid var(--line); margin:-2px 0 12px; padding-bottom:10px; }}
+.pane-title h2 {{ margin:.1rem 0 .25rem; color:var(--yellow); }}
+.pane-title p {{ margin:0; color:var(--muted); }}
+.report-group h3 {{ color:var(--cyan); margin:12px 0 8px; }}
+.extra-report {{ margin-top:16px; }}
+.secondary {{ opacity:.92; }}
+@media (max-width:900px) {{
+  .mnemonic-split, .report-split-two {{ grid-template-columns:1fr; }}
+}}
+@media print {{
+  header {{ position:static; }}
+  .toolbar {{ display:none; }}
+  details:not([open]) > *:not(summary) {{ display:none !important; }}
+  .mnemonicqrs, .hits, .combined, .report-group, .report-pane {{ break-inside:avoid; page-break-inside:avoid; }}
+  .mnemonic-split, .report-split-two {{ grid-template-columns:1fr 1fr; }}
+}}
 .card,.summary-card {{ background:var(--panel); border:1px solid var(--line); border-radius:14px; margin:10px 0; overflow:hidden; }}
 .card[open],.summary-card[open] {{ box-shadow:0 0 0 1px rgba(103,232,249,.18); }}
 summary {{ cursor:pointer; padding:12px 14px; display:flex; justify-content:space-between; gap:12px; align-items:center; }}
@@ -4741,18 +6229,22 @@ th {{ color:var(--muted); width:210px; }}
 .badge.balance {{ background:rgba(134,239,172,.15); }}
 .badge.volume {{ background:rgba(253,224,71,.15); }}
 .address-line {{ color:var(--cyan); }}
+.url-line {{ color:var(--cyan); }}
+.mempool-link {{ color:var(--cyan); text-decoration:underline; text-underline-offset:2px; }}
+.mempool-link:hover {{ color:white; }}
 .key-line {{ color:#bfdbfe; }}
 .qrgrid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; padding:12px; border-top:1px solid var(--line); }}
 .qrcard {{ background:#0f172a; border:1px solid var(--line); border-radius:12px; padding:10px; }}
 .qrcard img {{ width:100%; max-width:180px; background:white; padding:8px; border-radius:8px; display:block; margin:auto; }}
 .qrlabel {{ font-weight:700; color:var(--cyan); margin-bottom:8px; }}
 .hidden {{ display:none !important; }}
+.qrmissing {{ color:#fecaca; background:#450a0a; border:1px solid #991b1b; border-radius:10px; padding:10px; overflow-wrap:anywhere; }}
 </style>
 </head>
 <body>
 <header>
   <h1>e-btc Interactive HD Report</h1>
-  <p>Hits stay visible, raw combined summary opens first, and account/address sections stay collapsed with hints.</p>
+  <p>Hits, Summary Combined, and Quick Mnemonic QRs stay full-width; detailed reports are split into left 12-word and right 24-word panes with QR cards kept in their matching sections.</p>
   <div class="toolbar">
     <button onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">Expand all</button>
     <button onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">Collapse all</button>
@@ -4762,15 +6254,13 @@ th {{ color:var(--muted); width:210px; }}
 <main>
   {hit_html}
   {summary_html}
-  <div class="layout">
-    {"".join(column_html)}
-  </div>
-  {qr_all_html}
+  {mnemonic_qr_html}
+  {report_split_html}
 </main>
 <script>
 function filterSections(q) {{
   q = q.toLowerCase();
-  document.querySelectorAll('.card,.summary-card,.hits,.allqrs').forEach(el => {{
+  document.querySelectorAll('.card,.summary-card,.hits,.mnemonicqrs,.report-pane,.extra-report').forEach(el => {{
     const show = !q || el.innerText.toLowerCase().includes(q);
     el.classList.toggle('hidden', !show);
     if (q && show && el.tagName.toLowerCase()==='details') el.open = true;
@@ -5569,6 +7059,277 @@ ensure_bitwords() {
   return 1
 }
 
+
+
+hd_bip39_word_browser_gui() {
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download word list: $bitwords"
+    crap
+    return 1
+  fi
+
+  local HdBip39Html
+  HdBip39Html="$EBTC_WORK_DIR/e-btc_bip39_wordlist_browser.html"
+
+  python3 - "$bitwords" "$HdBip39Html" <<'PYEOF'
+import html
+import sys
+from pathlib import Path
+
+wordlist = Path(sys.argv[1])
+out = Path(sys.argv[2])
+words = [w.strip() for w in wordlist.read_text(encoding="utf-8", errors="replace").splitlines() if w.strip()]
+
+def esc(s):
+    return html.escape(str(s), quote=True)
+
+def bin11(n):
+    return format(n, "011b")
+
+rows = []
+for line_no, word in enumerate(words, start=1):
+    idx = line_no - 1
+    rows.append(f"""
+      <tr data-word="{esc(word)}" data-dec="{idx:04d}" data-hex="{idx:03X}" data-bin="{bin11(idx)}">
+        <td>{idx:04d}</td>
+        <td>{idx:03X}</td>
+        <td>{bin11(idx)}</td>
+        <td class="word">{esc(word)}</td>
+      </tr>""")
+
+page = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-btc BIP39 Wordlist Browser</title>
+<style>
+:root {{ --bg:#08111f; --panel:#0f172a; --text:#e5e7eb; --muted:#94a3b8; --line:#334155; --cyan:#67e8f9; --yellow:#fde047; }}
+* {{ box-sizing:border-box; }}
+body {{ margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }}
+header {{ position:sticky; top:0; z-index:10; background:rgba(8,17,31,.96); border-bottom:1px solid var(--line); padding:14px 18px; }}
+h1 {{ margin:0 0 8px; font-size:1.25rem; color:var(--cyan); }}
+.controls {{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }}
+input {{ flex:1; min-width:220px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:1rem; }}
+button {{ background:#172033; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 12px; cursor:pointer; }}
+button:hover {{ border-color:var(--cyan); }}
+.meta {{ color:var(--muted); margin-top:8px; }}
+main {{ padding:16px; }}
+.table-wrap {{ height:calc(100vh - 136px); overflow:auto; border:1px solid var(--line); border-radius:12px; background:var(--panel); }}
+table {{ width:100%; border-collapse:separate; border-spacing:0; background:var(--panel); }}
+th,td {{ border-bottom:1px solid var(--line); padding:7px 9px; text-align:left; font-variant-numeric:tabular-nums; }}
+thead th {{ position:sticky; top:0; background:#111c31; color:var(--yellow); z-index:20; box-shadow:0 2px 0 var(--line); }}
+tr:hover {{ background:#172033; }}
+.word {{ color:var(--cyan); font-weight:700; }}
+.hidden {{ display:none; }}
+@media print {{
+  header {{ position:static; }}
+  .table-wrap {{ height:auto; overflow:visible; border:0; }}
+  .controls button {{ display:none; }}
+  thead th {{ position:static; }}
+}}
+</style>
+</head>
+<body>
+<header>
+  <h1>e-btc BIP39 Wordlist Browser</h1>
+  <div class="controls">
+    <input id="q" placeholder="Search word, dec, hex, or bin..." autofocus>
+    <button onclick="clearSearch()">Clear</button>
+    <button onclick="window.print()">Print</button>
+  </div>
+  <div class="meta"><span id="count">{len(words)}</span> visible / {len(words)} total. Columns: DEC | HEX | BIN | Word.</div>
+</header>
+<main>
+<div class="table-wrap">
+<table id="tbl">
+<thead><tr><th>DEC</th><th>HEX</th><th>BIN</th><th>Word</th></tr></thead>
+<tbody>
+{''.join(rows)}
+</tbody>
+</table>
+</div>
+</main>
+<script>
+const q = document.getElementById('q');
+const rows = Array.from(document.querySelectorAll('tbody tr'));
+const count = document.getElementById('count');
+
+function applyFilter() {{
+  const term = q.value.trim().toLowerCase();
+  let visible = 0;
+  rows.forEach(r => {{
+    const hay = [r.dataset.word, r.dataset.dec, r.dataset.hex.toLowerCase(), r.dataset.bin].join(' ');
+    const show = !term || hay.includes(term);
+    r.classList.toggle('hidden', !show);
+    if (show) visible++;
+  }});
+  count.textContent = visible;
+}}
+
+function clearSearch() {{
+  q.value = '';
+  applyFilter();
+  q.focus();
+}}
+
+q.addEventListener('input', applyFilter);
+</script>
+</body>
+</html>
+"""
+out.write_text(page, encoding="utf-8")
+print(out)
+PYEOF
+
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$HdBip39Html" >/dev/null 2>&1 & disown
+    echo "Opened BIP39 GUI wordlist browser: $HdBip39Html"
+  else
+    echo "BIP39 GUI wordlist browser written:"
+    echo "$HdBip39Html"
+  fi
+}
+
+
+hd_bip39_word_browser() {
+  if ! ensure_bitwords; then
+    echo -e "${TBold}${TFRed}ERROR:${TOff} Could not find or download word list: $bitwords"
+    crap
+    return 1
+  fi
+
+  hd_bip39_print_table() {
+    local Start="${1:-1}"
+    local End="${2:-40}"
+    awk -v s="$Start" -v e="$End" '
+      BEGIN {
+        print "DEC  | HEX | BIN         | Word"
+        print "-----|-----|-------------|----------------"
+      }
+      NR >= s && NR <= e {
+        idx = NR - 1
+        printf "%04d | %03X | %s | %s\n", idx, idx, dec2bin11(idx), $0
+      }
+      function dec2bin11(n,    b,i,p) {
+        b = ""
+        for (i = 10; i >= 0; i--) {
+          p = 2 ^ i
+          if (n >= p) { b = b "1"; n -= p }
+          else b = b "0"
+        }
+        return b
+      }
+    ' "$bitwords"
+  }
+
+  hd_bip39_search_table() {
+    local Query="$1"
+    awk -v q="${Query,,}" '
+      BEGIN {
+        count = 0
+        print "DEC  | HEX | BIN         | Word"
+        print "-----|-----|-------------|----------------"
+      }
+      {
+        w = tolower($0)
+        if (index(w, q) > 0) {
+          idx = NR - 1
+          printf "%04d | %03X | %s | %s\n", idx, idx, dec2bin11(idx), $0
+          count++
+          if (count >= 80) exit
+        }
+      }
+      END {
+        if (count == 0) print "No matches."
+        else if (count >= 80) print "...first 80 matches shown."
+      }
+      function dec2bin11(n,    b,i,p) {
+        b = ""
+        for (i = 10; i >= 0; i--) {
+          p = 2 ^ i
+          if (n >= p) { b = b "1"; n -= p }
+          else b = b "0"
+        }
+        return b
+      }
+    ' "$bitwords"
+  }
+
+  local Query LineNo Word Start End Total
+  Total=$(grep -cve '^[[:space:]]*$' "$bitwords" 2>/dev/null || echo 0)
+  [ "$Total" -eq 2048 ] 2>/dev/null || Total=2048
+
+  while true; do
+    clear
+    echo -e "${TInvert}${TBold}${TFYel}==== BIP39 WORDLIST BROWSER ====${TOff}"
+    echo
+    echo -e "Wordlist: ${TDim}${bitwords}${TOff}"
+    echo
+    echo "Enter:"
+    echo "  word/search text  = search"
+    echo "  0-2047            = show by BIP39 DEC index"
+    echo "  1-2048            = also accepted as line number if exact line desired"
+    echo "  /                 = show first 40 words"
+    echo "  \\ or q            = back"
+    echo
+    echo -e "${TFYel}${TBold}Search/index:${TOff} "
+    read -r Query
+
+    Query=$(printf '%s' "$Query" | tr -d '\r')
+    [ "$Query" = "\\" ] && return 0
+    [ "${Query,,}" = "q" ] && return 0
+
+    if [ -z "$Query" ] || [ "$Query" = "/" ]; then
+      echo
+      echo "First 40 BIP39 words:"
+      hd_bip39_print_table 1 40
+      crap
+      continue
+    fi
+
+    if [[ "$Query" =~ ^[0-9]+$ ]]; then
+      if [ "$Query" -ge 0 ] && [ "$Query" -le 2047 ]; then
+        LineNo=$((Query + 1))
+        Word=$(sed -n "${LineNo}p" "$bitwords")
+        echo
+        echo -e "${TFGre}${TBold}BIP39 index:${TOff} $Query"
+        echo -e "${TFGre}${TBold}Line number:${TOff}  $LineNo"
+        echo -e "${TFGre}${TBold}Word:${TOff}         $Word"
+        echo
+        Start=$((LineNo - 5)); [ "$Start" -lt 1 ] && Start=1
+        End=$((LineNo + 5)); [ "$End" -gt "$Total" ] && End="$Total"
+        echo "Nearby:"
+        hd_bip39_print_table "$Start" "$End"
+        crap
+        continue
+      fi
+      if [ "$Query" -ge 1 ] && [ "$Query" -le 2048 ]; then
+        LineNo="$Query"
+        Word=$(sed -n "${LineNo}p" "$bitwords")
+        echo
+        echo -e "${TFGre}${TBold}Line number:${TOff}  $LineNo"
+        echo -e "${TFGre}${TBold}BIP39 index:${TOff} $((LineNo - 1))"
+        echo -e "${TFGre}${TBold}Word:${TOff}         $Word"
+        echo
+        echo "Nearby:"
+        Start=$((LineNo - 5)); [ "$Start" -lt 1 ] && Start=1
+        End=$((LineNo + 5)); [ "$End" -gt "$Total" ] && End="$Total"
+        hd_bip39_print_table "$Start" "$End"
+        crap
+        continue
+      fi
+    fi
+
+    echo
+    echo -e "${TFGre}${TBold}Matches for:${TOff} $Query"
+    echo
+    hd_bip39_search_table "$Query"
+    crap
+  done
+}
+
+
 ensure_bible_txt() {
   local bible_var_name="$1"
   local current_path="${!bible_var_name}"
@@ -5658,193 +7419,143 @@ about_html_page() {
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>e-btc About / Flow Guide</title>
-  <style>
-    :root {
-      --bg:#0b1020; --panel:#111827; --panel2:#172033; --text:#e5e7eb; --muted:#9ca3af;
-      --line:#2d3748; --cyan:#67e8f9; --green:#86efac; --yellow:#fde047; --red:#fca5a5;
-    }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
-    header { padding:2.5rem 1.25rem; background:linear-gradient(135deg, rgba(23,32,51,.95), rgba(11,16,32,.9)); border-bottom:1px solid var(--line); }
-    main { width:min(1120px, calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
-    h1 { margin:0; font-size:clamp(2rem,5vw,3.6rem); letter-spacing:-.04em; }
-    h2 { margin-top:2.5rem; padding-bottom:.45rem; border-bottom:1px solid var(--line); color:var(--cyan); }
-    h3 { color:var(--yellow); margin-bottom:.25rem; }
-    p, li { color:var(--text); }
-    .sub { color:var(--muted); max-width:880px; font-size:1.05rem; }
-    .nav { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1.1rem; }
-    .nav a { color:var(--cyan); border:1px solid rgba(103,232,249,.35); padding:.35rem .6rem; border-radius:999px; text-decoration:none; font-size:.9rem; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem; }
-    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:1rem; }
-    .warn { border-left:5px solid var(--red); background:rgba(252,165,165,.08); padding:1rem; border-radius:12px; }
-    .good { border-left:5px solid var(--green); background:rgba(134,239,172,.08); padding:1rem; border-radius:12px; }
-    pre { overflow:auto; background:#060b16; border:1px solid var(--line); border-radius:14px; padding:1rem; color:#dbeafe; }
-    code { color:#dbeafe; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-    table { width:100%; border-collapse:collapse; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:1rem 0; }
-    th,td { border-bottom:1px solid var(--line); padding:.75rem; text-align:left; vertical-align:top; }
-    th { color:var(--cyan); background:rgba(103,232,249,.1); }
-    footer { color:var(--muted); text-align:center; padding:2rem; border-top:1px solid var(--line); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-btc About / Current Guide</title>
+<style>
+:root{--bg:#08111f;--panel:#0f172a;--panel2:#172033;--text:#e5e7eb;--muted:#94a3b8;--line:#334155;--cyan:#67e8f9;--green:#86efac;--yellow:#fde047;--red:#fca5a5}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+header{padding:2.4rem 1.25rem;background:linear-gradient(135deg,rgba(23,32,51,.95),rgba(8,17,31,.94));border-bottom:1px solid var(--line)}
+main{width:min(1180px,calc(100% - 2rem));margin:0 auto;padding:2rem 0 4rem}
+h1{margin:0;font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.04em} h2{margin-top:2.25rem;padding-bottom:.45rem;border-bottom:1px solid var(--line);color:var(--cyan)} h3{color:var(--yellow)}
+.sub,.muted{color:var(--muted)} .nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.1rem}.nav a{color:var(--cyan);border:1px solid rgba(103,232,249,.35);padding:.35rem .6rem;border-radius:999px;text-decoration:none;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1rem}.warn{border-left:5px solid var(--red);background:rgba(252,165,165,.08);padding:1rem;border-radius:12px}.good{border-left:5px solid var(--green);background:rgba(134,239,172,.08);padding:1rem;border-radius:12px}
+pre{overflow:auto;background:#060b16;border:1px solid var(--line);border-radius:14px;padding:1rem;color:#dbeafe}code{color:#dbeafe;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:1rem 0}th,td{border-bottom:1px solid var(--line);padding:.75rem;text-align:left;vertical-align:top}th{color:var(--cyan);background:rgba(103,232,249,.1)}
+footer{color:var(--muted);text-align:center;padding:2rem;border-top:1px solid var(--line)}
+</style>
 </head>
 <body>
-<header>
-  <main>
-    <h1>e-btc About / Flow Guide</h1>
-    <p class="sub">Current guide for the shared 256-bit source model, entered mnemonic relationships, rolling, HashChain cleanup, direct sections, and the interactive report.</p>
-    <nav class="nav">
-      <a href="#safety">Safety</a>
-      <a href="#source256">source256</a>
-      <a href="#mnemonic">Mnemonic input</a>
-      <a href="#rolling">Rolling</a>
-      <a href="#hashchain">HashChain</a>
-      <a href="#interactive">Interactive report</a>
-      <a href="#menu">Summary menu</a>
-      <a href="#files">Files</a>
-    </nav>
-  </main>
-</header>
+<header><main>
+<h1>e-btc About / Current Guide</h1>
+<p class="sub">Guide for the e-btc BIP39/BIP32 learning lab: shared <code>source256</code>, entered mnemonic bridges, environmental entropy experiments, interactive reports, GUI word browser, and QR graph-paper drawing helper.</p>
+<nav class="nav">
+<a href="#safety">Safety</a><a href="#source256">source256</a><a href="#inputs">Inputs</a><a href="#mnemonic">Mnemonic</a><a href="#reports">Reports</a><a href="#qr">QR helper</a><a href="#wordbrowser">Word browser</a><a href="#rolling">Rolling</a><a href="#menus">Menus</a><a href="#files">Files</a>
+</nav>
+</main></header>
 
 <main>
-  <section id="safety" class="warn">
-    <h2>Safety</h2>
-    <p>This is a Bitcoin/BIP39 learning lab. It can display mnemonics, private keys, WIFs, xprvs, BIP39 seeds, and direct private hex. Do not use weak, predictable, generated, pasted, logged, or screen-displayed material for real funded wallets.</p>
-  </section>
+<section id="safety" class="warn">
+<h2>Safety</h2>
+<p>This is a Bitcoin/BIP39 learning lab. It can display mnemonics, private keys, WIFs, xprvs, BIP39 seeds, and direct private hex. Do not use weak, predictable, generated, pasted, logged, screen-displayed, or experimental material for real funded wallets.</p>
+</section>
 
-  <section id="source256">
-    <h2>Core model: one 256-bit source</h2>
-    <div class="card">
-      <pre><code>source256
+<section id="source256"><h2>Core model: one shared 256-bit source</h2><div class="card">
+<pre><code>source256
   ├─ first 128 bits -> 12-word BIP39 report
   └─ full 256 bits  -> 24-word BIP39 report</code></pre>
-      <p>The 12-word and 24-word phrases no longer need to match as phrases. They are bit-related through the same source. Each report gets its own fresh BIP39 checksum.</p>
-    </div>
-  </section>
+<p>The 12-word and 24-word phrases do not need to match as phrases. They are related through the same source. Each side gets its own correct BIP39 checksum.</p>
+</div></section>
 
-  <section id="mnemonic">
-    <h2>Entered mnemonic behavior</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>24 words / 23 + final word</h3>
-        <pre><code>decode 24-word entropy -> source256
+<section id="inputs"><h2>HD From Input Bits sources</h2><div class="grid">
+<div class="card"><h3>Random Entropy</h3><p>Environmental source picker with true random, raw microphone LSB, camera/webcam bytes, mouse timing, CPU/disk/network jitter, temperature, battery/power, and Wi-Fi/Bluetooth static-style scan data.</p></div>
+<div class="card"><h3>Typed inputs</h3><p>Hex, binary, decimal, WIF, and string input can be converted into the shared 256-bit model.</p></div>
+<div class="card"><h3>HashChain / Rabbit Hole / Seed Loom</h3><p>String-like sources preserve source text where practical. Rabbit Hole chains SHA256 outputs. HashChain builds BIP39 word sequences from chained 11-bit values.</p></div>
+</div></section>
+
+<section id="mnemonic"><h2>Entered mnemonic behavior</h2><div class="grid">
+<div class="card"><h3>24 words / 23 + final word</h3><pre><code>decode 24-word entropy -> source256
 first 128 bits -> 12-word report
-all 256 bits   -> 24-word report</code></pre>
-      </div>
-      <div class="card">
-        <h3>12 words / 11 + final word</h3>
-        <pre><code>12-word BIP39 grid = 132 bits
+all 256 bits   -> 24-word report</code></pre></div>
+<div class="card"><h3>12 words / 11 + final word</h3><pre><code>12-word BIP39 grid = 132 bits
   128 entropy bits
   4 checksum bits
 
 source256 =
   full 132-bit grid
-  + first 124 bits of same grid</code></pre>
-      </div>
-      <div class="card">
-        <h3>Partial final-word scan</h3>
-        <p>For 11 or 23 words, the picker can list valid final words. Press <code>a</code> to scan all candidates using the chosen wallet settings. Hits show a compact preview, then you can use that word or keep scanning.</p>
-      </div>
-    </div>
-  </section>
+  + first 124 bits of same grid</code></pre></div>
+<div class="card"><h3>Partial final-word scan</h3><p>For 11 or 23 words, list valid final words or press <code>a</code> to scan all candidates using current wallet settings.</p></div>
+</div></section>
 
-  <section id="rolling">
-    <h2>Rolling / reroll</h2>
-    <div class="card">
-      <pre><code>old_full264 = old source256 + checksum8
+<section id="reports"><h2>Reports and interactive HTML</h2><div class="card">
+<p>Summary menu item <code>4</code> writes:</p><pre><code>~/e-btc/e-btc_hd_interactive_report.html</code></pre>
+<pre><code>Hits
+Summary Combined
+Quick Mnemonic QR Codes
+
+Detailed Report Split
+┌──────────────────────┬──────────────────────┐
+│ 12-word report       │ 24-word report       │
+│ left pane            │ right pane           │
+└──────────────────────┴──────────────────────┘</code></pre>
+<p>QR cards stay inside matching report sections. The redundant bottom QR drawer was removed.</p>
+</div></section>
+
+<section id="qr"><h2>QR graph-paper drawing helper</h2><div class="card">
+<p>Summary menu item <code>g</code> writes:</p><pre><code>~/e-btc/e-btc_qr_draw_helper.html</code></pre>
+<p>Uses smallest QR mode <code>ERROR_CORRECT_L</code>. The 4-module quiet border is kept for scanning, but body chunking ignores it and splits the QR body into nine clickable sections.</p>
+<pre><code>1 2 3
+4 5 6
+7 8 9</code></pre>
+</div></section>
+
+<section id="wordbrowser"><h2>BIP39 wordlist browsers</h2><div class="card">
+<p><code>b</code> opens terminal browser. <code>B</code> opens GUI/HTML browser from <code>1,2,B</code> or after-summary menu.</p>
+<pre><code>~/e-btc/e-btc_bip39_wordlist_browser.html</code></pre>
+<pre><code>DEC  | HEX | BIN         | Word
+-----|-----|-------------|----------------
+0000 | 000 | 00000000000 | abandon</code></pre>
+<p>The GUI browser has a sticky table header and can search word, decimal index, hex, or binary.</p>
+</div></section>
+
+<section id="rolling"><h2>Rolling / reroll</h2><div class="card">
+<pre><code>old_full264 = old source256 + checksum8
 new source256 = old_full264[11:264] + 000</code></pre>
-      <p>Rolling removes the leftmost 11 bits from the 264-bit source+checksum stream, keeps 253 bits, pads the right with <code>000</code>, then rebuilds the 12-word and 24-word reports.</p>
-      <table>
-        <tr><th>Key</th><th>Action</th></tr>
-        <tr><td><code>r</code></td><td>Roll shared source to a chosen roll number.</td></tr>
-        <tr><td><code>l</code></td><td>Loop reroll until a selected hit is found.</td></tr>
-        <tr><td><code>v</code></td><td>Toggle whether loop stops on volume/history or only balance.</td></tr>
-      </table>
-    </div>
-  </section>
+<p>Rolling removes the leftmost 11 bits from the 264-bit source+checksum stream, keeps 253 bits, pads the right with <code>000</code>, then rebuilds 12-word and 24-word reports.</p>
+</div></section>
 
-  <section id="hashchain">
-    <h2>HashChain BIP39 source</h2>
-    <div class="card">
-      <pre><code>seed string
-sha256(seed)
-first 11 bits -> BIP39 word
-next input = that word
-repeat 24 times</code></pre>
-      <p>The main terminal report keeps HashChain clean. It shows headline fields only. The full step trace is saved separately:</p>
-      <pre><code>~/e-btc/hashchain_trace_last.txt</code></pre>
-    </div>
-  </section>
-
-  <section id="direct">
-    <h2>Direct single-key sections</h2>
-    <div class="card">
-      <pre><code>12 direct = 12-word entropy padded to 256-bit private key
-24 direct = full 256-bit source entropy</code></pre>
-      <p>Direct P2PKH sections stay inside their parent report so hits can be traced as <code>12 D</code> or <code>24 D</code>.</p>
-    </div>
-  </section>
-
-  <section id="interactive">
-    <h2>Interactive HTML report</h2>
-    <div class="card">
-      <p>Summary menu item <code>4</code> writes the interactive report to:</p>
-      <pre><code>~/e-btc/e-btc_hd_interactive_report.html</code></pre>
-      <p>Hits are visible first, raw combined summary opens first, parsed summaries are collapsed, account cards stay collapsed with hints, and QR codes are attached to matching sections. Desktop stays for user-facing TXT/QR reports only.</p>
-    </div>
-  </section>
-
-  <section id="menu">
-    <h2>After-summary menu</h2>
-    <div class="card">
-      <p>The summary menu prints once and stays active instead of redrawing after every key.</p>
-      <pre><code>1 = save report
-2 = delete report files
-3 = open URL(s)
-4 = open interactive HTML report
-b = browse BIP39 wordlist
-r = roll shared source
+<section id="menus"><h2>Menu highlights</h2><div class="grid">
+<div class="card"><h3>Main</h3><pre><code>1 = HD / Universal Wallet Tool
+3 = HashFun / SHA256 / 11-bit Toys
+4 = About / Visual Guide
+5 = Dependency Installer
+\ = Exit</code></pre></div>
+<div class="card"><h3>HD</h3><pre><code>1 = Enter/Edit BIP39 Phrase
+2 = HD From Input Bits
+\ = Back</code></pre></div>
+<div class="card"><h3>After-summary</h3><pre><code>4 = Interactive HTML report
+g = QR graph-paper helper
+b = BIP39 terminal browser
+B = BIP39 GUI browser
+r = roll source
 l = loop reroll
-v = toggle stop-on-volume/history
-n = change receive address count
-Enter = normal rerun
-\ = back
-q = back fallback</code></pre>
-    </div>
-  </section>
+v = stop-on-volume toggle
+n = address count
+Enter = rerun
+\ or q = back</code></pre></div>
+</div></section>
 
-  <section id="files">
-    <h2>Files and folders</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>User-facing reports</h3>
-        <pre><code>~/Desktop/basexQR.txt
-~/Desktop/basexTXT.txt</code></pre>
-      </div>
-      <div class="card">
-        <h3>Work files</h3>
-        <pre><code>~/e-btc/e-btc_hd_interactive_report.html
-~/e-btc/hashchain_trace_last.txt
-~/e-btc/bip39_parts_of_speech.txt
-~/e-btc/bip39_parts_of_speech.json</code></pre>
-      </div>
-      <div class="card">
-        <h3>Wordlist</h3>
-        <pre><code>~/a-me/z-share/code/bitwords.txt</code></pre>
-      </div>
-    </div>
-  </section>
+<section id="files"><h2>Files and folders</h2><div class="grid">
+<div class="card"><h3>Reports</h3><pre><code>~/Desktop/basexQR.txt
+~/Desktop/basexTXT.txt</code></pre></div>
+<div class="card"><h3>Work/helper files</h3><pre><code>~/e-btc/e-btc_hd_interactive_report.html
+~/e-btc/e-btc_qr_draw_helper.html
+~/e-btc/e-btc_bip39_wordlist_browser.html
+~/e-btc/hashchain_trace_last.txt</code></pre></div>
+<div class="card"><h3>Wordlists/cache</h3><pre><code>~/a-me/z-share/code/bitwords.txt
+~/.cache/e-btc/</code></pre></div>
+</div></section>
 
-  <section class="good">
-    <h2>Best way to read a report</h2>
-    <p>Start with <code>SUMMARY COMBINED</code>, then check Hits if present, then expand the exact account/address section you care about. Use the interactive report for cleaner browsing.</p>
-  </section>
+<section class="good"><h2>Best way to read a report</h2>
+<p>Start with <code>SUMMARY COMBINED</code>, check <code>Hits</code>, then open the interactive HTML report and expand only the exact 12-word or 24-word card you care about.</p>
+</section>
+
+<section><h2>Current version</h2><div class="card"><pre><code># VERSION: e-btc0241
+# VERSION_DATE: 2026-06-06
+# BASE_FILE: e-btc0240.eb</code></pre></div></section>
 </main>
-
 <footer>e-btc About Page, generated locally by the script.</footer>
-</body>
-</html>
+</body></html>
 EJRHTML
 
   echo -e "${TFGre}${TBold}About page written:${TOff} $AboutFile"
@@ -5856,8 +7567,6 @@ EJRHTML
   fi
 
   crap
-  echo 'Deleting about file'
-  rm -f "$AboutFile"
 }
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -6173,20 +7882,18 @@ echo -e "\t${TInvert}   *** EJRCNC CRYPTO/BTC TOOLS (CLEAN MENU) ***${TOff}
 ${TOff}
 ${TBCya}================  M a i n  M e n u  ==========================================${TOff}
  1 ${TPipe}${TFavs} HD / Universal Wallet Tool   ${TItalic}[BIP39 / BIP32 / direct single-key output]${TOff}
- 2 ${TPipe}${TFavs} Wordlist / BIP39 Tools       ${TItalic}[word helpers / checksum tools]${TOff}
- 3 ${TPipe}${TFavs} Utility Tools                ${TItalic}[clipboard / converters / balance checks]${TOff}
- h ${TPipe}${TFavs} HashFun / SHA256 / 11-bit Toys ${TItalic}[string -> hash -> BIP39 value tests]${TOff}
- a ${TPipe}${TFavs} About / Visual Guide          ${TItalic}[HTML5 help page]${TOff}
- p ${TPipe}${TFavs} Dependency Installer${TOff}
+ 2 ${TPipe}${TFavs} Utility Tools                ${TItalic}[clipboard / converters / balance checks]${TOff}
+ 3 ${TPipe}${TFavs} HashFun / SHA256 / 11-bit Toys ${TItalic}[string -> hash -> BIP39 value tests]${TOff}
+ 4 ${TPipe}${TFavs} About / Visual Guide          ${TItalic}[HTML5 help page]${TOff}
+ 5 ${TPipe}${TFavs} Dependency Installer${TOff}
  \\ ${TPipe} EXIT${TOff}"
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
   '1') jumpto mmhd;;
-  '2') jumpto mmbip39;;
-  '3'|'4') jumpto mmutils;;
-  'h') hashfun_menu; jumpto mma;;
-  'a') about_html_page; jumpto mma;;
-  'p') GetDeps; crap; jumpto mma;;
+  '2') jumpto mmutils;;
+  '3') hashfun_menu; jumpto mma;;
+  '4') about_html_page; jumpto mma;;
+  '5') GetDeps; crap; jumpto mma;;
   '\') rm -f "$PhFN" "$PhF"; exit 0;;
   *) jumpto mma;;
 esac
@@ -6201,17 +7908,14 @@ ${TOff}
 ${TBCya}================  H D   W a l l e t   M e n u  ================================${TOff}
  1 ${TPipe}${TFavs} Enter/Edit BIP39 Phrase       ${TItalic}[asks options, defaults 12/all/no pass/1 each]${TOff}
  2 ${TPipe}${TFavs} HD From Input Bits            ${TItalic}[source input -> BIP39, use 8/9 for ask/default output]${TOff}
- 3 ${TPipe}${TFavs} Random Bible Verse HD Wallet  ${TItalic}[verse -> BIP39 -> HD output]${TOff}
- 4 ${TPipe}${TFavs} Last Word Finder              ${TItalic}[11 or 23 words -> possible final words]${TOff}
- b ${TPipe}${TFavs} Browse BIP39 Wordlist         ${TItalic}[dialog cols/search reference]${TOff}
  \\ ${TPipe} Back${TOff}"
 read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
   '1') jumpto mma8;;
   '2') jumpto mmhdsrc;;
-  '3') jumpto mmav;;
-  '4') jumpto mma0_hd;;
-  'b') hd_bip39_word_browser; jumpto mmhd;;
+  '3') jumpto mmhd;;
+  '4') jumpto mmhd;;
+  'b') jumpto mmhd;;
   '\') jumpto mma;;
   *) jumpto mmhd;;
 esac
@@ -6230,7 +7934,7 @@ clear
 echo -e "\t${TInvert}   *** HD FROM INPUT BITS ***${TOff}
 ${TOff}
 ${TBCya}================  H D   F r o m   I n p u t   B i t s  =======================${TOff}
- 1 ${TPipe}${TFavs} Random Entropy                 ${TItalic}[strong random source, repeatable with / or . after output]${TOff}
+ 1 ${TPipe}${TFavs} Random Entropy                 ${TItalic}[environment source picker, radio/static included]${TOff}
  2 ${TPipe}${TFavs} Hex Input                      ${TItalic}[hex -> bits -> BIP39]${TOff}
  3 ${TPipe}${TFavs} Binary Input                   ${TItalic}[binary -> bits -> BIP39]${TOff}
  4 ${TPipe}${TFavs} Decimal Input                  ${TItalic}[decimal -> bits -> BIP39]${TOff}
@@ -6242,9 +7946,10 @@ ${TBCya}================  H D   F r o m   I n p u t   B i t s  =================
  h ${TPipe}${TFavs} Hash-Chain BIP39 Words          ${TItalic}[string -> chained 11-bit words -> valid 256-bit source]${TOff}
  s ${TPipe}${TFavs} Seed Loom deterministic weave    ${TItalic}[string -> lanes -> checksum-steered 256 bits]${TOff}
  v ${TPipe}${TFavs} Random Bible Verse             ${TItalic}[verse -> sha256 -> bits -> BIP39, repeatable with / or . after output]${TOff}
- b ${TPipe}${TFavs} Browse BIP39 Wordlist          ${TItalic}[dialog cols/search reference]${TOff}
+ b ${TPipe}${TFavs} Browse BIP39 Wordlist          ${TItalic}[terminal cols/search reference]${TOff}
+ B ${TPipe}${TFavs} Browse BIP39 Wordlist GUI      ${TItalic}[HTML searchable full table]${TOff}
  \\ ${TPipe} Back${TOff}"
-read -rsn1 InKey; echo; InKey=${InKey,,}; clear
+read -rsn1 InKey; echo; clear
 case "$InKey" in
   '1') HdSrcChoice='1'; HdRunMode='ask'; jumpto mmah;;
   '2') HdSrcChoice='2'; HdRunMode='ask'; jumpto mmah;;
@@ -6255,9 +7960,10 @@ case "$InKey" in
   '7') HdSrcChoice='7'; HdRunMode='ask'; jumpto mmah;;
   '8') HdSrcChoice='8'; HdRunMode='ask'; jumpto mmah;;
   '9'|'r') HdSrcChoice='9'; HdRunMode='ask'; jumpto mmah;;
-  'h') HdSrcChoice='h'; HdRunMode='ask'; jumpto mmah;;
-  's') HdSrcChoice='s'; HdRunMode='ask'; jumpto mmah;;
-  'v') HdSrcChoice='v'; HdRunMode='ask'; jumpto mmah;;
+  'h'|'H') HdSrcChoice='h'; HdRunMode='ask'; jumpto mmah;;
+  's'|'S') HdSrcChoice='s'; HdRunMode='ask'; jumpto mmah;;
+  'v'|'V') HdSrcChoice='v'; HdRunMode='ask'; jumpto mmah;;
+  'B') hd_bip39_word_browser_gui; jumpto mmhdsrc;;
   'b') hd_bip39_word_browser; jumpto mmhdsrc;;
   '\') jumpto mmhd;;
   *) jumpto mmhdsrc;;

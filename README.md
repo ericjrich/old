@@ -1,12 +1,22 @@
 # e-btc
 
-`e-btc` is a terminal Bitcoin/BIP39 learning lab. It is built for experimenting with entropy, BIP39 word grids, BIP32 HD wallets, direct single-key addresses, deterministic source transformations, rerolling, and address balance/volume lookups.
+`e-btc` is a Bash-based Bitcoin/BIP39/BIP32 learning lab for experimenting with entropy sources, BIP39 word/index relationships, HD wallet derivation paths, reports, QR output, and hand-drawable QR guides.
 
-This is a **learning / testing / toy-lab** script. Do not use weak, predictable, generated, pasted, logged, or screen-displayed material for real funded wallets.
+> **Safety warning**
+>
+> This project can display mnemonics, private keys, WIFs, xprvs, BIP39 seeds, and direct private hex. Do **not** use weak, predictable, generated, pasted, logged, screen-displayed, or experimental material from this tool for real funded wallets.
 
-## Current core model
+## Current version
 
-Most HD source modes now normalize into one 256-bit source.
+```text
+VERSION: e-btc0241
+VERSION_DATE: 2026-06-06
+BASE_FILE: e-btc0240.eb
+```
+
+The script includes an authoritative version header near the top, so the version remains visible even if the file is renamed.
+
+## Core model: source256
 
 ```text
 source256
@@ -14,234 +24,253 @@ source256
   └─ full 256 bits  -> 24-word BIP39 report
 ```
 
-The 12-word and 24-word phrases no longer need to match as phrases. They are related by source bits. Each report gets a fresh BIP39 checksum.
+The 12-word and 24-word phrases no longer need to match as phrases. They are related through the same 256-bit source, and each side receives its own correct BIP39 checksum.
+
+## Main working menus
+
+```text
+Main:
+1 = HD / Universal Wallet Tool
+3 = HashFun / SHA256 / 11-bit Toys
+4 = About / Visual Guide
+5 = Dependency Installer
+\ = Exit
+
+HD:
+1 = Enter/Edit BIP39 Phrase
+2 = HD From Input Bits
+\ = Back
+```
+
+## HD From Input Bits sources
+
+```text
+1 = Random Entropy
+2 = Hex Input
+3 = Binary Input
+4 = Decimal Input
+5 = WIF Input
+6 = String Input
+7 = Year Offset Weak Seed
+8 = Shitty Randomness
+9 = Rabbit Hole
+h = Hash-Chain BIP39 Words
+s = Seed Loom deterministic weave
+v = Random Bible Verse
+b = BIP39 terminal wordlist browser
+B = BIP39 GUI/HTML wordlist browser
+\ = Back
+```
+
+## Environmental random source picker
+
+The random source picker is aimed at raw-ish 256-bit extraction where practical.
+
+```text
+1 = Current True Random
+2 = Microphone raw LSB
+3 = Camera noise
+4 = Webcam frame differences
+5 = Mouse / touch movement
+6 = CPU timing jitter
+7 = Disk timing jitter
+8 = Network timing jitter
+9 = Temperature sensor readings
+0 = Battery / power stats
+- = Static source, Wi-Fi/Bluetooth scan data
+\ = Back
+b = Back fallback
+```
+
+Microphone raw LSB mode uses a small raw audio sample:
+
+```text
+arecord 2s U8 8000Hz raw
+skip startup samples
+take sample_byte % 2 bits
+first 256 bits -> source256
+```
 
 ## Entered mnemonic behavior
 
-Menu `1,1` accepts full or partial mnemonic input.
-
-For 24 words, or 23 words plus final-word completion:
+### 24 words / 23 + final word
 
 ```text
-decode 24-word BIP39 entropy -> source256
-first 128 bits of source256  -> 12-word report
-all 256 bits of source256    -> 24-word report
+decode 24-word entropy -> source256
+first 128 bits -> 12-word report
+all 256 bits   -> 24-word report
 ```
 
-For 12 words, or 11 words plus final-word completion:
+### 12 words / 11 + final word
 
 ```text
-completed 12-word BIP39 grid = 132 bits
+12-word BIP39 grid = 132 bits
   128 entropy bits
   4 checksum bits
 
-source256 = full 132-bit grid + first 124 bits of same grid
+source256 =
+  full 132-bit grid
+  + first 124 bits of same grid
 ```
 
-Then the normal rule applies:
+For 11-word or 23-word partial mnemonics, the script can list valid final BIP39 words and scan all candidates using the current wallet settings.
+
+## Interactive report
+
+After-summary key:
 
 ```text
-source256 first 128 bits -> 12-word report
-source256 full 256 bits  -> 24-word report
+4 = Open Interactive HTML Report
 ```
 
-This avoids the old MD5/SHA256 companion path for entered 12-word mnemonic input.
-
-## Partial final-word scanning
-
-For 11-word or 23-word input, the script can list valid final words.
+Output:
 
 ```text
-number = choose that final word
-a      = scan all valid final words
+~/e-btc/e-btc_hd_interactive_report.html
 ```
 
-Scan mode uses the already-selected wallet settings and can stop on balance or volume/history depending on the `v` toggle.
+Current layout:
 
-## Rolling / reroll
+```text
+Hits
+Summary Combined
+Quick Mnemonic QR Codes
 
-Rolling works from the shared `source256`.
+Detailed Report Split
+┌──────────────────────┬──────────────────────┐
+│ 12-word report       │ 24-word report       │
+│ left pane            │ right pane           │
+└──────────────────────┴──────────────────────┘
+```
 
-Current roll rule:
+QR cards are kept inside their matching report sections.
+
+## QR graph-paper drawing helper
+
+After-summary key:
+
+```text
+g = QR graph-paper drawing helper
+```
+
+Output:
+
+```text
+~/e-btc/e-btc_qr_draw_helper.html
+```
+
+The helper extracts 12-word and 24-word mnemonic QR payloads, uses smallest QR mode `ERROR_CORRECT_L`, keeps the quiet border for scanning, ignores quiet border for chunking, and splits the QR body into nine clickable sections.
+
+```text
+1 2 3
+4 5 6
+7 8 9
+```
+
+Each chunk can open as an enlarged body-only popup with row/column fill guidance.
+
+## BIP39 wordlist browsers
+
+```text
+b = terminal browser
+B = GUI/HTML browser
+```
+
+The GUI browser is available from:
+
+```text
+1,2,B
+```
+
+and from the after-summary menu.
+
+Output:
+
+```text
+~/e-btc/e-btc_bip39_wordlist_browser.html
+```
+
+Both browsers use:
+
+```text
+DEC  | HEX | BIN         | Word
+-----|-----|-------------|----------------
+0000 | 000 | 00000000000 | abandon
+```
+
+The GUI browser searches by word, decimal index, hex, or binary.
+
+## Rolling / reroll model
 
 ```text
 old_full264 = old source256 + checksum8
 new source256 = old_full264[11:264] + 000
 ```
 
-Meaning:
+Rolling removes the leftmost 11 bits from the 264-bit source+checksum stream, keeps 253 bits, pads the right with `000`, then rebuilds both reports.
+
+After-summary keys:
 
 ```text
-256 source bits + 8 checksum bits = 264 bits
-remove left 11 bits              = 253 bits
-right pad 000                    = 256 bits
+r = roll shared source to chosen roll number
+l = loop reroll until selected hit is found
+v = toggle stop on volume/history vs balance-only
 ```
-
-Then the normal source rule rebuilds the report:
-
-```text
-first 128 bits -> 12-word report
-full 256 bits  -> 24-word report
-```
-
-Summary menu controls:
-
-```text
-r = roll to chosen roll number
-l = loop reroll until selected hit
-v = toggle whether loop stops on volume/history or only balance
-```
-
-## HashChain BIP39 source
-
-HashChain converts a seed string into chained BIP39 words:
-
-```text
-seed string
-sha256(seed)
-first 11 bits -> BIP39 word
-next input = that word
-repeat
-```
-
-The main terminal report stays clean. The full HashChain trace is saved separately:
-
-```text
-~/e-btc/hashchain_trace_last.txt
-```
-
-The report summary keeps only headline values:
-
-```text
-HashChain Seed
-HashChain Raw 24 Words
-HashChain Valid 24 Words
-HashChain Final Checksum 8 Bits
-HashChain Raw 264 Bits (shortened)
-HashChain Trace count
-```
-
-## Direct single-key sections
-
-Each report can include a direct P2PKH section.
-
-```text
-12-word report direct = 12-word entropy padded to 256-bit private key
-24-word report direct = full 256-bit source entropy
-```
-
-Direct sections stay inside their parent report so hits can be traced as `12 D` or `24 D`.
-
-## Interactive HTML report
-
-Summary menu item `4` writes the interactive report to:
-
-```text
-~/e-btc/e-btc_hd_interactive_report.html
-```
-
-It does not clutter Desktop.
-
-The interactive page has:
-
-```text
-Hits visible first
-Raw combined summary open
-Parsed summaries collapsed
-12/24 account cards collapsed with hints
-QR codes attached to matching sections
-All QR codes in a collapsed drawer
-Search/filter box
-Expand all / collapse all buttons
-```
-
-Collapsed account cards only show `BAL` or `VOL` badges when that specific card has a numeric nonzero balance or volume line.
 
 ## Files and folders
 
-User-facing reports still go to Desktop:
+User-facing reports:
 
 ```text
 ~/Desktop/basexQR.txt
 ~/Desktop/basexTXT.txt
 ```
 
-Working files and generated helper output go to:
-
-```text
-~/e-btc/
-```
-
-Examples:
+Work/helper files:
 
 ```text
 ~/e-btc/e-btc_hd_interactive_report.html
+~/e-btc/e-btc_qr_draw_helper.html
+~/e-btc/e-btc_bip39_wordlist_browser.html
 ~/e-btc/hashchain_trace_last.txt
-~/e-btc/bip39_parts_of_speech.txt
-~/e-btc/bip39_parts_of_speech.json
 ```
 
-BIP39 wordlist path used in this setup:
+Wordlists/cache:
 
 ```text
 ~/a-me/z-share/code/bitwords.txt
+~/.cache/e-btc/
 ```
-
-## Summary menu behavior
-
-The after-summary menu prints once and stays active instead of redrawing after every key.
-
-```text
-1 = save report
-2 = delete report files
-3 = open URL(s)
-4 = open interactive HTML report
-b = browse BIP39 wordlist
-r = roll shared source
-l = loop reroll
-v = toggle stop-on-volume/history
-n = change receive address count
-Enter = normal rerun
-\\ = back
-q = back fallback
-```
-
-## BIP39 word browser
-
-The BIP39 browser labels words by the real zero-based BIP39 index:
-
-```text
-0000 abandon
-0001 ability
-...
-2047 zoo
-```
-
-The column view asks how many columns to show and defaults to 6 on Enter.
 
 ## Dependencies
 
-Common packages:
-
-```bash
-sudo apt install -y \
-  bash coreutils sed awk grep xxd curl \
-  python3 python3-pip python3-venv \
-  python3-qrcode python3-pyperclip python3-pycryptodome \
-  dialog xclip
-```
-
-## Safety
-
-This script displays sensitive data:
+Depending on used features:
 
 ```text
-mnemonics
-BIP39 seeds
-xprv values
-private keys
-WIFs
-direct private hex
+bash
+python3
+python3-qrcode
+python3-pil
+curl
+jq
+qrencode
+xdg-open
+arecord / alsa-utils
+fswebcam or ffmpeg
+xdotool
+nmcli / iw / bluetoothctl
 ```
 
-Do not use generated or experimental phrases for real money. Do not paste real wallet mnemonics into logs, terminals, screenshots, or shared reports.
+## Suggested workflow
+
+1. Generate a report.
+2. Start with `SUMMARY COMBINED`.
+3. Check `Hits`.
+4. Open the interactive HTML report with `4`.
+5. Expand only the exact 12-word or 24-word section you care about.
+6. Use `g` for hand-drawable mnemonic QR guidance.
+7. Use `B` for a searchable BIP39 index/hex/bin reference.
+
+## Intent
+
+This is a personal learning and experimentation tool. Treat all generated secrets as compromised unless you created them securely outside this tool and know exactly what you are doing.
