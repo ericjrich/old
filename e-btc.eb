@@ -1,15 +1,153 @@
 #!/usr/bin/env bash
-# VERSION: e-btc0241
-# VERSION_DATE: 2026-06-06
-# BASE_FILE: e-btc0240.eb
+# VERSION: e-btc0247
+# VERSION_DATE: 2026-06-08
+# BASE_FILE: e-btc0247 (filename is always e-btc.eb regardless of version)
 # NOTE: Version header is authoritative even if this file is renamed.
 
-EBTC_SCRIPT_VERSION="e-btc0241"
-EBTC_SCRIPT_VERSION_DATE="2026-06-06"
+EBTC_SCRIPT_VERSION="e-btc0247"
+EBTC_SCRIPT_VERSION_DATE="2026-06-08"
+
+#==============================================================================
+# Persistence Notes — READ THIS FIRST BEFORE TOUCHING ANYTHING
+# This section is the living memory of the project. Update it every session.
+# Eric uploads e-btc.eb at the start of each session. Read this, ask what
+# he wants, work on it, update this section, output e-btc.eb at the end.
+#==============================================================================
+#
+# OWNER: Eric J. Rich (@ericjrich)
+# FILE:  Always output as e-btc.eb — version in header/changelog only
+# GOAL:  Single-file Bash Bitcoin learning lab. BIP39/BIP32/HD wallets,
+#        vanity addresses, string transforms, QR output, entropy sources.
+#
+# --- ARCHITECTURE (DO NOT BREAK) ---
+#
+# jumpto() uses sed to extract everything after a label and eval's it.
+# This means:
+#   1. ALL bash functions must be defined BEFORE the first label (mma)
+#      or they will not exist inside the eval context and silently fail.
+#   2. Variables must be EXPORTED to survive across jumpto boundaries.
+#      Non-exported vars are lost when a new jumpto fires.
+#   3. Python code must NEVER be in heredocs inside jumpto/eval blocks.
+#      Eval mangles heredoc indentation and Python throws IndentationError.
+#      Python helpers are written to /tmp/ at script startup instead:
+#        /tmp/ebtc_vanity.py           — vanity address generation
+#        /tmp/ebtc_transform.py        — string encoding transforms
+#        /tmp/ebtc_translate_parse.py  — parses LibreTranslate API JSON response
+#        /tmp/ebtc_translate_payload.py — builds LibreTranslate API JSON payload
+#   4. wipevars runs at most label entry points and clears non-exported state.
+#   5. NEVER write a label name followed by a colon inside a comment. The jumpto
+#      sed pattern anchors to start of line (^) but this is a required safe habit.
+#      Write "the mmah label" not "mmah:" in comments. Ever.
+#
+# --- STRING TRANSFORM (1,2,r) ARCHITECTURE ---
+#
+# Transform picker lives at label mmhdtransform -- fully inline, no function call.
+# The function hd_string_language_transform_picker_menu() also exists (before mma)
+# and is called from mmhdsrc 'r' case. Both paths must set the same exports.
+#
+# Required exports before any jumpto mmah from a transform:
+#   HD_SOURCE_TYPE="STRING_TRANSFORM_*"      — identifies source type for routing
+#   HD_AFTER_MENU_SOURCE_TYPE="$_TLabel"     — backup restore via mmah
+#   HD_TRANSFORM_PRELOAD="$_TOut"            — tells mode 6 to skip its string prompt
+#   HD_LAST_TRANSFORM_CHOICE="$_TC"          — reused on Enter rerun to skip picker
+#   HD_LAST_TRANSFORM_LANG="$_TLang"         — reused for translation reruns
+#   HD_RERUN_SRC_CHOICE='6'                  — CRITICAL: prevents load_last_hd_input_bits_settings
+#                                              from overwriting HdSrcChoice with last saved
+#                                              source (e.g. 'r' = Rabbit Hole)
+#   HdSrcChoice='6'                          — must also be exported
+#
+# mmah saves HD_SOURCE_TYPE to _MMAH_SAVED_SOURCE_TYPE before calling
+# source_input_hd_wallet, then restores it after if it was STRING_TRANSFORM_*.
+# This is needed because source_input_hd_wallet sets HD_SOURCE_TYPE=STRING_SHA256.
+#
+# Rerun routing (Enter at summary):
+#   STRING_TRANSFORM_* -> jumpto mmhdtransform
+#   mmhdtransform checks HD_LAST_TRANSFORM_CHOICE — if set, skips picker,
+#   shows "Reusing last transform", goes straight to string input prompt.
+#   HD_LAST_TRANSFORM_CHOICE is unset when user hits \ (back) or enters mmhdsrc.
+#
+# \ at transform summary  -> mmhdtransform (picker, fresh)
+# \ at transform picker   -> mmhdsrc (source menu)
+# Enter at summary        -> mmhdtransform (skips picker, re-asks string input only)
+#
+# --- VANITY ADDRESS (1,2,e) ---
+#
+# Type picker: P2PKH (1...), P2WPKH (bc1q...), P2SH-P2WPKH (3...)
+# Runs via python3 /tmp/ebtc_vanity.py — written at startup.
+# Pure Python RIPEMD-160 fallback included for OpenSSL 3 compatibility.
+# After search: crap -> return to mmhdsrc.
+#
+# --- PLATFORM QUIRKS ---
+#
+# OpenSSL 3 (Ubuntu 22+, Debian): ripemd160 disabled by default.
+# ebtc_vanity.py has a pure Python RIPEMD-160 fallback — do not remove it.
+# Cryptodome.Hash.RIPEMD160 is used elsewhere as a separate installed dep — leave it.
+#
+# --- ERIC'S WORKFLOW PREFERENCES ---
+#
+# - Casual direct communication, profanity is normal, skip the corporate fluff
+# - Stay in the same conversation when possible rather than starting new ones
+# - One fix at a time when debugging — easier to isolate what broke
+# - Download e-btc.eb before closing — AI file outputs don't persist
+# - Version in header and changelog only, never in the filename
+# - Don't "fix" things that are working — check the notes first
+# - If something looks weird or intentional, ask before changing it
+#
+# --- SESSION LOG ---
+# 2026-06-08: Major session. Expanded vanity (P2PKH/P2WPKH/P2SH-P2WPKH) and
+#             string transform (Leetspeak/PigLatin/Caesar/LibreTranslate).
+#             Fixed jumpto/eval architecture issues: moved Python to /tmp/ files,
+#             moved all functions before mma, added exports for jumpto boundaries.
+#             Fixed transform rerun flow: HD_RERUN_SRC_CHOICE, HD_TRANSFORM_PRELOAD,
+#             HD_LAST_TRANSFORM_CHOICE, _MMAH_SAVED_SOURCE_TYPE restore in mmah.
+#             Fixed dead '3' handler shadowing interactive HTML report.
+#             Added pure Python RIPEMD-160 fallback for OpenSSL 3 compat.
+#             Output filename changed to e-btc.eb permanently.
+# 2026-06-08: CRITICAL FIX -- jumpto sed pattern changed from /$LV1:/ to /^$LV1:/
+#             Old pattern matched label names anywhere on a line including inside
+#             comments. Persistence Notes block contained label names like mmah and mma
+#             which caused jumpto to extract from the comment instead of the real
+#             label, producing garbled eval input and syntax errors at runtime.
+#             RULE -- label names followed by a colon must NEVER appear in comments
+#             anywhere in the script. Write them without the colon in comments.
+#             The ^ anchor in jumpto is the real fix but the comment rule is the
+#             safe habit to keep.
+#
+#==============================================================================
+
+
+# CURRENT WORK SUMMARY:
+# - Added authoritative version headers and version-tagged changelog entries.
+# - Restored and reformatted BIP39 word browsers.
+# - Added GUI/HTML BIP39 word browser with searchable DEC/HEX/11-bit-BIN/Word table.
+# - Fixed GUI browser sticky header with dedicated scroll container.
+# - Fixed interactive HTML report QR rendering.
+# - Added QR graph-paper drawing helper using smallest QR EC-L and 9 body chunks.
+# - Cleaned HD From Input Bits menu into predictable order:
+#   1 2 3 4 5 6 7 8 9 0 - = q w e r
+# - Cleaned HD After Gen menu:
+#   1 save, 2 delete, 3 interactive report, 4 QR helper, 5 roll/shift submenu,
+#   6 stop-on-volume toggle, 7 address count, Enter rerun, backslash back.
+# - Expanded Vanity Address Generation: P2PKH / P2WPKH (bech32) / P2SH-P2WPKH type picker,
+#   improved speed/rate stats, cleaner found output.
+# - Expanded String To Other Languages: Leetspeak, Pig Latin, Caesar cipher (custom shift),
+#   Real Language Translation via LibreTranslate API (requires internet, 16 target languages).
+# - Removed dead ghost key routes (3, 4, b) from HD Wallet menu.
+
+# TODO / BACKLOG:
+# - Continue cleaning any remaining menu numbering/lettering toward one predictable key order:
+#   1 2 3 4 5 6 7 8 9 0 - = q w e r t y ...
+#   Goal: stop skipped numbers, out-of-order letters, and confusing key reuse.
 #------------------------------------------------------------
 # 202605260205: Added direct single-key PrvHex, WIF, and Address to the bottom SUMMARY area.
 # CHANGELOG
 # CHANGELOG FORMAT: # YYYY-MM-DD [e-btc####]: change summary
+# 2026-06-07 [e-btc0247]: Expanded vanity to P2PKH/P2WPKH/P2SH-P2WPKH type picker with bech32 support and improved speed stats; expanded string transform with Leetspeak/Pig Latin/Caesar/LibreTranslate real language translation; removed dead HD menu ghost routes.
+# 2026-06-06 [e-btc0246]: Fixed HD From Input Bits menu routing so 1,2,e and 1,2,r explicitly call vanity generation and string transform functions.
+# 2026-06-06 [e-btc0245]: Implemented 1,2,e vanity P2PKH search and 1,2,r string transform pipeline; renumbered after-gen menu Roll/Toggle/Address from 7/8/9 to 5/6/7.
+# 2026-06-06 [e-btc0244]: Updated logs/About/README with recent work summary, cleaned menu sections, roll/shift submenu, source menu remap, GUI word browser, QR helper, and planned feature placeholders.
+# 2026-06-06 [e-btc0243]: Cleaned HD source and after-generation menu key order; moved roll/loop under option 7 and remapped source menu to 0/-/=/q/w/e/r placeholders.
+# 2026-06-06 [e-btc0242]: Added TODO/backlog notes for vanity generation, string transform source mode, and menu key order cleanup.
 # 2026-06-06 [e-btc0241]: Refreshed About page for current source256 flow, environmental random sources, interactive report, QR drawing helper, and BIP39 GUI browser; generated new GitHub README.
 # 2026-06-06 [e-btc0240]: Fixed GUI BIP39 browser sticky header by wrapping the table in a dedicated scroll container and pinning thead th inside it.
 # 2026-06-06 [e-btc0239]: Fixed BIP39 search table binary column to print the 11-bit binary string directly.
@@ -555,7 +693,7 @@ hd_source_supports_rerun() {
   # Dynamic sources reuse settings and generate a new source.
   # Static sources ask for a new source while keeping wallet settings.
   case "${HD_SOURCE_TYPE:-}" in
-    RANDOM|RANDOM_*|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|ANCHOR12_STRING_SHA256|RABBIT_HOLE_SHA256|HASHCHAIN_BIP39_WORDS|SEED_LOOM|ENTERED_24_WORD_MNEMONIC|ENTERED_12_WORD_MNEMONIC|ROLLED_256_SOURCE|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*)
+    RANDOM|RANDOM_*|HEX|BINARY|DECIMAL|WIF|STRING_SHA256|ANCHOR12_STRING_SHA256|RABBIT_HOLE_SHA256|HASHCHAIN_BIP39_WORDS|SEED_LOOM|ENTERED_24_WORD_MNEMONIC|ENTERED_12_WORD_MNEMONIC|ROLLED_256_SOURCE|YEAR_OFFSET_WEAK_SEED|BIBLE_VERSE_SHA256|URANDOM_11BIT_PATTERN*|STRING_TRANSFORM_*|VANITY_WIF)
       return 0
       ;;
     *)
@@ -1627,7 +1765,11 @@ source_input_hd_wallet() {
       ;;
     '5')
       HdSrcLabel="WIF"
-      if [ "${HdRunMode,,}" != "last" ]; then
+      if [ -n "${HD_VANITY_WIF_PRELOAD:-}" ]; then
+        HdSrcData="$HD_VANITY_WIF_PRELOAD"
+        HdSrcDisplay="$HdSrcData"
+        unset HD_VANITY_WIF_PRELOAD
+      elif [ "${HdRunMode,,}" != "last" ]; then
         echo -e "${TFYel}${TBold}Enter WIF input:${TOff}"
         read -r HdSrcData
         HdSrcDisplay="$HdSrcData"
@@ -1635,7 +1777,11 @@ source_input_hd_wallet() {
       ;;
     '6')
       HdSrcLabel="STRING_SHA256"
-      if [ "${HdRunMode,,}" != "last" ]; then
+      if [ -n "${HD_TRANSFORM_PRELOAD:-}" ]; then
+        HdSrcData="$HD_TRANSFORM_PRELOAD"
+        HdSrcDisplay="$HdSrcData"
+        unset HD_TRANSFORM_PRELOAD
+      elif [ "${HdRunMode,,}" != "last" ]; then
         echo -e "${TFYel}${TBold}Enter string input [correct horse battery staple]:${TOff}"
         read -r HdSrcData
         [ -z "$HdSrcData" ] && HdSrcData="correct horse battery staple"
@@ -5094,29 +5240,19 @@ ${HD_REPORT_TIME_LINE}"
     if [ "$HdAfterMenuPrinted" != "yes" ]; then
       echo
       echo -e "======= HD Wallet After Gen. Menu ================================================================================="
-    echo -e " 1 ${TPipe} Just Save To $logF & $logF1"
-    echo -e " 2 ${TPipe} Delete $logF & $logF1"
-    echo -e " 4 ${TPipe} Open Interactive HTML Report"
-    echo -e " g ${TPipe} QR graph-paper drawing helper ${TDim}[smallest QR, 9 body chunks]${TOff}"
-    echo -e " b ${TPipe} Browse BIP39 wordlist ${TDim}[terminal]${TOff}"
-    echo -e " B ${TPipe} Browse BIP39 wordlist ${TDim}[GUI/HTML]${TOff}"
-    if [ -n "${HD_LAST_WORD_PARTIAL:-}" ]; then
-      echo -e " w ${TPipe} Try a different valid final BIP39 word"
-    fi
-    echo -e " r ${TPipe} Roll shared 256 source to chosen roll number and regenerate full report"
-    echo -e " l ${TPipe} Loop reroll until selected hit is found  ${TDim}[ask start roll]${TOff}"
-      echo -e " v ${TPipe} Toggle loop stop on volume/history  ${TDim}[now: $(hd_get_stop_on_volume)]${TOff}"
-    if hd_source_supports_rerun; then
-      local HdCurCount
-      HdCurCount=$(hd_get_saved_address_count)
-      echo -e " n ${TPipe} Set receive address count and choose rerun mode  ${TDim}[now: ${HdCurCount}]${TOff}"
-      echo -e " ↵ ${TPipe} Normal rerun, ask new static source"
-    fi
-    if hd_source_supports_auto_rerun; then
-      echo -e " . ${TPipe} Keep rerunning until selected hit is found"
-    fi
-      echo -e " \\ ${TPipe} Back"
-      echo -e " q ${TPipe} Back ${TDim}[fallback if backslash is eaten by terminal]${TOff}"
+      echo -e " 1 ${TPipe} Just Save To $logF & $logF1"
+      echo -e " 2 ${TPipe} Delete $logF & $logF1"
+      echo -e " 3 ${TPipe} Open Interactive HTML Report"
+      echo -e " 4 ${TPipe} QR graph-paper drawing helper ${TDim}[smallest QR, 9 body chunks]${TOff}"
+      echo -e " 5 ${TPipe} Roll/Shift Options ${TDim}[run once or loop]${TOff}"
+      echo -e " 6 ${TPipe} Toggle loop stop on volume/history  ${TDim}[now: $(hd_get_stop_on_volume)]${TOff}"
+      if hd_source_supports_rerun; then
+        local HdCurCount
+        HdCurCount=$(hd_get_saved_address_count)
+        echo -e " 7 ${TPipe} Set receive address count and choose rerun mode  ${TDim}[now: ${HdCurCount}]${TOff}"
+        echo -e " ↵ ${TPipe} Normal rerun, ask new static source"
+      fi
+      echo -e " \ ${TPipe} Back"
       echo -e "${TDim}Menu will stay active without redrawing after each key.${TOff}"
       HdAfterMenuPrinted="yes"
     fi
@@ -5135,8 +5271,7 @@ ${HD_REPORT_TIME_LINE}"
 
     # Robust Back handling.
     # Backslash is byte 5c. Using byte detection avoids shell case-pattern weirdness.
-    # q is a fallback Back key.
-    if [ "$HdAfterKeyHex" = "5c" ] || [ "$HdAfterKeyLower" = "q" ]; then
+    if [ "$HdAfterKeyHex" = "5c" ]; then
       HD_AFTER_ACTION="back"
       HD_SKIP_OUTER_ANYKEY="yes"
       rm -f "$hd_tmp"
@@ -5144,20 +5279,6 @@ ${HD_REPORT_TIME_LINE}"
     fi
 
     case "$HdAfterKeyLower" in
-      'B')
-        hd_bip39_word_browser_gui
-        ;;
-
-      'B')
-        hd_bip39_word_browser_gui
-        ;;
-
-      'b')
-        hd_bip39_word_browser
-        echo
-        echo -e "${TDim}Returned to summary menu. Press another menu key, or q/\\ to go back.${TOff}"
-        ;;
-
       '1')
         touch "$logF" "$logF1"
         {
@@ -5196,14 +5317,7 @@ ${HD_REPORT_TIME_LINE}"
         echo "Deleted: $logF & $logF1"
         ;;
 
-      '3')
-        echo
-        echo -e "${TFYel}${TBold}Open URL(s) was removed for safety.${TOff}"
-        echo "Use option 4, Interactive HTML Report, and click individual mempool links there."
-        echo
-        ;;
-
-      'g')
+      '4')
         local HdDrawQrTxt HdDrawHtml
         HdDrawQrTxt=$(mktemp)
         HdDrawHtml="$EBTC_WORK_DIR/e-btc_qr_draw_helper.html"
@@ -5644,7 +5758,7 @@ PYEOF
         fi
         ;;
 
-      '4')
+      '3')
         local HdInteractiveTxt HdInteractiveQrTxt HdInteractiveHtml
         HdInteractiveTxt=$(mktemp)
         HdInteractiveQrTxt=$(mktemp)
@@ -6309,6 +6423,89 @@ PYEOF
         fi
         ;;
 
+      '5')
+        echo
+        echo "Roll/Shift Options:"
+        echo "  deterministic shared 256-bit plus checksum roll"
+        echo "  left 11 bits removed, right padded 000"
+        echo "  source is rolled first, then 12 and 24 are rebuilt"
+        echo
+        echo "  1 | Run one roll/shift to chosen roll number"
+        echo "  2 | Loop reroll until selected hit is found"
+        echo "  \\ | Back to summary menu"
+        echo
+        if [ -r /dev/tty ]; then
+          read -rsn1 -p "Choose: " HdRollSubKey < /dev/tty || HdRollSubKey=""
+        else
+          read -rsn1 -p "Choose: " HdRollSubKey || HdRollSubKey=""
+        fi
+        echo
+        HdRollSubKey=$(printf '%s' "$HdRollSubKey" | tr -d '\r')
+        HdRollSubHex=$(printf '%s' "$HdRollSubKey" | od -An -tx1 | tr -d ' \n')
+        [ "$HdRollSubHex" = "5c" ] && continue
+
+        case "${HdRollSubKey,,}" in
+          '1')
+            echo
+            echo "Roll summary mnemonics:"
+            echo "  deterministic shared 256-bit plus checksum roll, left 11 removed, right padded 000"
+            echo "  roll the source first, then rebuild 12 and 24 from it"
+            echo "  checksums are recalculated fresh"
+            echo
+            HdRollCurrent=$(mktemp)
+            printf '%s\n' "$hd_report" > "$HdRollCurrent"
+            HdCurrentRoll=$(hd_summary_extract_roll_number "$HdRollCurrent")
+            rm -f "$HdRollCurrent"
+            [ -z "$HdCurrentRoll" ] && HdCurrentRoll=0
+            HdNextRoll=$((HdCurrentRoll + 1))
+            read -r -p "Roll to which roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollTarget
+            HdRollTarget=$(echo -n "$HdRollTarget" | sed 's/[^0-9]//g')
+            [ -z "$HdRollTarget" ] && HdRollTarget="$HdNextRoll"
+            [ "$HdRollTarget" -le "$HdCurrentRoll" ] 2>/dev/null && HdRollTarget="$HdNextRoll"
+            HdRollReportTmp=$(mktemp)
+            printf '%s\n' "$hd_report" > "$HdRollReportTmp"
+            hd_roll_summary_shared256_to_count_once "$HdRollReportTmp" "$HdRollTarget"
+            RollFullStatus=$?
+            rm -f "$HdRollReportTmp"
+            if [ "$RollFullStatus" -ne 0 ]; then
+              echo -e "${TBold}${TFRed}Rolled full report regeneration failed.${TOff}"
+              crap
+            fi
+            return 0
+            ;;
+          '2')
+            echo
+            echo "Auto-reroll:"
+            echo "  repeatedly roll the current Summary Combined"
+            echo "  regenerate the full combined report each time"
+            echo "  stop when balance or selected volume/history condition is found"
+            echo
+            HdRollCurrent=$(mktemp)
+            printf '%s\n' "$hd_report" > "$HdRollCurrent"
+            HdCurrentRoll=$(hd_summary_extract_roll_number "$HdRollCurrent")
+            rm -f "$HdRollCurrent"
+            [ -z "$HdCurrentRoll" ] && HdCurrentRoll=0
+            HdNextRoll=$((HdCurrentRoll + 1))
+            if [ -r /dev/tty ]; then
+              while read -rsn1 -t 0.05 _FlushKey < /dev/tty; do :; done
+              read -r -p "Start checking at roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollStartAt < /dev/tty
+            else
+              read -r -p "Start checking at roll number [${HdNextRoll}] current=${HdCurrentRoll}: " HdRollStartAt
+            fi
+            HdRollStartAt=$(echo -n "$HdRollStartAt" | sed 's/[^0-9]//g')
+            [ -z "$HdRollStartAt" ] && HdRollStartAt="$HdNextRoll"
+            [ "$HdRollStartAt" -le "$HdCurrentRoll" ] 2>/dev/null && HdRollStartAt="$HdNextRoll"
+            HdRollLoopStartTmp=$(mktemp)
+            printf '%s\n' "$hd_report" > "$HdRollLoopStartTmp"
+            hd_auto_reroll_until_hit "$HdRollLoopStartTmp" "$HdRollStartAt"
+            rm -f "$HdRollLoopStartTmp"
+            return 0
+            ;;
+          *) continue ;;
+        esac
+        ;;
+
+
       'r')
         echo
         echo "Roll summary mnemonics:"
@@ -6339,7 +6536,7 @@ PYEOF
         return 0
         ;;
 
-      'v')
+      '6')
         hd_toggle_stop_on_volume
         echo
         if [ "$(hd_get_stop_on_volume)" = "yes" ]; then
@@ -6386,7 +6583,7 @@ PYEOF
         return 0
         ;;
 
-      'n')
+      '7')
         if hd_source_supports_rerun; then
           echo
           read -r -p "Generate how many receive addresses? " HdNewCount
@@ -6884,7 +7081,7 @@ balnow="$BALANCE_BTC"
 balvol="$TOTAL_RECEIVED_BTC"
 }
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
-jumpto() { local LV1=$1; local LV2=$(sed -n "/$LV1:/{:a;n;p;ba};" $0 | grep -v ':$'); sleep .1; eval "$LV2"; exit; }
+jumpto() { local LV1=$1; local LV2=$(sed -n "/^$LV1:/{:a;n;p;ba};" $0 | grep -v '^[a-zA-Z_][a-zA-Z_0-9]*:$'); sleep .1; eval "$LV2"; exit; }
 crap() { sleep .2; read -n 1 -p '*ANY-KEY*'; echo; }
 GetDeps() { clear; echo 'Ctrl-C now if you dont want to install Dependencies'; crap; for i in "${Dep_Apt[@]}"; do if ! dpkg -l | grep -q "^ii  $i "; then echo "Installing $i..."; sudo apt install -y "$i"; else echo "You Have $i"; fi; done; for i in "${Dep_Pip3[@]}"; do if ! pip3 show "$i" &> /dev/null; then echo "Installing $i..."; pip3 install "$i"; else echo "$i is already installed."; fi; done; }
 toclip() { echo -n "$1" | xclip -selection clipboard; }
@@ -7015,6 +7212,202 @@ PhFN="/tmp/numbers.txt"; PhF="/tmp/seed_phrase.txt"
 EBTC_REPORT_DIR="$HOME/Desktop"
 EBTC_WORK_DIR="$HOME/e-btc"
 mkdir -p "$EBTC_REPORT_DIR" "$EBTC_WORK_DIR" 2>/dev/null || true
+
+# Write Python helper scripts used by vanity and string transform
+cat > /tmp/ebtc_vanity.py << 'EBTC_VANITY_EOF'
+import hashlib, os, sys, time
+prefix_part=sys.argv[1].strip(); case_sensitive=sys.argv[2].lower().startswith("y")
+max_attempts=int(sys.argv[3]); addr_type=sys.argv[4]; type_name=sys.argv[5]; leader=sys.argv[6]
+match_mode=sys.argv[7] if len(sys.argv)>7 else "1"
+ALPHABET="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+BECH32_CHARSET="qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+P=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
+N=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+Gx=55066263022277343669578718895168534326250603453777594175500187360389116729240
+Gy=32670510020758816978083085130507043184471273380659243275938904335757337482424
+def inv(a,p=P): return pow(a,p-2,p)
+def padd(a,b):
+    if a is None: return b
+    if b is None: return a
+    x1,y1=a; x2,y2=b
+    if x1==x2 and (y1+y2)%P==0: return None
+    m=(3*x1*x1)*inv(2*y1%P)%P if a==b else (y2-y1)*inv((x2-x1)%P)%P
+    x3=(m*m-x1-x2)%P; return (x3,(m*(x1-x3)-y1)%P)
+def smul(k,pt=(Gx,Gy)):
+    r=None; a=pt
+    while k:
+        if k&1: r=padd(r,a)
+        a=padd(a,a); k>>=1
+    return r
+def sha256(b): return hashlib.sha256(b).digest()
+def rip160(b):
+    try:
+        h=hashlib.new("ripemd160"); h.update(b); return h.digest()
+    except ValueError:
+        pass
+    # Pure Python RIPEMD-160 fallback (OpenSSL 3 disables ripemd160 by default)
+    import struct
+    def _ripemd160(msg):
+        KL=[0x00000000,0x5A827999,0x6ED9EBA1,0x8F1BBCDC,0xA953FD4E]
+        KR=[0x50A28BE6,0x5C4DD124,0x6D703EF3,0x7A6D76E9,0x00000000]
+        SL=[[11,14,15,12,5,8,7,9,11,13,14,15,6,7,9,8],[7,6,8,13,11,9,7,15,7,12,15,9,11,7,13,12],[11,13,6,7,14,9,13,15,14,8,13,6,5,12,7,5],[11,12,14,15,14,15,9,8,9,14,5,6,8,6,5,12],[9,15,5,11,6,8,13,12,5,12,13,14,11,8,5,6]]
+        SR=[[8,9,9,11,13,15,15,5,7,7,8,11,14,14,12,6],[9,13,15,7,12,8,9,11,7,7,12,7,6,15,13,11],[9,7,15,11,8,6,6,14,12,13,5,14,13,13,7,5],[15,5,8,11,14,14,6,14,6,9,12,9,12,5,15,8],[8,5,12,9,12,5,14,6,8,13,6,5,15,13,11,11]]
+        RL=[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[7,4,13,1,10,6,15,3,12,0,9,5,2,14,11,8],[3,10,14,4,9,15,8,1,2,7,0,6,13,11,5,12],[1,9,11,10,0,8,12,4,13,3,7,15,14,5,6,2],[4,0,5,9,7,12,2,10,14,1,3,8,11,6,15,13]]
+        RR=[[5,14,7,0,9,2,11,4,13,6,15,8,1,10,3,12],[6,11,3,7,0,13,5,10,14,15,8,12,4,9,1,2],[15,5,1,3,7,14,6,9,11,8,12,2,10,0,4,13],[8,6,4,1,3,11,15,0,5,12,2,13,9,7,10,14],[12,15,10,4,1,5,8,7,6,2,13,14,0,3,9,11]]
+        def F(j,x,y,z):
+            if j<16: return x^y^z
+            if j<32: return (x&y)|(~x&z)
+            if j<48: return (x|~y)^z
+            if j<64: return (x&z)|(y&~z)
+            return x^(y|~z)
+        rl=lambda x,n:(x<<n|x>>(32-n))&0xFFFFFFFF
+        msg=bytearray(msg); l=len(msg)*8
+        msg.append(0x80)
+        while len(msg)%64!=56: msg.append(0)
+        msg+=struct.pack('<Q',l)
+        h=[0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0]
+        for i in range(0,len(msg),64):
+            X=list(struct.unpack('<16I',msg[i:i+64]))
+            al,bl,cl,dl,el=h; ar,br,cr,dr,er=h
+            for j in range(80):
+                r=j//16
+                T=rl((al+F(j,bl,cl,dl)+X[RL[r][j%16]]+KL[r])&0xFFFFFFFF,SL[r][j%16])
+                al,bl,cl,dl,el=(el,(T+el)&0xFFFFFFFF,bl,rl(cl,10),dl)
+                T=rl((ar+F(79-j,br,cr,dr)+X[RR[r][j%16]]+KR[r])&0xFFFFFFFF,SR[r][j%16])
+                ar,br,cr,dr,er=(er,(T+er)&0xFFFFFFFF,br,rl(cr,10),dr)
+            T=(h[1]+cl+dr)&0xFFFFFFFF
+            h[1]=(h[2]+dl+er)&0xFFFFFFFF; h[2]=(h[3]+el+ar)&0xFFFFFFFF
+            h[3]=(h[4]+al+br)&0xFFFFFFFF; h[4]=(h[0]+bl+cr)&0xFFFFFFFF; h[0]=T
+        return struct.pack('<5I',*h)
+    return _ripemd160(b)
+def h160(b): return rip160(sha256(b))
+def b58enc(raw):
+    n=int.from_bytes(raw,"big"); out=""
+    while n: n,r=divmod(n,58); out=ALPHABET[r]+out
+    return ("1"*(len(raw)-len(raw.lstrip(b"\x00"))))+(out or "")
+def b58chk(p): return b58enc(p+sha256(sha256(p))[:4])
+def pub(priv):
+    x,y=smul(int.from_bytes(priv,"big"))
+    return (b"\x02" if y%2==0 else b"\x03")+x.to_bytes(32,"big")
+def wif(priv): return b58chk(b"\x80"+priv+b"\x01")
+def p2pkh(priv): return b58chk(b"\x00"+h160(pub(priv)))
+def p2sh_p2wpkh(priv):
+    redeem=b"\x00\x14"+h160(pub(priv)); return b58chk(b"\x05"+h160(redeem))
+def bech32_polymod(v):
+    G=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3]; c=1
+    for d in v:
+        b=c>>25; c=(c&0x1ffffff)<<5^d
+        for i in range(5): c^=G[i] if (b>>i)&1 else 0
+    return c
+def bech32_hrp_expand(h): return [ord(x)>>5 for x in h]+[0]+[ord(x)&31 for x in h]
+def convertbits(d,f,t,pad=True):
+    a=0; b=0; r=[]; mx=(1<<t)-1
+    for v in d:
+        a=(a<<f)|v; b+=f
+        while b>=t: b-=t; r.append((a>>b)&mx)
+    if pad and b: r.append((a<<(t-b))&mx)
+    return r
+def p2wpkh(priv):
+    data=[0]+convertbits(list(h160(pub(priv))),8,5)
+    combined=data+[0,0,0,0,0,0]
+    pm=bech32_polymod(bech32_hrp_expand("bc")+combined)^1
+    chk=[((pm>>5*(5-i))&31) for i in range(6)]
+    return "bc1"+"".join(BECH32_CHARSET[d] for d in data+chk)
+def make(priv):
+    if addr_type=="1": return p2pkh(priv)
+    if addr_type=="2": return p2wpkh(priv)
+    return p2sh_p2wpkh(priv)
+def match(addr):
+    search=prefix_part.lower() if addr_type=="2" else (prefix_part if case_sensitive else prefix_part.lower())
+    target_addr=addr if (case_sensitive and addr_type!="2") else addr.lower()
+    if match_mode=="2":
+        return search in target_addr
+    if addr_type=="2": return addr.startswith("bc1q"+prefix_part.lower())
+    t=(leader+prefix_part) if case_sensitive else (leader+prefix_part).lower()
+    return target_addr.startswith(t)
+mode_label="anywhere in address" if match_mode=="2" else "prefix"
+print(f"\nVanity search [{type_name}]"); print("="*36)
+print(f"Target:  {prefix_part}  [{mode_label}]")
+if addr_type!="2": print(f"Case:    {'sensitive' if case_sensitive else 'insensitive'}")
+print(f"Max:     {max_attempts:,}\n")
+start=time.time()
+for i in range(1,max_attempts+1):
+    while True:
+        k=int.from_bytes(os.urandom(32),"big")
+        if 1<=k<N: break
+    priv=k.to_bytes(32,"big"); addr=make(priv)
+    if i==1 or i%500==0:
+        e=max(time.time()-start,0.000001)
+        print(f"\rAttempts: {i:>9,} | {i/e:>10,.0f}/sec | Last: {addr[:22]}...", end="", flush=True)
+    if match(addr):
+        e=time.time()-start
+        print(f"\n\nFOUND\n{'='*36}")
+        print(f"Type:     {type_name}\nAttempts: {i:,}\nElapsed:  {e:.2f}s ({i/max(e,0.000001):,.0f}/sec)")
+        print(f"Address:  {addr}\nWIF:      {wif(priv)}\nPrvHex:   {priv.hex()}")
+        with open("/tmp/ebtc_vanity_result.txt","w") as f:
+            f.write(f"FOUND\n{wif(priv)}\n{priv.hex()}\n{addr}\n")
+        raise SystemExit(0)
+e=time.time()-start
+print(f"\n\nNot found in {max_attempts:,} attempts ({e:.1f}s, {max_attempts/max(e,0.000001):,.0f}/sec avg).")
+raise SystemExit(1)
+EBTC_VANITY_EOF
+
+cat > /tmp/ebtc_transform.py << 'EBTC_TRANSFORM_EOF'
+import base64,codecs,sys
+choice=sys.argv[1]; s=sys.argv[2]; extra=sys.argv[3] if len(sys.argv)>3 else ""
+MORSE={"a":".-","b":"-...","c":"-.-.","d":"-..","e":".","f":"..-.","g":"--.","h":"....","i":"..","j":".---","k":"-.-","l":".-..","m":"--","n":"-.","o":"---","p":".--.","q":"--.-","r":".-.","s":"...","t":"-","u":"..-","v":"...-","w":".--","x":"-..-","y":"-.--","z":"--..","0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....","6":"-....","7":"--...","8":"---..","9":"----."}
+NATO={"a":"Alpha","b":"Bravo","c":"Charlie","d":"Delta","e":"Echo","f":"Foxtrot","g":"Golf","h":"Hotel","i":"India","j":"Juliett","k":"Kilo","l":"Lima","m":"Mike","n":"November","o":"Oscar","p":"Papa","q":"Quebec","r":"Romeo","s":"Sierra","t":"Tango","u":"Uniform","v":"Victor","w":"Whiskey","x":"Xray","y":"Yankee","z":"Zulu","0":"Zero","1":"One","2":"Two","3":"Three","4":"Four","5":"Five","6":"Six","7":"Seven","8":"Eight","9":"Nine"}
+LEET={"a":"4","b":"8","e":"3","g":"9","i":"1","l":"1","o":"0","s":"5","t":"7","z":"2"}
+def pig(w):
+    v="aeiouAEIOU"
+    if not w: return w
+    if w[0] in v: return w+"way"
+    for i,c in enumerate(w):
+        if c in v: return w[i:]+w[:i]+"ay"
+    return w+"ay"
+def caesar(t,shift):
+    o=[]
+    for ch in t:
+        if ch.isalpha():
+            b=ord('A') if ch.isupper() else ord('a'); o.append(chr((ord(ch)-b+shift)%26+b))
+        else: o.append(ch)
+    return "".join(o)
+if choice=="1": print(s[::-1])
+elif choice=="2": print(s.encode("utf-8").hex())
+elif choice=="3": print(" ".join(f"{b:08b}" for b in s.encode("utf-8")))
+elif choice=="4": print(base64.urlsafe_b64encode(s.encode("utf-8")).decode("ascii").rstrip("="))
+elif choice=="5": print(codecs.encode(s,"rot_13"))
+elif choice=="6": print(" / ".join(" ".join(MORSE.get(c.lower(),c) for c in w) for w in s.split(" ")))
+elif choice=="7": print(" / ".join(" ".join(NATO.get(c.lower(),c) for c in w) for w in s.split(" ")))
+elif choice=="8": print(" ".join(f"U+{ord(c):04X}" for c in s))
+elif choice=="9": print("".join(LEET.get(c.lower(),c) for c in s))
+elif choice=="0": print(" ".join(pig(w) for w in s.split()))
+elif choice=="-":
+    try: sh=int(extra)
+    except: sh=13
+    print(caesar(s,sh))
+else: print(s)
+EBTC_TRANSFORM_EOF
+
+cat > /tmp/ebtc_translate_parse.py << 'EBTC_TRANSLATE_EOF'
+import json,sys
+try:
+    d=json.load(sys.stdin)
+    t=d.get('translatedText','')
+    if t:
+        print(t)
+    else:
+        print('TRANSLATE_ERROR: '+str(d.get('error','no result')),file=sys.stderr)
+        sys.exit(1)
+except Exception as e:
+    print('TRANSLATE_ERROR: '+str(e),file=sys.stderr)
+    sys.exit(1)
+EBTC_TRANSLATE_EOF
+
+cat > /tmp/ebtc_translate_payload.py << 'EBTC_PAYLOAD_EOF'
+import json,sys
+print(json.dumps({'q':sys.argv[1],'source':'en','target':sys.argv[2],'format':'text'}))
+EBTC_PAYLOAD_EOF
 
 logF="$EBTC_REPORT_DIR/basexQR.txt"
 logF1="$EBTC_REPORT_DIR/basexTXT.txt"
@@ -7514,7 +7907,7 @@ new source256 = old_full264[11:264] + 000</code></pre>
 <p>Rolling removes the leftmost 11 bits from the 264-bit source+checksum stream, keeps 253 bits, pads the right with <code>000</code>, then rebuilds 12-word and 24-word reports.</p>
 </div></section>
 
-<section id="menus"><h2>Menu highlights</h2><div class="grid">
+<section id="menus"><h2>Current menu sections</h2><div class="grid">
 <div class="card"><h3>Main</h3><pre><code>1 = HD / Universal Wallet Tool
 3 = HashFun / SHA256 / 11-bit Toys
 4 = About / Visual Guide
@@ -7523,16 +7916,35 @@ new source256 = old_full264[11:264] + 000</code></pre>
 <div class="card"><h3>HD</h3><pre><code>1 = Enter/Edit BIP39 Phrase
 2 = HD From Input Bits
 \ = Back</code></pre></div>
-<div class="card"><h3>After-summary</h3><pre><code>4 = Interactive HTML report
-g = QR graph-paper helper
-b = BIP39 terminal browser
-B = BIP39 GUI browser
-r = roll source
-l = loop reroll
-v = stop-on-volume toggle
-n = address count
-Enter = rerun
-\ or q = back</code></pre></div>
+<div class="card"><h3>HD From Input Bits</h3><pre><code>1 = Random Entropy
+2 = Hex Input
+3 = Binary Input
+4 = Decimal Input
+5 = WIF Input
+6 = String Input
+7 = Year Offset Weak Seed
+8 = Shitty Randomness
+9 = Rabbit Hole
+0 = Hash-Chain BIP39 Words
+- = Seed Loom deterministic weave
+= = Random Bible Verse
+q = BIP39 terminal word browser
+w = BIP39 GUI word browser
+e = Vanity Address Generation [P2PKH / P2WPKH / P2SH-P2WPKH picker]
+r = String To Other Languages [encodings + real translation]
+\ = Back</code></pre></div>
+<div class="card"><h3>HD After Gen</h3><pre><code>1 = Save reports
+2 = Delete reports
+3 = Interactive HTML report
+4 = QR graph-paper drawing helper
+5 = Roll/Shift Options
+6 = Toggle stop on volume/history
+7 = Address count / rerun mode
+Enter = Normal rerun
+\ = Back</code></pre></div>
+<div class="card"><h3>Roll/Shift Options</h3><pre><code>1 = Run one roll/shift to chosen roll number
+2 = Loop reroll until selected hit is found
+\ = Back to summary menu</code></pre></div>
 </div></section>
 
 <section id="files"><h2>Files and folders</h2><div class="grid">
@@ -7550,9 +7962,32 @@ Enter = rerun
 <p>Start with <code>SUMMARY COMBINED</code>, check <code>Hits</code>, then open the interactive HTML report and expand only the exact 12-word or 24-word card you care about.</p>
 </section>
 
-<section><h2>Current version</h2><div class="card"><pre><code># VERSION: e-btc0241
-# VERSION_DATE: 2026-06-06
-# BASE_FILE: e-btc0240.eb</code></pre></div></section>
+<section id="recent"><h2>Recent work summary</h2><div class="card">
+<ul>
+<li>Added authoritative version headers and version-tagged changelog entries.</li>
+<li>Restored BIP39 word browser and reformatted it as <code>DEC | HEX | BIN | Word</code>.</li>
+<li>Added GUI/HTML BIP39 browser with searchable decimal, hex, 11-bit binary, and word columns.</li>
+<li>Fixed GUI browser sticky header by wrapping the table in a dedicated scroll container.</li>
+<li>Fixed interactive report QR rendering and made QR errors visible instead of silent.</li>
+<li>Added QR graph-paper drawing helper with smallest QR EC-L mode and 9 body-only chunks.</li>
+<li>Cleaned HD From Input Bits menu into the predictable key order <code>1 2 3 4 5 6 7 8 9 0 - = q w e r</code>.</li>
+<li>Cleaned HD After Gen menu: <code>1</code> save, <code>2</code> delete, <code>3</code> interactive report, <code>4</code> QR helper, <code>5</code> roll/shift submenu, <code>6</code> stop-on-volume toggle, <code>7</code> address count.</li>
+<li>Expanded Vanity Address Generation: P2PKH / P2WPKH (bech32 bc1q) / P2SH-P2WPKH type picker, improved speed and rate stats.</li>
+<li>Expanded String To Other Languages: added Leetspeak, Pig Latin, Caesar cipher (custom shift), and Real Language Translation via LibreTranslate API (16 target languages, requires internet).</li>
+<li>Removed dead ghost key routes (3, 4, b) from HD Wallet menu.</li>
+</ul>
+</div></section>
+
+<section id="todo"><h2>TODO / backlog</h2><div class="card">
+<ul>
+<li>Continue cleaning remaining menus toward predictable key order: <code>1 2 3 4 5 6 7 8 9 0 - = q w e r t y ...</code></li>
+<li>Goal: stop skipped numbers, out-of-order letters, and confusing key reuse.</li>
+</ul>
+</div></section>
+
+<section><h2>Current version</h2><div class="card"><pre><code># VERSION: e-btc0247
+# VERSION_DATE: 2026-06-07
+# BASE_FILE: e-btc0246.eb</code></pre></div></section>
 </main>
 <footer>e-btc About Page, generated locally by the script.</footer>
 </body></html>
@@ -7875,6 +8310,179 @@ ${TBCya}================  H a s h F u n  =======================================
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+hd_vanity_generation_picker_menu() {
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}==== VANITY ADDRESS GENERATION ====${TOff}"
+  echo
+  echo -e "${TFRed}${TBold}WARNING:${TOff} Learning/fun only. For real funds, generate offline with trusted randomness."
+  echo
+  echo -e " 1 | P2PKH        [Legacy 1... prefix]"
+  echo -e " 2 | P2WPKH       [Native SegWit bech32 bc1q... suffix]"
+  echo -e " 3 | P2SH-P2WPKH  [Wrapped SegWit 3... prefix]"
+  echo -e " \\ | Back"
+  echo
+  read -rsn1 -p "Address type: " _VType; echo
+  _VType=$(printf '%s' "$_VType" | tr -d '\r')
+  if [ "$(printf '%s' "$_VType" | od -An -tx1 | tr -d ' \n')" = "5c" ] || [ -z "$_VType" ]; then return 0; fi
+  case "$_VType" in
+    1) _VTypeName="P2PKH";       _VLeader="1";    _VBech32="no"  ;;
+    2) _VTypeName="P2WPKH";      _VLeader="bc1q"; _VBech32="yes" ;;
+    3) _VTypeName="P2SH-P2WPKH"; _VLeader="3";    _VBech32="no"  ;;
+    *) echo "Invalid."; sleep 1; return 0 ;;
+  esac
+  echo
+  if [ "$_VBech32" = "yes" ]; then
+    echo -e "Enter the part after ${TBold}bc1q${TOff} to search for  [blank = back]"
+    read -r -p "Suffix after bc1q: " _VPrefix
+  else
+    echo -e "Enter the part after ${TBold}${_VLeader}${TOff} to search for  [blank = back]"
+    read -r -p "Prefix after ${_VLeader}: " _VPrefix
+  fi
+  _VPrefix=$(printf '%s' "$_VPrefix" | tr -d '\r')
+  [ -z "$_VPrefix" ] && return 0
+  read -r -p "Match mode: 1=prefix  2=anywhere [1]: " _VMatchMode
+  _VMatchMode=$(printf '%s' "$_VMatchMode" | tr -d '\r')
+  [ -z "$_VMatchMode" ] && _VMatchMode="1"
+  _VCase="n"
+  if [ "$_VBech32" = "no" ]; then
+    read -r -p "Case-sensitive? y/N: " _VCase; _VCase=${_VCase,,}
+  fi
+  read -r -p "Max attempts [100000]: " _VMax
+  _VMax=$(printf '%s' "$_VMax" | sed 's/[^0-9]//g')
+  [ -z "$_VMax" ] && _VMax=100000
+  echo
+  rm -f /tmp/ebtc_vanity_result.txt
+  python3 /tmp/ebtc_vanity.py "$_VPrefix" "$_VCase" "$_VMax" "$_VType" "$_VTypeName" "$_VLeader" "$_VMatchMode"
+  local _VPyExit=$?
+  if [ $_VPyExit -eq 0 ] && [ -f /tmp/ebtc_vanity_result.txt ]; then
+    local _VWIF
+    _VWIF=$(sed -n '2p' /tmp/ebtc_vanity_result.txt)
+    rm -f /tmp/ebtc_vanity_result.txt
+    if [ -n "$_VWIF" ]; then
+      echo
+      echo -e "${TFGre}${TBold}Loading vanity find into HD wallet report...${TOff}"
+      sleep 1
+      HD_VANITY_WIF_PRELOAD="$_VWIF"
+      HD_SOURCE_TYPE="VANITY_WIF"
+      export HD_VANITY_WIF_PRELOAD HD_SOURCE_TYPE
+      if [ -f "${EBTC_LAST_HD_INPUT_BITS_FILE:-/nonexistent}" ]; then
+        HdSrcChoice='5'; export HdSrcChoice; HdRunMode='rerun_source'; jumpto mmah
+      else
+        HdSrcChoice='5'; export HdSrcChoice; HdRunMode='ask'; jumpto mmah
+      fi
+    fi
+  fi
+  crap
+  return 0
+}
+
+hd_string_language_transform_picker_menu() {
+  clear
+  echo -e "${TInvert}${TBold}${TFYel}==== STRING TO OTHER LANGUAGES / ENCODINGS ====${TOff}"
+  echo
+  echo "Pick a transform. Output feeds the normal source256/BIP39 report pipeline."
+  echo
+  echo " 1 | Reverse text"
+  echo " 2 | Hex UTF-8 bytes"
+  echo " 3 | Binary UTF-8 bytes"
+  echo " 4 | Base64URL"
+  echo " 5 | ROT13"
+  echo " 6 | Morse code"
+  echo " 7 | NATO phonetic"
+  echo " 8 | Unicode codepoints"
+  echo " 9 | Leetspeak (1337)"
+  echo " 0 | Pig Latin"
+  echo " - | Caesar cipher (custom shift)"
+  echo " t | Real language translation  [requires internet, uses LibreTranslate]"
+  echo " \\ | Back"
+  echo
+  read -rsn1 -p "Choose: " _TC; echo
+  _TC=$(printf '%s' "$_TC" | tr -d '\r')
+  [ "$(printf '%s' "$_TC" | od -An -tx1 | tr -d ' \n')" = "5c" ] && return 0
+
+  if [ "$_TC" = "t" ]; then
+    echo
+    echo -e "${TFYel}${TBold}Real Language Translation${TOff}  (requires internet)"
+    echo -e "${TDim}Uses the public LibreTranslate API. Input is sent over the network.${TOff}"
+    echo
+    echo " es=Spanish  fr=French   de=German   it=Italian  pt=Portuguese"
+    echo " ru=Russian  zh=Chinese  ja=Japanese ar=Arabic   hi=Hindi"
+    echo " ko=Korean   nl=Dutch    pl=Polish   sv=Swedish  tr=Turkish  uk=Ukrainian"
+    echo
+    read -r -p "Target language code [es]: " _TLang
+    _TLang=$(printf '%s' "$_TLang" | tr -d '\r' | tr '[:upper:]' '[:lower:]')
+    [ -z "$_TLang" ] && _TLang="es"
+    echo
+    read -r -p "Enter source string (English): " _TInput
+    [ -z "$_TInput" ] && return 0
+    echo -e "${TDim}Translating via LibreTranslate...${TOff}"
+    _TPayload=$(python3 /tmp/ebtc_translate_payload.py "$_TInput" "$_TLang" 2>/dev/null)
+    _TResp=$(curl -sSL --max-time 10 -H "Content-Type: application/json" -d "$_TPayload" "https://libretranslate.com/translate" 2>/dev/null)
+    _TOut=$(printf '%s' "$_TResp" | python3 /tmp/ebtc_translate_parse.py 2>/tmp/ebtc_trans_err)
+    if [ $? -ne 0 ] || [ -z "$_TOut" ]; then
+      echo -e "${TFRed}${TBold}Translation failed:${TOff} $(cat /tmp/ebtc_trans_err 2>/dev/null)"
+      crap; return 0
+    fi
+    _TLabel="STRING_TRANSFORM_TRANSLATE_${_TLang^^}"
+    echo -e "${TFGre}${TBold}Label:${TOff} $_TLabel"
+    echo -e "${TFGre}${TBold}Original:${TOff}    $_TInput"
+    echo -e "${TFGre}${TBold}Translated (${_TLang}):${TOff}"
+    printf '%s\n' "$_TOut"; echo
+    HD_SOURCE_TYPE="$_TLabel"
+    HD_AFTER_MENU_SOURCE_TYPE="$_TLabel"
+    HD_SOURCE_DISPLAY="String transform | $_TLabel | original: $_TInput | translated: $_TOut"
+    HD_SOURCE_RAW="$_TOut"; HD_SOURCE_TEXT="$_TOut"
+    HD_SOURCE_INPUT_TEXT="$_TInput"; HD_SOURCE_TRANSFORMED_TEXT="$_TOut"
+    HD_TRANSFORM_PRELOAD="$_TOut"
+    HD_RERUN_SRC_CHOICE='6'
+    local _TRunMode='ask'
+    [ -n "${HD_LAST_PASSPHRASE+x}" ] && [ -f "${EBTC_LAST_HD_INPUT_BITS_FILE:-/nonexistent}" ] && _TRunMode='rerun_source'
+    HdSrcChoice='6'; HdRunMode="$_TRunMode"
+    source_input_hd_wallet '6' "$_TRunMode"
+    HD_SOURCE_TYPE="$_TLabel"
+    return 0
+  fi
+
+  _CaesarShift=""
+  [ "$_TC" = "-" ] && { read -r -p "Caesar shift [13]: " _CaesarShift; _CaesarShift=$(printf '%s' "$_CaesarShift" | sed 's/[^0-9-]//g'); [ -z "$_CaesarShift" ] && _CaesarShift="13"; }
+  echo
+  read -r -p "Enter source string: " _TInput
+  [ -z "$_TInput" ] && return 0
+  _TOut=$(python3 /tmp/ebtc_transform.py "$_TC" "$_TInput" "$_CaesarShift")
+  case "$_TC" in
+    1) _TLabel="STRING_TRANSFORM_REVERSE" ;;
+    2) _TLabel="STRING_TRANSFORM_HEX_UTF8" ;;
+    3) _TLabel="STRING_TRANSFORM_BINARY_UTF8" ;;
+    4) _TLabel="STRING_TRANSFORM_BASE64URL" ;;
+    5) _TLabel="STRING_TRANSFORM_ROT13" ;;
+    6) _TLabel="STRING_TRANSFORM_MORSE" ;;
+    7) _TLabel="STRING_TRANSFORM_NATO" ;;
+    8) _TLabel="STRING_TRANSFORM_CODEPOINTS" ;;
+    9) _TLabel="STRING_TRANSFORM_LEET" ;;
+    0) _TLabel="STRING_TRANSFORM_PIGLATIN" ;;
+    -) _TLabel="STRING_TRANSFORM_CAESAR_${_CaesarShift}" ;;
+    *) _TLabel="STRING_TRANSFORM_PLAIN" ;;
+  esac
+  echo
+  echo -e "${TFGre}${TBold}Label:${TOff}  $_TLabel"
+  echo -e "${TFGre}${TBold}Result:${TOff}"
+  printf '%s\n' "$_TOut"; echo
+  HD_SOURCE_TYPE="$_TLabel"
+  HD_AFTER_MENU_SOURCE_TYPE="$_TLabel"
+  HD_SOURCE_DISPLAY="String transform | $_TLabel | original: $_TInput | transformed: $_TOut"
+  HD_SOURCE_RAW="$_TOut"; HD_SOURCE_TEXT="$_TOut"
+  HD_SOURCE_INPUT_TEXT="$_TInput"; HD_SOURCE_TRANSFORMED_TEXT="$_TOut"
+  HD_TRANSFORM_PRELOAD="$_TOut"
+  HD_RERUN_SRC_CHOICE='6'
+  local _TRunMode='ask'
+  [ -n "${HD_LAST_PASSPHRASE+x}" ] && [ -f "${EBTC_LAST_HD_INPUT_BITS_FILE:-/nonexistent}" ] && _TRunMode='rerun_source'
+  HdSrcChoice='6'; HdRunMode="$_TRunMode"
+  source_input_hd_wallet '6' "$_TRunMode"
+  HD_SOURCE_TYPE="$_TLabel"
+  return 0
+}
+
+
 mma:
 wipevars
 clear
@@ -7913,9 +8521,6 @@ read -rsn1 InKey; echo; InKey=${InKey,,}; clear
 case "$InKey" in
   '1') jumpto mma8;;
   '2') jumpto mmhdsrc;;
-  '3') jumpto mmhd;;
-  '4') jumpto mmhd;;
-  'b') jumpto mmhd;;
   '\') jumpto mma;;
   *) jumpto mmhd;;
 esac
@@ -7927,14 +8532,140 @@ clear
 bip39_last_word_finder
 jumpto mmhd
 
+
+
+
+#---------------------------------------------------------------------------------------------------------------------------------------------------------------
+mmhdtransform:
+clear
+# If returning via Enter rerun, skip the picker and reuse the last transform choice.
+if [ -n "${HD_LAST_TRANSFORM_CHOICE:-}" ]; then
+  _TC="$HD_LAST_TRANSFORM_CHOICE"
+  _TLang="${HD_LAST_TRANSFORM_LANG:-es}"
+  unset HD_LAST_TRANSFORM_CHOICE HD_LAST_TRANSFORM_LANG
+  echo -e "${TInvert}${TBold}${TFYel}==== STRING TO OTHER LANGUAGES / ENCODINGS ====${TOff}"
+  echo -e "${TDim}Reusing last transform: ${_TC}${TOff}"
+  echo
+else
+  echo -e "${TInvert}${TBold}${TFYel}==== STRING TO OTHER LANGUAGES / ENCODINGS ====${TOff}"
+  echo
+  echo "Pick a transform. Output feeds the normal source256/BIP39 report pipeline."
+  echo
+  echo " 1 | Reverse text"
+  echo " 2 | Hex UTF-8 bytes"
+  echo " 3 | Binary UTF-8 bytes"
+  echo " 4 | Base64URL"
+  echo " 5 | ROT13"
+  echo " 6 | Morse code"
+  echo " 7 | NATO phonetic"
+  echo " 8 | Unicode codepoints"
+  echo " 9 | Leetspeak (1337)"
+  echo " 0 | Pig Latin"
+  echo " - | Caesar cipher (custom shift)"
+  echo " t | Real language translation  [requires internet, uses LibreTranslate]"
+  echo " \\ | Back"
+  echo
+  read -rsn1 -p "Choose: " _TC; echo
+  _TC=$(printf '%s' "$_TC" | tr -d '\r')
+  _TLang="es"
+fi
+if [ "$(printf '%s' "$_TC" | od -An -tx1 | tr -d ' \n')" = "5c" ]; then jumpto mmhdsrc; fi
+if [ "$_TC" = "t" ]; then
+  echo
+  echo -e "${TFYel}${TBold}Real Language Translation${TOff}  (requires internet)"
+  echo -e "${TDim}Uses the public LibreTranslate API. Input is sent over the network.${TOff}"
+  echo
+  echo " es=Spanish  fr=French   de=German   it=Italian  pt=Portuguese"
+  echo " ru=Russian  zh=Chinese  ja=Japanese ar=Arabic   hi=Hindi"
+  echo " ko=Korean   nl=Dutch    pl=Polish   sv=Swedish  tr=Turkish  uk=Ukrainian"
+  echo
+  read -r -p "Target language code [es]: " _TLang
+  _TLang=$(printf '%s' "$_TLang" | tr -d '\r' | tr '[:upper:]' '[:lower:]')
+  [ -z "$_TLang" ] && _TLang="es"
+  echo
+  read -r -p "Enter source string (English): " _TInput
+  [ -z "$_TInput" ] && jumpto mmhdtransform
+  echo -e "${TDim}Translating via LibreTranslate...${TOff}"
+  _TPayload=$(python3 /tmp/ebtc_translate_payload.py "$_TInput" "$_TLang" 2>/dev/null)
+  _TResp=$(curl -sSL --max-time 10 -H "Content-Type: application/json" -d "$_TPayload" "https://libretranslate.com/translate" 2>/dev/null)
+  _TOut=$(printf '%s' "$_TResp" | python3 /tmp/ebtc_translate_parse.py 2>/tmp/ebtc_trans_err)
+  if [ $? -ne 0 ] || [ -z "$_TOut" ]; then
+    echo -e "${TFRed}${TBold}Translation failed:${TOff} $(cat /tmp/ebtc_trans_err 2>/dev/null)"
+    crap; jumpto mmhdtransform
+  fi
+  _TLabel="STRING_TRANSFORM_TRANSLATE_${_TLang^^}"
+  echo -e "${TFGre}${TBold}Label:${TOff} $_TLabel"
+  echo -e "${TFGre}${TBold}Original:${TOff}    $_TInput"
+  echo -e "${TFGre}${TBold}Translated (${_TLang}):${TOff}"
+  printf '%s\n' "$_TOut"; echo
+  HD_SOURCE_TYPE="$_TLabel"
+  HD_AFTER_MENU_SOURCE_TYPE="$_TLabel"
+  export HD_SOURCE_TYPE HD_AFTER_MENU_SOURCE_TYPE
+  HD_SOURCE_DISPLAY="String transform | $_TLabel | original: $_TInput | translated: $_TOut"
+  HD_SOURCE_RAW="$_TOut"; HD_SOURCE_TEXT="$_TOut"
+  HD_SOURCE_INPUT_TEXT="$_TInput"; HD_SOURCE_TRANSFORMED_TEXT="$_TOut"
+  HD_TRANSFORM_PRELOAD="$_TOut"
+  HD_LAST_TRANSFORM_CHOICE="$_TC"
+  HD_LAST_TRANSFORM_LANG="$_TLang"
+  HD_RERUN_SRC_CHOICE='6'
+  export HD_TRANSFORM_PRELOAD HD_LAST_TRANSFORM_CHOICE HD_LAST_TRANSFORM_LANG HD_RERUN_SRC_CHOICE
+  if [ -f "${EBTC_LAST_HD_INPUT_BITS_FILE:-/nonexistent}" ]; then
+    HdSrcChoice='6'; export HdSrcChoice; HdRunMode='rerun_source'; jumpto mmah
+  else
+    HdSrcChoice='6'; export HdSrcChoice; HdRunMode='ask'; jumpto mmah
+  fi
+fi
+_CaesarShift=""
+[ "$_TC" = "-" ] && { read -r -p "Caesar shift [13]: " _CaesarShift; _CaesarShift=$(printf '%s' "$_CaesarShift" | sed 's/[^0-9-]//g'); [ -z "$_CaesarShift" ] && _CaesarShift="13"; }
+echo
+read -r -p "Enter source string: " _TInput
+[ -z "$_TInput" ] && jumpto mmhdtransform
+_TOut=$(python3 /tmp/ebtc_transform.py "$_TC" "$_TInput" "$_CaesarShift")
+case "$_TC" in
+  1) _TLabel="STRING_TRANSFORM_REVERSE" ;;
+  2) _TLabel="STRING_TRANSFORM_HEX_UTF8" ;;
+  3) _TLabel="STRING_TRANSFORM_BINARY_UTF8" ;;
+  4) _TLabel="STRING_TRANSFORM_BASE64URL" ;;
+  5) _TLabel="STRING_TRANSFORM_ROT13" ;;
+  6) _TLabel="STRING_TRANSFORM_MORSE" ;;
+  7) _TLabel="STRING_TRANSFORM_NATO" ;;
+  8) _TLabel="STRING_TRANSFORM_CODEPOINTS" ;;
+  9) _TLabel="STRING_TRANSFORM_LEET" ;;
+  0) _TLabel="STRING_TRANSFORM_PIGLATIN" ;;
+  -) _TLabel="STRING_TRANSFORM_CAESAR_${_CaesarShift}" ;;
+  *) _TLabel="STRING_TRANSFORM_PLAIN" ;;
+esac
+echo
+echo -e "${TFGre}${TBold}Label:${TOff}  $_TLabel"
+echo -e "${TFGre}${TBold}Result:${TOff}"
+printf '%s\n' "$_TOut"; echo
+HD_SOURCE_TYPE="$_TLabel"
+HD_AFTER_MENU_SOURCE_TYPE="$_TLabel"
+export HD_SOURCE_TYPE HD_AFTER_MENU_SOURCE_TYPE
+HD_SOURCE_DISPLAY="String transform | $_TLabel | original: $_TInput | transformed: $_TOut"
+HD_SOURCE_RAW="$_TOut"; HD_SOURCE_TEXT="$_TOut"
+HD_SOURCE_INPUT_TEXT="$_TInput"; HD_SOURCE_TRANSFORMED_TEXT="$_TOut"
+HD_TRANSFORM_PRELOAD="$_TOut"
+HD_LAST_TRANSFORM_CHOICE="$_TC"
+HD_LAST_TRANSFORM_LANG="${_TLang:-}"
+HD_RERUN_SRC_CHOICE='6'
+export HD_TRANSFORM_PRELOAD HD_LAST_TRANSFORM_CHOICE HD_LAST_TRANSFORM_LANG HD_RERUN_SRC_CHOICE
+if [ -f "${EBTC_LAST_HD_INPUT_BITS_FILE:-/nonexistent}" ]; then
+  HdSrcChoice='6'; export HdSrcChoice; HdRunMode='rerun_source'; jumpto mmah
+else
+  HdSrcChoice='6'; export HdSrcChoice; HdRunMode='ask'; jumpto mmah
+fi
+
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------
 mmhdsrc:
+
 wipevars
+unset HD_LAST_TRANSFORM_CHOICE HD_LAST_TRANSFORM_LANG
 clear
 echo -e "\t${TInvert}   *** HD FROM INPUT BITS ***${TOff}
 ${TOff}
 ${TBCya}================  H D   F r o m   I n p u t   B i t s  =======================${TOff}
- 1 ${TPipe}${TFavs} Random Entropy                 ${TItalic}[environment source picker, radio/static included]${TOff}
+ 1 ${TPipe}${TFavs} Random Entropy                 ${TItalic}[Environment Source Picker, radio/static included]${TOff}
  2 ${TPipe}${TFavs} Hex Input                      ${TItalic}[hex -> bits -> BIP39]${TOff}
  3 ${TPipe}${TFavs} Binary Input                   ${TItalic}[binary -> bits -> BIP39]${TOff}
  4 ${TPipe}${TFavs} Decimal Input                  ${TItalic}[decimal -> bits -> BIP39]${TOff}
@@ -7943,13 +8674,15 @@ ${TBCya}================  H D   F r o m   I n p u t   B i t s  =================
  7 ${TPipe}${TFavs} Year Offset Weak Seed          ${TItalic}[timestamp experiment -> BIP39, repeatable with / or . after output]${TOff}
  8 ${TPipe}${TFavs} Shitty Randomness              ${TItalic}[asks once, then / reruns or \ goes back]${TOff}
  9 ${TPipe}${TFavs} Rabbit Hole                    ${TItalic}[input -> sha256, / or . uses last sha256 as next input]${TOff}
- h ${TPipe}${TFavs} Hash-Chain BIP39 Words          ${TItalic}[string -> chained 11-bit words -> valid 256-bit source]${TOff}
- s ${TPipe}${TFavs} Seed Loom deterministic weave    ${TItalic}[string -> lanes -> checksum-steered 256 bits]${TOff}
- v ${TPipe}${TFavs} Random Bible Verse             ${TItalic}[verse -> sha256 -> bits -> BIP39, repeatable with / or . after output]${TOff}
- b ${TPipe}${TFavs} Browse BIP39 Wordlist          ${TItalic}[terminal cols/search reference]${TOff}
- B ${TPipe}${TFavs} Browse BIP39 Wordlist GUI      ${TItalic}[HTML searchable full table]${TOff}
+ 0 ${TPipe}${TFavs} Hash-Chain BIP39 Words         ${TItalic}[string -> chained 11-bit words -> valid 256-bit source]${TOff}
+ - ${TPipe}${TFavs} Seed Loom deterministic weave  ${TItalic}[string -> lanes -> checksum-steered 256 bits]${TOff}
+ = ${TPipe}${TFavs} Random Bible Verse             ${TItalic}[verse -> sha256 -> bits -> BIP39, repeatable with / or . after output]${TOff}
+ q ${TPipe}${TFavs} Browse BIP39 Wordlist          ${TItalic}[terminal cols/search reference]${TOff}
+ w ${TPipe}${TFavs} Browse BIP39 Wordlist GUI      ${TItalic}[HTML searchable full table]${TOff}
+ e ${TPipe}${TFavs} Vanity Address Generation      ${TItalic}[P2PKH / P2WPKH / P2SH-P2WPKH picker]${TOff}
+ r ${TPipe}${TFavs} String To Other Languages      ${TItalic}[encodings + real translation]${TOff}
  \\ ${TPipe} Back${TOff}"
-read -rsn1 InKey; echo; clear
+read -rsn1 InKey; echo; InKey=$(printf '%s' "$InKey" | tr -d '\r'); InKey=${InKey,,}; clear
 case "$InKey" in
   '1') HdSrcChoice='1'; HdRunMode='ask'; jumpto mmah;;
   '2') HdSrcChoice='2'; HdRunMode='ask'; jumpto mmah;;
@@ -7959,12 +8692,14 @@ case "$InKey" in
   '6') HdSrcChoice='6'; HdRunMode='ask'; jumpto mmah;;
   '7') HdSrcChoice='7'; HdRunMode='ask'; jumpto mmah;;
   '8') HdSrcChoice='8'; HdRunMode='ask'; jumpto mmah;;
-  '9'|'r') HdSrcChoice='9'; HdRunMode='ask'; jumpto mmah;;
-  'h'|'H') HdSrcChoice='h'; HdRunMode='ask'; jumpto mmah;;
-  's'|'S') HdSrcChoice='s'; HdRunMode='ask'; jumpto mmah;;
-  'v'|'V') HdSrcChoice='v'; HdRunMode='ask'; jumpto mmah;;
-  'B') hd_bip39_word_browser_gui; jumpto mmhdsrc;;
-  'b') hd_bip39_word_browser; jumpto mmhdsrc;;
+  '9') HdSrcChoice='9'; HdRunMode='ask'; jumpto mmah;;
+  '0') HdSrcChoice='h'; HdRunMode='ask'; jumpto mmah;;
+  '-') HdSrcChoice='s'; HdRunMode='ask'; jumpto mmah;;
+  '=') HdSrcChoice='v'; HdRunMode='ask'; jumpto mmah;;
+  'q') hd_bip39_word_browser; jumpto mmhdsrc;;
+  'w') hd_bip39_word_browser_gui; jumpto mmhdsrc;;
+  'e') hd_vanity_generation_picker_menu; jumpto mmhdsrc;;
+  'r') jumpto mmhdtransform;;
   '\') jumpto mmhd;;
   *) jumpto mmhdsrc;;
 esac
@@ -8125,8 +8860,14 @@ jumpto mmah
 mmah:
 clear
 HD_AFTER_ACTION=""
+_MMAH_SAVED_SOURCE_TYPE="${HD_SOURCE_TYPE:-}"
 source_input_hd_wallet "$HdSrcChoice" "$HdRunMode"
 HdRunMode=""
+# If we had a transform type saved before the call, restore it now.
+# source_input_hd_wallet overwrites HD_SOURCE_TYPE with the underlying mode (STRING_SHA256).
+if [[ "${_MMAH_SAVED_SOURCE_TYPE:-}" == STRING_TRANSFORM_* ]] || [[ "${_MMAH_SAVED_SOURCE_TYPE:-}" == "VANITY_WIF" ]]; then
+  HD_SOURCE_TYPE="$_MMAH_SAVED_SOURCE_TYPE"
+fi
 
 case "${HD_AFTER_ACTION:-}" in
   "rerun_same_source")
@@ -8139,12 +8880,21 @@ case "${HD_AFTER_ACTION:-}" in
     case "${HdSrcChoice:-}:${HD_SOURCE_TYPE:-}" in
       1:*|7:*|8:*|9:*|r:*|v:*|*:RANDOM|*:RABBIT_HOLE_SHA256|*:YEAR_OFFSET_WEAK_SEED|*:BIBLE_VERSE_SHA256|*:URANDOM_11BIT_PATTERN*)
         HdRunMode='last'
+        jumpto mmah
+        ;;
+      *:STRING_TRANSFORM_*)
+        # Transform modes re-show the transform picker so user can pick a new transform/input.
+        jumpto mmhdtransform
+        ;;
+      *:VANITY_WIF)
+        # Vanity find -- go back to source picker so user can run another vanity search.
+        jumpto mmhdsrc
         ;;
       *)
         HdRunMode='rerun_source'
+        jumpto mmah
         ;;
     esac
-    jumpto mmah
     ;;
   "auto_rerun")
     clear
@@ -8193,7 +8943,15 @@ case "${HD_AFTER_ACTION:-}" in
     done
     ;;
   "back")
-    jumpto mmhdsrc
+    case "${HD_SOURCE_TYPE:-}" in
+      STRING_TRANSFORM_*)
+        unset HD_LAST_TRANSFORM_CHOICE HD_LAST_TRANSFORM_LANG
+        jumpto mmhdtransform
+        ;;
+      *)
+        jumpto mmhdsrc
+        ;;
+    esac
     ;;
 esac
 
