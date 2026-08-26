@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>E38 ECTools — VATS & Emissions Guide + Wiring Visuals (Merged)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Combined styles from both documents -->
+  <meta charset="utf-8" />
+  <title>E38 ECM — Disable VATS & Emissions (Off-Road Use)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#111;color:#eee;line-height:1.5;margin:0;padding:0}
+    main{max-width:1100px;margin:auto;padding:32px}
+    h1,h2,h3{color:#6ae3ff}
+    code{background:#222;padding:2px 5px;border-radius:4px;color:#ffd36a}
+    pre{background:#222;padding:12px;border-radius:8px;overflow:auto}
+    .card{background:#1a1d2e;padding:18px;border-radius:12px;margin:18px 0}
+    .steps{counter-reset:step}
+    .step{margin:14px 0;padding-left:42px;position:relative}
+    .step::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:#6ae3ff;color:#000;display:flex;align-items:center;justify-content:center;font-weight:700}
+    ul{margin:0 0 0 22px}
+    svg{max-width:100%}
+    .warn{color:#ffd36a}
+    .ok{color:#7dffa7}
+    .bad{color:#ff6c6c}
+  </style>
+  <meta charset="utf-8" />
+<title>E38 Bench Wiring — Visual Aid (Power + CAN + OBD-II)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --bg:#0f1221; --ink:#e9ecff; --muted:#a9b0d7; --card:#171a2b;
+    --can:#6ae3ff; --pwr:#ffd36a; --gnd:#9aa3c5; --warn:#ff857d; --ok:#7dffa7;
+  }
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Inter,Arial}
+  main{max-width:1100px;margin:auto;padding:28px}
+  h1{margin:0 0 6px;font-size:clamp(28px,3vw,40px)}
+  p.muted{color:var(--muted)}
+  .card{background:var(--card);border:1px solid #263056;border-radius:14px;padding:18px;margin:18px 0}
+  .grid{display:grid;gap:18px}
+  .cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  code{background:#0b0f22;border:1px solid #222a4a;border-radius:8px;padding:.15em .4em}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 0}
+  .key{display:flex;align-items:center;gap:8px}
+  .swatch{width:16px;height:16px;border-radius:4px;border:1px solid #2a2e48}
+  .swatch.can{background:var(--can)} .swatch.pwr{background:var(--pwr)}
+  .swatch.gnd{background:var(--gnd)}
+  .note{border-left:4px solid var(--warn);background:#1a1d31;border-radius:8px;padding:10px 12px}
+  svg{max-width:100%;height:auto;display:block}
+  .tbl{width:100%;border-collapse:collapse}
+  .tbl th,.tbl td{border:1px solid #2a2f52;padding:10px 12px;text-align:left}
+  .tbl th{background:#101737}
+  .chip{display:inline-block;padding:.2em .5em;border:1px solid #2b2f4f;border-radius:999px;background:#0e1535}
+</style>
+  <style>
+    /* Simple top nav */
+    .topnav{position:sticky;top:0;background:#0b0f22;color:#e9ecff;padding:10px 16px;
+      font-family:system-ui,Segoe UI,Arial,sans-serif;border-bottom:1px solid #222a4a;z-index:999}
+    .topnav a{color:#6ae3ff;text-decoration:none;margin-right:16px}
+    .container{max-width:1200px;margin:0 auto}
+    .doc-note{font-size:12px;opacity:.8;margin-top:6px}
+    .section-shell{scroll-margin-top:72px}
+  </style>
+</head>
+<body>
+  <div class="topnav">
+    <div class="container">
+      <strong>E38 Toolkit</strong> —
+      <a href="#guide">Guide</a>
+      <a href="#wiring">Wiring Visuals</a>
+    </div>
+  </div>
+
+  <div id="guide" class="section-shell">
+    <main>
+  <h1>E38 ECM — Disable VATS & Emissions (Off-Road Only)</h1>
+  <p class="warn">⚠️ Disclaimer: This is for <strong>off-road / racing applications only</strong>. Disabling emissions equipment on a road vehicle is illegal.</p>
+
+  <div class="card">
+    <h2>Bench Wiring Quick Map</h2>
+    <ul>
+      <li><strong>E38 Pin 20</strong> → Battery +12 V (fused)</li>
+      <li><strong>E38 Pin 19</strong> → Ignition +12 V (switched)</li>
+      <li><strong>E38 Pin 73</strong> → Ground</li>
+      <li><strong>E38 Pin 28</strong> → CAN-H → OBD2 pin 6</li>
+      <li><strong>E38 Pin 27</strong> → CAN-L → OBD2 pin 14</li>
+      <li><strong>OBD2 pin 4/5</strong> → Ground, <strong>16</strong> → +12 V</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Software Needed</h2>
+    <ul>
+      <li><strong>PCM Hammer / Logger</strong> (read/write BIN)</li>
+      <li><strong>TunerPro</strong> + correct <strong>XDF</strong> for your OS ID (edit calibration)</li>
+      <li>Windows (native) recommended for flashing stability</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Step-By-Step</h2>
+    <div class="steps">
+      <div class="step"><strong>Read stock BIN</strong> — use PCM Hammer to read entire flash. Save as <code>stock.bin</code>.</div>
+      <div class="step"><strong>Edit in TunerPro</strong> — load <code>stock.bin</code> + XDF. Toggle settings as below.</div>
+      <div class="step"><strong>Save new BIN</strong> — e.g., <code>vats_emissions_off.bin</code>.</div>
+      <div class="step"><strong>Write calibration</strong> — flash the new BIN back with PCM Hammer.</div>
+      <div class="step"><strong>Verify</strong> — power-cycle, check no security or emissions DTCs. ECM should run standalone.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What to Change in TunerPro (common E38 scalars / DTCs)</h2>
+    <h3>1. Disable VATS (Theft Deterrent)</h3>
+    <ul>
+      <li><strong>System → General → VATS Type</strong>: set to <code>None</code> or <code>Disabled</code></li>
+      <li><strong>Starter Enable</strong>: <code>Enabled without VATS</code></li>
+    </ul>
+
+    <h3>2. Disable Rear O₂ / Catalyst Codes</h3>
+    <ul>
+      <li><code>P0137, P0138, P0140, P0141</code> → No Error Reported</li>
+      <li><code>P0157, P0158, P0160, P0161</code> → No Error Reported</li>
+      <li><code>P0420, P0430</code> (catalyst efficiency) → No Error Reported</li>
+    </ul>
+
+    <h3>3. Disable EVAP</h3>
+    <ul>
+      <li><code>P0442, P0443, P0446, P0452, P0453, P0455, P0456</code> → No Error Reported</li>
+    </ul>
+
+    <h3>4. Disable EGR (if equipped)</h3>
+    <ul>
+      <li><code>P0401, P0402, P0403</code> → No Error Reported</li>
+    </ul>
+
+    <h3>5. Optional — AFM / DoD</h3>
+    <ul>
+      <li>Set <strong>Displacement on Demand</strong> to <code>Disabled</code></li>
+      <li>Kill related DTCs if present</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Good Practice</h2>
+    <ul>
+      <li class="ok">Always keep an untouched <code>stock.bin</code> backup</li>
+      <li class="ok">Fuse your +12 V supply (5–10 A)</li>
+      <li class="warn">Never interrupt a write — stable 12.0–14.0 V required</li>
+      <li class="bad">Do not use cheap ELM327 cables — use OBDLink SX or J2534</li>
+    </ul>
+  </div>
+
+  <footer class="warn">
+    <p>⚠️ Again: disabling emissions is for off-road / racing use only. On public roads this is illegal. Be smart.</p>
+  </footer>
+</main>
+  </div>
+
+  <div id="wiring" class="section-shell">
+    <main>
+
+  <!-- Diagram 2: OBD-II face with used pins -->
+  <section class="card">
+    <h2>OBD-II DLC — the 4 pins you actually use</h2>
+    <div class="grid cols-2">
+      <div>
+        <svg viewBox="0 0 560 240" role="img" aria-label="OBD-II female connector pinout">
+          <rect x="40" y="40" width="480" height="140" rx="18" fill="#0f1a31" stroke="#2a3a66"/>
+          <!-- Top row (1..8) -->
+          <g>
+            <!-- dim pins -->
+            <g fill="#203058">
+              <rect x="60" y="60" width="40" height="24" rx="4"/><rect x="110" y="60" width="40" height="24" rx="4"/>
+              <rect x="160" y="60" width="40" height="24" rx="4"/><rect x="210" y="60" width="40" height="24" rx="4"/>
+              <rect x="260" y="60" width="40" height="24" rx="4"/>
+            </g>
+            <!-- pin 6 highlighted -->
+            <rect x="310" y="60" width="40" height="24" rx="4" fill="var(--can)"/>
+            <g fill="#203058">
+              <rect x="360" y="60" width="40" height="24" rx="4"/><rect x="410" y="60" width="40" height="24" rx="4"/>
+            </g>
+          </g>
+          <!-- Bottom row (9..16) -->
+          <g>
+            <g fill="#203058">
+              <rect x="60" y="120" width="40" height="24" rx="4"/><rect x="110" y="120" width="40" height="24" rx="4"/>
+              <rect x="160" y="120" width="40" height="24" rx="4"/><rect x="210" y="120" width="40" height="24" rx="4"/>
+              <rect x="260" y="120" width="40" height="24" rx="4"/>
+            </g>
+            <!-- pin 14 highlighted -->
+            <rect x="310" y="120" width="40" height="24" rx="4" fill="var(--can)"/>
+            <g fill="#203058">
+              <rect x="360" y="120" width="40" height="24" rx="4"/>
+            </g>
+            <!-- pin 16 highlighted -->
+            <rect x="410" y="120" width="40" height="24" rx="4" fill="var(--pwr)"/>
+          </g>
+
+          <!-- Grounds 4/5 -->
+          <rect x="210" y="60" width="40" height="24" rx="4" fill="var(--gnd)"/>
+          <rect x="260" y="60" width="40" height="24" rx="4" fill="var(--gnd)"/>
+
+          <!-- Labels -->
+          <g fill="#a9b0d7" font-size="12" text-anchor="middle">
+            <text x="230" y="100">4</text><text x="280" y="100">5</text><text x="330" y="100">6</text>
+            <text x="330" y="160">14</text><text x="430" y="160">16</text>
+          </g>
+          <g fill="#cfe3ff" font-size="13">
+            <text x="235" y="35">4/5 = Ground</text>
+            <text x="325" y="35">6 = CAN-H</text>
+            <text x="320" y="185">14 = CAN-L</text>
+            <text x="420" y="185">16 = +12 V</text>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <table class="tbl">
+          <thead><tr><th>OBD-II Pin</th><th>Signal</th><th>Connects To</th></tr></thead>
+          <tbody>
+            <tr><td><span class="chip">4 / 5</span></td><td>Ground</td><td>ECU X1 <strong>Pin 73</strong> (GND)</td></tr>
+            <tr><td><span class="chip">6</span></td><td>CAN-H</td><td>ECU X1 <strong>Pin 28</strong> (CAN-H)</td></tr>
+            <tr><td><span class="chip">14</span></td><td>CAN-L</td><td>ECU X1 <strong>Pin 27</strong> (CAN-L)</td></tr>
+            <tr><td><span class="chip">16</span></td><td>+12 V Batt</td><td>Same +12 V source feeding ECU (via fuse)</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="margin-top:8px">Most adapters expect pin 16 hot and 4/5 grounded so they power up correctly on the bench.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Diagram 3: ECU X1 front face with highlighted pins -->
+  <section class="card">
+    <h2>E38 ECU — X1 connector pins you need</h2>
+    <div class="grid cols-2">
+      <div>
+        <svg viewBox="0 0 560 320" role="img" aria-label="E38 X1 connector with highlighted pins 19,20,27,28,73">
+          <!-- connector body -->
+          <rect x="60" y="40" width="440" height="220" rx="18" fill="#0f1a31" stroke="#2a3a66"/>
+          <text x="280" y="270" text-anchor="middle" fill="#9fb5db">E38 X1 Connector (front face)</text>
+
+          <!-- pin grid 10 x 8 (example layout for visual) -->
+          <!-- We'll render circles; highlight the ones we care about -->
+          <g font-size="10" text-anchor="middle">
+            <!-- draw all pins dim -->
+            <!-- 80 pins visual; we'll label only the important ones -->
+            <!-- rows -->
+            <!-- We'll place special pins explicitly -->
+            <!-- Pin 20 (BATT +12) -->
+            <circle cx="160" cy="100" r="10" fill="var(--pwr)" stroke="#364a7a"/>
+            <text x="160" y="95" fill="#fff">20</text>
+            <text x="160" y="120" fill="#ffd36a">BATT +12</text>
+
+            <!-- Pin 19 (IGN +12) -->
+            <circle cx="200" cy="100" r="10" fill="var(--pwr)" stroke="#364a7a"/>
+            <text x="200" y="95" fill="#fff">19</text>
+            <text x="200" y="120" fill="#ffd36a">IGN +12</text>
+
+            <!-- Pin 73 (GND) -->
+            <circle cx="120" cy="200" r="10" fill="var(--gnd)" stroke="#364a7a"/>
+            <text x="120" y="195" fill="#fff">73</text>
+            <text x="120" y="220" fill="#cfe3ff">GND</text>
+
+            <!-- Pin 28 (CAN-H) -->
+            <circle cx="360" cy="140" r="10" fill="var(--can)" stroke="#364a7a"/>
+            <text x="360" y="135" fill="#04121a" font-weight="700">28</text>
+            <text x="360" y="158" fill="#cfe3ff">CAN-H</text>
+
+            <!-- Pin 27 (CAN-L) -->
+            <circle cx="400" cy="140" r="10" fill="var(--can)" stroke="#364a7a"/>
+            <text x="400" y="135" fill="#04121a" font-weight="700">27</text>
+            <text x="400" y="158" fill="#cfe3ff">CAN-L</text>
+
+            <!-- a few placeholder dim pins for context -->
+            <g fill="#203058">
+              <circle cx="100" cy="80" r="8"/><circle cx="120" cy="80" r="8"/><circle cx="140" cy="80" r="8"/><circle cx="180" cy="80" r="8"/>
+              <circle cx="220" cy="80" r="8"/><circle cx="240" cy="80" r="8"/><circle cx="260" cy="80" r="8"/><circle cx="280" cy="80" r="8"/>
+              <circle cx="300" cy="80" r="8"/><circle cx="320" cy="80" r="8"/><circle cx="340" cy="80" r="8"/><circle cx="360" cy="80" r="8"/>
+              <circle cx="380" cy="80" r="8"/><circle cx="400" cy="80" r="8"/><circle cx="420" cy="80" r="8"/><circle cx="440" cy="80" r="8"/>
+              <circle cx="100" cy="120" r="8"/><circle cx="120" cy="120" r="8"/><circle cx="140" cy="120" r="8"/>
+              <circle cx="180" cy="120" r="8"/><circle cx="220" cy="120" r="8"/><circle cx="240" cy="120" r="8"/><circle cx="260" cy="120" r="8"/>
+              <circle cx="280" cy="120" r="8"/><circle cx="300" cy="120" r="8"/><circle cx="320" cy="120" r="8"/><circle cx="340" cy="120" r="8"/>
+              <circle cx="380" cy="120" r="8"/><circle cx="420" cy="120" r="8"/><circle cx="440" cy="120" r="8"/>
+              <circle cx="100" cy="160" r="8"/><circle cx="120" cy="160" r="8"/><circle cx="140" cy="160" r="8"/><circle cx="160" cy="160" r="8"/>
+              <circle cx="180" cy="160" r="8"/><circle cx="200" cy="160" r="8"/><circle cx="220" cy="160" r="8"/><circle cx="240" cy="160" r="8"/>
+              <circle cx="260" cy="160" r="8"/><circle cx="280" cy="160" r="8"/><circle cx="300" cy="160" r="8"/><circle cx="320" cy="160" r="8"/>
+              <circle cx="340" cy="160" r="8"/><circle cx="380" cy="160" r="8"/><circle cx="420" cy="160" r="8"/><circle cx="440" y="160" r="8"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <table class="tbl">
+          <thead><tr><th>E38 X1 Pin</th><th>Signal</th><th>Wire To</th></tr></thead>
+          <tbody>
+            <tr><td><span class="chip">20</span></td><td><strong>BATT +12 V</strong> (fused)</td><td>Battery supply; also feed OBD-II pin <strong>16</strong></td></tr>
+            <tr><td><span class="chip">19</span></td><td><strong>IGN +12 V</strong> (switched)</td><td>Battery → <em>Fuse</em> → <em>IGN toggle</em> → X1-19</td></tr>
+            <tr><td><span class="chip">73</span></td><td><strong>Ground</strong></td><td>Common ground; tie to OBD-II <strong>4/5</strong></td></tr>
+            <tr><td><span class="chip">28</span></td><td><strong>CAN-H</strong></td><td>OBD-II <strong>6</strong></td></tr>
+            <tr><td><span class="chip">27</span></td><td><strong>CAN-L</strong></td><td>OBD-II <strong>14</strong></td></tr>
+          </tbody>
+        </table>
+        <ul class="muted" style="margin-top:8px">
+          <li>Use 18–20 AWG for power/ground. Keep IGN separate from BATT.</li>
+          <li>Use a twisted pair for CAN (short runs, avoid stubs).</li>
+          <li>Common ground between PSU, ECU, and OBD-II adapter is critical.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick build checklist -->
+  <section class="card">
+    <h2>Build checklist (bench harness)</h2>
+    <ul>
+      <li>Bench PSU set to ~12.4–13.0 V, current limit 3–5 A.</li>
+      <li>Inline blade fuse (5–10 A) on BATT feed; separate switch for IGN.</li>
+      <li>OBD-II female pigtail: hook pin 16 to same +12 V (fused), pins 4/5 to ground.</li>
+      <li>Twisted pair CAN: OBD-II 6 ↔ ECU X1-28, OBD-II 14 ↔ ECU X1-27.</li>
+      <li>Power up sequence: BATT on → toggle IGN → connect with software.</li>
+    </ul>
+    <div class="note"><strong>Pro tip:</strong> Label every lead with heat-shrink markers (e.g., “X1-19 IGN”, “X1-20 BATT”). Future you will thank you.</div>
+  </section>
+
+  <!-- Tiny reference -->
+  <section class="card">
+    <h2>Pocket reference</h2>
+    <p><strong>OBD-II:</strong> 6=CAN-H, 14=CAN-L, 4/5=GND, 16=+12 V</p>
+    <p><strong>E38 X1:</strong> 20=BATT, 19=IGN, 73=GND, 28=CAN-H, 27=CAN-L</p>
+  </section>
+</main>
+  </div>
+
+  <div class="container doc-note" style="padding:16px;">
+    <p>Generated For Kirk Project Truck</p>
+  </div>
+</body>
+</html>
